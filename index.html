@@ -1275,6 +1275,27 @@ body.dark{--dp-typ:color-mix(in srgb,var(--ink) 36%,var(--card))}
 .segbtn.yn button:focus-visible{position:relative;z-index:1}
 .yncell{width:1%;white-space:nowrap;vertical-align:top;padding-right:12px}
 
+.bonustbl tr.yr td{font-weight:650;border-top:1px solid var(--hair)}
+.bonustbl tfoot td{font-weight:700}
+.bonusnow{font-size:11px;font-weight:650;color:var(--accent-deep);white-space:nowrap}
+.bonustbl td.bonusdue{white-space:nowrap}
+.bonusgot{margin-top:8px;font-size:12px;line-height:1.7}
+.bonustbl td.bonusdue .btn{margin-top:4px}
+
+.bonusphone{display:none}
+.bonusbar{display:flex;align-items:center;gap:8px}
+.bonuslead{flex:1;min-width:0;font-size:13px}
+.bonuslist{margin-top:8px}
+.bonusyr{display:flex;justify-content:space-between;gap:10px;font-weight:650;font-size:12.5px;padding:10px 0 4px;border-bottom:1px solid var(--hair)}
+.bonusitem{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--hair);font-size:13px}
+.bonusitem .r{text-align:right;white-space:nowrap}
+.bonusitem .mut{font-size:11.5px}
+.bonusitem .btn{margin-top:6px}
+@media(max-width:700px){
+  .bonusdesk{display:none}
+  .bonusphone{display:block}
+}
+
 
 .rwpage .rwplate{padding-right:34px}
 .rwpage .rwpi{position:absolute;top:7px;right:9px;font-size:17px;line-height:1;opacity:.9;
@@ -3022,8 +3043,8 @@ setTimeout(function(){ if(!window.__PF_OK) show(lastWhy||'The app did not finish
 });
 })();
 </script>
-<!-- for a page before v29.54, which reads its build here: const APP_BUILD="46283dc" -->
-<script src="app.js?v=46283dc"></script>
+<!-- for a page before v29.54, which reads its build here: const APP_BUILD="c4bc91e" -->
+<script src="app.js?v=c4bc91e"></script>
 
 <script>
 (function(){

@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.65";
+const APP_V="v29.66";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="46283dc";
+const APP_BUILD="c4bc91e";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -16419,6 +16419,7 @@ const D=taxHomeData(year,today);
 const y=D.year;
 if(!D.hero){
 return (D.todo.length?_thTodoSheet(D,{open:true},today):'')
++(typeof taxBonusesHtml==='function'?taxBonusesHtml(y,today):'')
 +'<div class="sheet nofold"><h3>'+y+' has no return worked yet</h3>'
 +'<div class="mut" style="font-size:12.5px;line-height:1.6">Import the year’s sheet from Records → Data '
 +'to read it line by line, or work it from scratch on <b>File it</b>. The pay stub and the '
@@ -16460,12 +16461,119 @@ return '<div class="plate'+(p.cls?' '+p.cls:'')+'"><div class="v">'+p.v+'</div><
 const todo=_thTodoSheet(D,h,today);
 const split=typeof taxSplitBar==='function'?taxSplitBar(D.R):'';
 return '<div class="taxviz taxhome">'+hero+plates+todo
++(typeof taxBonusesHtml==='function'?taxBonusesHtml(y,today):'')
 +'<div class="two">'
 +(split?'<div class="sheet openfirst"><h3>Where it goes</h3>'+split+'</div>':'')
 +_thRecordHtml(D)
 +'</div>'
 +(typeof taxStateFor==='function'&&!taxStateFor(y).state?taxProfileCard(y):'')
 +'</div>';
+}
+const _BONUS_DUE=/\(due\s+([A-Za-z]{3,9})\.?\s+[’']?(\d{4}|\d{2})\)/;
+const _BONUS_MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function bonusKey(label){ return String(label).replace(/\s+/g,' ').trim().toLowerCase(); }
+function _bonusDay(t){
+if(t&&typeof t.getFullYear==='function') return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+return typeof t==='string'&&/^\d{4}-\d{2}/.test(t)?t:todayISO();
+}
+function bonusDueOf(label){
+const m=_BONUS_DUE.exec(String(label)); if(!m) return null;
+const mo=_BONUS_MON.indexOf(m[1].slice(0,3).toLowerCase()); if(mo<0) return null;
+return (m[2].length===2?2000+Number(m[2]):Number(m[2]))+'-'+String(mo+1).padStart(2,'0');
+}
+function bonusRows(taxes){
+const out={}, yr=function(t){ return Number((/^(\d{4})/.exec(t)||[])[1])||0; };
+Object.keys(taxes||{}).forEach(function(tab){
+const g=taxes[tab]; if(!Array.isArray(g)) return;
+const row=function(r,c){ return g.filter(function(x){ return x[0]===r&&x[1]>c; }).sort(function(a,b){ return a[1]-b[1]; }); };
+g.forEach(function(cell){
+if(typeof cell[2]!=='string') return;
+const due=bonusDueOf(cell[2]); if(!due) return;
+const r=cell[0], c=cell[1];
+let head=null;
+for(let h=r-1;h>=Math.max(0,r-15)&&!head;h--){
+const cs=row(h,c);
+if(cs.length>=2&&cs.every(function(x){ return typeof x[2]==='string'; })) head=cs;
+}
+const mine=row(r,c), at={}; mine.forEach(function(x){ at[x[1]]=x[2]; });
+const cols=[], vals={};
+if(head) head.forEach(function(x){ const n=String(x[2]).trim(); if(!n||cols.indexOf(n)>=0) return;
+cols.push(n); if(typeof at[x[1]]==='number') vals[n]=at[x[1]]; });
+else { const f=mine.find(function(x){ return typeof x[2]==='number'; }); if(f){ cols.push('Amount'); vals.Amount=f[2]; } }
+const k=bonusKey(cell[2]), was=out[k];
+const label=String(cell[2]).replace(/\s+/g,' ').trim();
+if(!was||yr(tab)>=yr(was.tab)) out[k]={key:k,label:label,name:label.replace(_BONUS_DUE,'').trim()||label,due:due,cols:cols,vals:vals,tab:tab};
+});
+});
+return out;
+}
+function bonusesToCome(taxes,today,marks){
+const now=_bonusDay(today).slice(0,7), m=marks||{}, R=bonusRows(taxes);
+const all=Object.keys(R).map(function(k){ return R[k]; })
+.filter(function(b){ return b.due>=now; })
+.sort(function(a,b){ return a.due<b.due?-1:a.due>b.due?1:a.label<b.label?-1:a.label>b.label?1:0; });
+const rows=all.filter(function(b){ return !m[b.key]; });
+const received=all.filter(function(b){ return m[b.key]; }).map(function(b){ return Object.assign({on:m[b.key]},b); });
+const cols=[]; rows.forEach(function(b){ b.cols.forEach(function(n){ if(cols.indexOf(n)<0) cols.push(n); }); });
+const sum=function(rs){ const s={}; cols.forEach(function(n){ s[n]=r2v(rs.reduce(function(t,b){ return t+(b.vals[n]||0); },0)); }); return s; };
+const by={}; rows.forEach(function(b){ const y=b.due.slice(0,4); (by[y]=by[y]||[]).push(b); });
+return {now:now,cols:cols,rows:rows,received:received,total:sum(rows),
+groups:Object.keys(by).sort().map(function(y){ return {year:y,rows:by[y],total:sum(by[y])}; }),
+due:rows.filter(function(b){ return b.due===now; })};
+}
+function _bonusMonth(due){ const p=due.split('-'); return MA[Number(p[1])-1]+' '+p[0]; }
+function taxBonusesHtml(year,today){
+today=_bonusDay(today);
+if(Number(String(year).slice(0,4))<Number(today.slice(0,4))-1) return '';
+const B=bonusesToCome(DB.taxes,today,DB.bonusIn);
+if(!B.rows.length&&!B.received.length) return '';
+const first=B.cols[0], net=B.cols.find(function(n){ return /take.?home|net/i.test(n); });
+const right=B.rows.length&&first?money(B.total[first],0):B.rows.length?'':'all received';
+const says=B.rows.length?'<div class="mut" style="font-size:12.5px;margin:0 0 8px">'+B.rows.length+' payment'+(B.rows.length===1?'':'s')+' still to come'
++(first?': '+money(B.total[first],0)+' '+esc(first.toLowerCase())+(net&&net!==first?', '+money(B.total[net],0)+' take-home':''):'')+'.</div>':'';
+const nums=function(v){ return B.cols.map(function(n){ return '<td class="n num">'+(v[n]==null?'':money(v[n],0))+'</td>'; }).join(''); };
+let body='';
+B.groups.forEach(function(g){
+g.rows.forEach(function(b){
+body+='<tr><td title="'+esc(b.label)+'">'+esc(b.name)+'</td><td class="bonusdue">'+_bonusMonth(b.due)+(b.due===B.now?'<br><span class="bonusnow">this month</span>'
++'<br><button class="btn ghost sm" data-act="bonusin" data-k="'+esc(b.key)+'">Received</button>':'')+'</td>'+nums(b.vals)+'</tr>';
+});
+body+='<tr class="yr"><td>Landing in '+g.year+'</td><td></td>'+nums(g.total)+'</tr>';
+});
+const foot=B.groups.length>1?'<tfoot><tr><td>All still to come</td><td></td>'+nums(B.total)+'</tr></tfoot>':'';
+const all=B.due.length>1?'<div class="formrow" style="margin:0 0 8px"><button class="btn sm" data-act="bonusin" data-all="1">'
++'Received all '+B.due.length+' due '+_bonusMonth(B.now)+'</button></div>':'';
+const got=B.received.length?'<div class="bonusgot">'+B.received.map(function(b){
+return '<div class="mut">✓ '+esc(b.name)+', due '+_bonusMonth(b.due)+' · received '+fD(b.on)
++' <button class="linkbtn" data-act="bonusout" data-k="'+esc(b.key)+'">Not yet</button></div>'; }).join('')+'</div>':'';
+const note='<div class="mut" style="font-size:11.5px;margin-top:8px">From the “(due …)” rows of your tax tabs, each payment once, from the newest tab. '
++'A label gives the month, not the day: press Received when one lands. One due in a month gone by is taken as paid.</div>';
+return '<div class="sheet openfirst bonussheet"><h3>Bonuses still to come'+(right?' <span class="r">'+right+'</span>':'')+'</h3>'
++'<div class="bonusdesk">'+says+all
++(B.rows.length?'<div class="tblwrap"><table class="tbl tight bonustbl"><thead><tr><th>Payment</th><th>Due</th>'
++B.cols.map(function(n){ return '<th class="n">'+esc(n)+'</th>'; }).join('')+'</tr></thead><tbody>'+body+'</tbody>'+foot+'</table></div>'
+:'<div class="mut" style="font-size:12.5px">Every payment due has been marked received.</div>')
++got+note+'</div>'+_bonusPhone(B,first,net,got,note)+'</div>';
+}
+function _bonusPhone(B,first,net,got,note){
+const n=B.rows.length, due=B.due.length, open=!!(S.tax&&S.tax.bonusAll), nx=B.rows[0];
+const lead=due?due+' due '+_bonusMonth(B.now):nx?'Next: '+_bonusMonth(nx.due)+(first&&nx.vals[first]!=null?', '+money(nx.vals[first],0):'')
+:'All marked received';
+const bar='<div class="bonusbar"><span class="bonuslead">'+lead+'</span>'
++(due?'<button class="btn sm" data-act="bonusin" data-all="1">'+(due===1?'Received':'Received all '+due)+'</button>':'')
++'<button class="btn ghost sm" data-act="bonusshow" aria-expanded="'+open+'">'+(open?'Hide':n?'All '+n:'Show')+'</button></div>';
+if(!open) return '<div class="bonusphone">'+bar+'</div>';
+const fig=function(v){ return (first?'<div class="num">'+(v[first]==null?'':money(v[first],0))+'</div>':'')
++(net&&net!==first&&v[net]!=null?'<div class="mut num">'+money(v[net],0)+' take-home</div>':''); };
+const list=B.groups.map(function(g){
+return '<div class="bonusyr"><span>Landing in '+g.year+'</span><span class="num">'+(first?money(g.total[first],0):'')+'</span></div>'
++g.rows.map(function(b){ const now=b.due===B.now;
+return '<div class="bonusitem"><div><div title="'+esc(b.label)+'">'+esc(b.name)+'</div><div class="mut">'+_bonusMonth(b.due)
++(now?' · <span class="bonusnow">this month</span>':'')+'</div>'
++(now?'<button class="btn ghost sm" data-act="bonusin" data-k="'+esc(b.key)+'">Received</button>':'')+'</div>'
++'<div class="r">'+fig(b.vals)+'</div></div>'; }).join('');
+}).join('');
+return '<div class="bonusphone">'+bar+'<div class="bonuslist">'+list+got+note+'</div></div>';
 }
 function taxDocNeeds(year){
 const y=Number(String(year).slice(0,4));
@@ -35466,6 +35574,22 @@ const res=nyAnswerSet(S.tax.year,k,v);
 if(!res.ok){ snapCancel(); toast(res.why,'warn'); render(); return; }
 save(); render(); ynFocus(act,k,b.dataset.v); return;
 }
+if(act==='bonusin'){
+const B=bonusesToCome(DB.taxes,todayISO(),DB.bonusIn);
+const ks=(b.dataset.all?B.due.map(function(x){ return x.key; }):[b.dataset.k])
+.filter(function(k){ return B.due.some(function(x){ return x.key===k; }); });
+if(!ks.length) return;
+snap(ks.length===1?'a bonus marked received':ks.length+' bonuses marked received');
+DB.bonusIn=DB.bonusIn||{}; ks.forEach(function(k){ DB.bonusIn[k]=todayISO(); });
+save(); render(); toast((ks.length===1?'Marked received':ks.length+' payments marked received')+' — Not yet takes it back','ok'); return;
+}
+if(act==='bonusshow'){ S.tax=S.tax||{}; S.tax.bonusAll=!S.tax.bonusAll; render(); return; }
+if(act==='bonusout'){
+const k=b.dataset.k; if(!DB.bonusIn||!DB.bonusIn[k]) return;
+snap('a bonus no longer marked received'); delete DB.bonusIn[k];
+if(!Object.keys(DB.bonusIn).length) delete DB.bonusIn;
+save(); render(); return;
+}
 if(act==='ptlist'){
 S.pts={busy:true}; render();
 ptIndex().then(function(rows){ S.pts={rows:rows}; render(); },
@@ -40808,7 +40932,7 @@ if(typeof cloudLinkOnBoot==='function'){ cloudLinkOnBoot(); window.addEventListe
 if(typeof hhLinkOnBoot==='function'){ hhLinkOnBoot(); window.addEventListener('hashchange',hhLinkOnBoot); }
 setTimeout(function(){ if(!bookShut()) trialNotify(); },2600);
 weekBadgeStart();
-Object.assign(window.__PF,{ptBefore,ptDaily,ptIndex,ptSettled,ptBook,ptFail,ptCapture,tapThen});
+Object.assign(window.__PF,{ptBefore,ptDaily,ptIndex,ptSettled,ptBook,ptFail,ptCapture,tapThen,bonusRows,bonusesToCome,bonusDueOf,taxBonusesHtml});
 setTimeout(function(){ ptDaily(); },3000);
 setTimeout(tapWarm,700);
 window.__PF_OK=true;
