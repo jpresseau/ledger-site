@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.67";
+const APP_V="v29.68";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="47c47c4";
+const APP_BUILD="fe006c4";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -11613,6 +11613,7 @@ const st=F.open&&typeof taxStubGet==='function'?taxStubGet(F.year):null, d=st&&s
 if(d){
 const c=taxStubCadenceOf(st);
 F.stubTo=st.period?st.period.to:null; F.payLeft=c?c.left:null; F.payPer=c?c.per:null; F.payWord=c?c.word:'';
+F.stubSummary=!!st.summary;
 if(d.hfsaYtd>0){ F.hfsaOn=true; if(d.hfsa>0) F.hfsaPer=d.hfsa; }
 if(d.commuterYtd>0){ F.commuteOn=true; F.commutePer=d.commuter>0?d.commuter:null;
 F.commuteMonthly=(F.commutePer>0&&c)?r2v(F.commutePer*c.per/12):null; }
@@ -11630,11 +11631,11 @@ F.matchGap=null;
 if(F.matchYtd!=null&&F.elective!=null&&F.k401!=null&&F.k401Src==='stub'&&F.payLeft!=null){
 const room=Math.max(0,r2v(F.elective-F.k401)), n=F.payLeft, per=F.k401Per||0;
 const m=F.matchPer>0?F.matchPer:0;
-if(n>0&&per>0&&per*n>room+0.5){
+if(n>0&&room<1&&F.matchYtd>0&&(per>0||F.stubSummary||F.matchPer===0)){
+F.matchGap={room:0,n:n,per:0,dry:n,match:0,even:0,lost:0,stopped:true};
+} else if(n>0&&per>0&&per*n>room+0.5){
 const fed=Math.ceil(room/per-1e-9), dry=Math.max(0,n-fed);
 F.matchGap={room:room,n:n,per:per,dry:dry,match:m,even:r2v(room/n),lost:r2v(m*dry),stopped:false};
-} else if(n>0&&per===0&&room<1&&F.matchPer===0&&F.matchYtd>0){
-F.matchGap={room:0,n:n,per:0,dry:n,match:0,even:0,lost:0,stopped:true};
 }
 }
 F.erProj=null;
@@ -11657,11 +11658,13 @@ dollars:function(F){ return F.matchGap&&!F.matchGap.stopped&&F.matchGap.lost>0?F
 window:function(F){ return {closes:F.year+'-12-31',why:'the election has to change before the paychecks it is for'}; },
 say:function(F){
 const G=F.matchGap, lim=money(F.elective,0);
-if(G.stopped) return {what:'Your 401(k) hit its '+lim+' limit and the employer match stopped with it',
-why:'The latest stub shows no deferral and no match, with '+G.n+' paycheck'+(G.n===1?'':'s')+' still to come this year. '
+if(G.stopped) return {what:F.stubSummary?'Your 401(k) is at its '+lim+' limit: the last '+G.n+' paycheck'+(G.n===1?'':'s')+' may earn no match'
+:'Your 401(k) hit its '+lim+' limit and the employer match stopped with it',
+why:(F.stubSummary?'Your summary to '+fD(F.stubTo)+' shows the year’s limit deferred':'The latest stub shows no deferral and no match')
++', with '+G.n+' paycheck'+(G.n===1?'':'s')+' still to come this year: nothing more goes in, and where the match is paid paycheck by paycheck it stops with it. '
 +'Unless the plan “trues up” the match at year end, those earn none. Next year, '+money(r2v(F.elective/(F.payPer||24)),0)
 +' a paycheck reaches the limit on the last one instead.',
-chip:'<code>'+G.n+' paycheck'+(G.n===1?'':'s')+' left · no deferral · no match</code>'};
+chip:'<code>'+G.n+' paycheck'+(G.n===1?'':'s')+' left · '+lim+' in · no deferral</code>'};
 return {what:'Spread your last 401(k) deferrals — '+G.dry+' paycheck'+(G.dry===1?'':'s')+' would earn no match',
 why:'At '+money(G.per,0)+' a paycheck you reach the '+lim+' limit with '+G.dry+' of the '+G.n+' paychecks left still to come ('
 +money(G.room,0)+' of room as of '+fD(F.stubTo)+'). Where an employer matches paycheck by paycheck, those '+G.dry+' earn no match'
@@ -12334,6 +12337,26 @@ const out={year:y,n:n,asOf:st.period?st.period.to:null,wages:wages,medWages:(med
 ssWages:d.ssDone?d.ssWages:null,fed:pace?pace.fedProj:null,state:pace?pace.stateProj:null,roth:roth,sheet:sheet,
 use:taxStubUse(y),auto:sheet.wages==null&&wages!=null};
 out.differs=far(out.wages,sheet.wages)||far(out.fed,sheet.fed)||far(out.state,sheet.state);
+return out;
+}
+function taxK401Now(F,today){
+if(!F||F.k401Src!=='stub'||F.k401==null||F.elective==null) return null;
+const st=taxStubGet(F.year), per=st&&st.derived?st.derived.deferral:null;
+const out={ytd:F.k401,asOf:st&&st.period?st.period.to:null,per:per>0?per:null,n:0,on:null,moved:false};
+if(!st||!(per>0)||F.k401>=F.elective) return out;
+const p=taxPaydaysLeft(F.year,_stubNext(st)), day=String(today||todayISO()).slice(0,10);
+let since=p?p.dates.filter(function(d){ return d<=day; }):null;
+if(!p){
+const c=taxStubCadenceOf(st), cad=c?{24:{id:'semimonthly',d1:15,d2:31,days:15},12:{id:'monthly'},26:{id:'biweekly',days:14},
+52:{id:'weekly',days:7}}[c.per]:null;
+since=cad?cfDatesAfter(st.period.to,cad,st.period.to,day,80):[];
+}
+since.forEach(function(d){
+if(out.ytd>=F.elective) return;
+out.ytd=r2v(Math.min(F.elective,out.ytd+per)); out.n++;
+if(out.ytd>=F.elective) out.on=d;
+});
+out.moved=out.n>0;
 return out;
 }
 function taxStubPick(SY,k,sheetVal){
@@ -14931,8 +14954,20 @@ const s=taxPaySeries();
 if(!s) return null;
 const start=from||todayISO(), end=String(year)+'-12-31';
 if(start>end) return {series:s,n:0,dates:[],per:s.amount};
-const out=cfDatesAfter(s.last,s.cad,start,end,80);
+let k=0;
+while(k<400&&_taxPayBack(s.last,s.cad,k)>start) k++;
+let out;
+if(k&&s.cad.id!=='semimonthly'){
+out=[]; for(let j=-k;out.length<80&&j<400;j++){ const d=cfNthDate(s.last,s.cad,j); if(d>end) break; if(d>start) out.push(d); }
+} else out=cfDatesAfter(_taxPayBack(s.last,s.cad,k),s.cad,start,end,80);
 return {series:s,n:out.length,dates:out,per:s.amount};
+}
+function _taxPayBack(iso,cad,k){
+if(cad.id==='semimonthly'||cad.id==='monthly') return cfAddMonths(iso,-k);
+if(cad.id==='quarterly') return cfAddMonths(iso,-3*k);
+if(cad.id==='yearly') return cfAddMonths(iso,-12*k);
+if(cad.months>0) return cfAddMonths(iso,-cad.months*k);
+return cfAddDays(iso,-(cad.days||14)*k);
 }
 function taxPerCheque(room,year,from){
 const p=taxPaydaysLeft(year,from);
@@ -16462,14 +16497,15 @@ s:'of the '+money(q.need,0)+' target — '+esc(q.basis)}
 :{k:'Federal safe harbour',v:'Clear',
 s:money(q.held-q.need,0)+' past the '+money(q.need,0)+' target'});
 if(F.elective!=null&&F.k401!=null){
-const room=Math.max(0,r2v(F.elective-F.k401));
+let K=null; try{ K=typeof taxK401Now==='function'?taxK401Now(F,_thIso(now)):null; }catch(e){ K=null; }
+const moved=!!(K&&K.moved), room=Math.max(0,r2v(F.elective-(moved?K.ytd:F.k401)));
 let pc=null; try{ pc=room>0?taxPerCheque(room,y,_thIso(now)):null; }catch(e){ pc=null; }
-const src=F.k401Src==='stub'?'off your stub':'off the sheet';
+const src=F.k401Src!=='stub'?'off the sheet':moved?'carried from your '+fD(K.asOf)+' stub at '+money(K.per,0)+' a cheque':'off your stub';
 out.plates.push({k:'401(k) room left',v:room>0?money(room,0):'At the limit',
 s:room>0
 ?((pc&&pc.n&&pc.feasible)?'about '+money(pc.per,0)+' a cheque over '+pc.n+' payday'+(pc.n===1?'':'s')
 :'of the '+money(F.elective,0)+' §402(g) limit')+' · '+src
-:money(F.elective,0)+' deferred, the §402(g) limit · '+src});
+:(moved&&K.on?'reached '+fD(K.on):money(F.elective,0)+' deferred')+', the §402(g) limit · '+src});
 }
 const left=Math.max(0,Math.round((new Date(y,11,31)-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5));
 out.plates.push({k:'Left in '+y,v:left+' day'+(left===1?'':'s'),
@@ -41093,7 +41129,7 @@ if(typeof cloudLinkOnBoot==='function'){ cloudLinkOnBoot(); window.addEventListe
 if(typeof hhLinkOnBoot==='function'){ hhLinkOnBoot(); window.addEventListener('hashchange',hhLinkOnBoot); }
 setTimeout(function(){ if(!bookShut()) trialNotify(); },2600);
 weekBadgeStart();
-Object.assign(window.__PF,{ptBefore,ptDaily,ptIndex,ptSettled,ptBook,ptFail,ptCapture,tapThen,bonusRows,bonusesToCome,bonusDueOf,taxBonusesHtml,taxStubCadence,taxStubCadenceOf,taxStubYear,_stubKeep});
+Object.assign(window.__PF,{ptBefore,ptDaily,ptIndex,ptSettled,ptBook,ptFail,ptCapture,tapThen,bonusRows,bonusesToCome,bonusDueOf,taxBonusesHtml,taxStubCadence,taxStubCadenceOf,taxStubYear,_stubKeep,taxK401Now,taxPaySeries});
 setTimeout(function(){ ptDaily(); },3000);
 setTimeout(tapWarm,700);
 window.__PF_OK=true;
