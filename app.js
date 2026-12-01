@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.66";
+const APP_V="v29.67";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="c4bc91e";
+const APP_BUILD="47c47c4";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -11592,10 +11592,11 @@ guards:function(F){ return [
 F.filing==='mfs'?'Filing separately, each of you may put in only '+money(F.dcfsaMfs||3750,0)+'.':null,
 'Priced at this year’s income and rates; next year’s will move it.']; }
 }];
-function taxStubCadence(period){
+function taxStubCadence(period,asOf){
 if(!period||!period.from||!period.to) return null;
-const days=cfDaysBetween(period.from,period.to)+1, m=Number(period.to.slice(5,7)), d=Number(period.to.slice(8,10));
-const left=cfDaysBetween(period.to,period.to.slice(0,4)+'-12-31');
+const at=asOf||period.to;
+const days=cfDaysBetween(period.from,period.to)+1, m=Number(at.slice(5,7)), d=Number(at.slice(8,10));
+const left=cfDaysBetween(at,at.slice(0,4)+'-12-31');
 if(days>=27) return {per:12,left:12-m,word:'monthly'};
 if(days===14) return {per:26,left:Math.floor(left/14),word:'every two weeks'};
 if(days<=7) return {per:52,left:Math.floor(left/7),word:'weekly'};
@@ -11610,7 +11611,7 @@ F.commuteOn=keys.some(function(k){ return /transit|commut|parking/i.test(k); });
 F.matchPer=null; F.matchYtd=null; F.k401Per=null; F.payLeft=null; F.payPer=null; F.stubTo=null;
 const st=F.open&&typeof taxStubGet==='function'?taxStubGet(F.year):null, d=st&&st.derived?st.derived:null;
 if(d){
-const c=taxStubCadence(st.period);
+const c=taxStubCadenceOf(st);
 F.stubTo=st.period?st.period.to:null; F.payLeft=c?c.left:null; F.payPer=c?c.per:null; F.payWord=c?c.word:'';
 if(d.hfsaYtd>0){ F.hfsaOn=true; if(d.hfsa>0) F.hfsaPer=d.hfsa; }
 if(d.commuterYtd>0){ F.commuteOn=true; F.commutePer=d.commuter>0?d.commuter:null;
@@ -12310,8 +12311,9 @@ if(!Number.isFinite(y)||typeof taxStubGet!=='function') return null;
 const st=taxStubGet(y); if(!st||!st.derived) return null;
 if((typeof taxDocsFor==='function'?taxDocsFor(y):[]).some(function(d){ return d&&d.kind==='W-2'; })) return null;
 const d=st.derived, rows=st.rows||{}, pace=typeof taxWithheldPace==='function'?taxWithheldPace(y):null;
+if(pace&&pace.rateless) return null;
 let n=pace?pace.n:null;
-if(n==null){ const pd=typeof taxPaydaysLeft==='function'?taxPaydaysLeft(y,_stubNext(st)):null, c=!pd&&typeof taxStubCadence==='function'?taxStubCadence(st.period):null; n=pd?pd.n:(c?c.left:null); }
+if(n==null){ const pd=typeof taxPaydaysLeft==='function'?taxPaydaysLeft(y,_stubNext(st)):null, c=!pd?taxStubCadenceOf(st):null; n=pd?pd.n:(c?c.left:null); }
 if(n==null) return null;
 const med=rows.med||null, rate=STUB_RATES.medicare;
 const medPer=med?(med.taxable>0?med.taxable:(med.amt>0?r2v(med.amt/rate):null)):null;
@@ -14486,11 +14488,21 @@ if(!c&&K.re.test(line)) return K.k;
 }
 return '';
 }
+const STUB_LINES={
+match:/\b(401\s*\(?K\)?\s*(?:ER\s*)?MATC\w*|(?:EMPLOYER|COMPANY|ER|CO)\s+MATCH\w*)/i,
+commuter:/\b(TRANSIT|COMMUT\w*|PARKING|WAGEWORKS)\b[A-Z ]*/i,
+loan:/\b((?:EQUITY|STOCK|SHARE)\s+LOAN|LOAN\s+(?:PAYMENT|REPAY\w*))\b[A-Z ]*/i,
+erOther:/\b(SAFE\s*HARB\w*|PROFIT\s*SHAR\w*|NON-?\s*ELECTIVE)\b[A-Z ]*/i,
+hfsa:/\b(FLEX\w*\s+SPEND\w*(?:\s+ACC\w*)?|(?:HEALTH|MEDICAL|MED)\s*(?:CARE\s*)?FSA|HCFSA)\b/i,
+hsa:/\b(HSA|H\.S\.A\.?|HEALTH\s+SAV\w*)\b/i,
+dcfsa:/\b(DEP(?:ENDENT)?\s*CARE|DCFSA|DCAP|DAY\s*CARE|CHILD\s*CARE)\b/i
+};
 function taxStubParse(text){
 const t=String(text||'');
 if(!t.trim()) return {ok:false,why:'Nothing pasted.'};
 const period=_stubPeriod(t);
 const lines=t.split(/\r?\n/);
+if(_stubIsSummary(period,t)) return _stubSummaryParse(t,lines,period);
 const rows={};
 lines.forEach(function(l){
 const k=_stubKind(l);
@@ -14515,13 +14527,13 @@ return {ok:false,why:'No tax lines could be read out of that. Paste the '
 +'“Employee Paid Taxes” table, including its Taxable / Amount / YTD columns.'};
 if(!period) return {ok:false,why:'No pay period could be read. The heading that '
 +'says “for 08/16/2026 - 08/31/2026” is the part that carries it.'};
-const hsa=_stubLabelled(lines,/\b(HSA|H\.S\.A\.?|HEALTH\s+SAV\w*)\b/i,true);
-const dcfsa=_stubLabelled(lines,/\b(DEP(?:ENDENT)?\s*CARE|DCFSA|DCAP|DAY\s*CARE|CHILD\s*CARE)\b/i,false);
-const match=_stubRun(lines,/\b(401\s*\(?K\)?\s*(?:ER\s*)?MATC\w*|(?:EMPLOYER|COMPANY|ER|CO)\s+MATCH\w*)/i);
-const commuter=_stubRun(lines,/\b(TRANSIT|COMMUT\w*|PARKING|WAGEWORKS)\b[A-Z ]*/i);
-const loan=_stubRun(lines,/\b((?:EQUITY|STOCK|SHARE)\s+LOAN|LOAN\s+(?:PAYMENT|REPAY\w*))\b[A-Z ]*/i,true);
-const erOther=_stubRun(lines,/\b(SAFE\s*HARB\w*|PROFIT\s*SHAR\w*|NON-?\s*ELECTIVE)\b[A-Z ]*/i,true);
-const hfsa=_stubRun(lines,/\b(FLEX\w*\s+SPEND\w*(?:\s+ACC\w*)?|(?:HEALTH|MEDICAL|MED)\s*(?:CARE\s*)?FSA|HCFSA)\b/i);
+const hsa=_stubLabelled(lines,STUB_LINES.hsa,true);
+const dcfsa=_stubLabelled(lines,STUB_LINES.dcfsa,false);
+const match=_stubRun(lines,STUB_LINES.match);
+const commuter=_stubRun(lines,STUB_LINES.commuter);
+const loan=_stubRun(lines,STUB_LINES.loan,true);
+const erOther=_stubRun(lines,STUB_LINES.erOther,true);
+const hfsa=_stubRun(lines,STUB_LINES.hfsa);
 return {ok:true,period:period,gross:gross,net:net,rows:rows,k401:k401,hsa:hsa,dcfsa:dcfsa,match:match,commuter:commuter,hfsa:hfsa,
 taxes:_stubTotalLine(lines,'Taxes')||_stubTile(t,'TAXES'),
 deductions:_stubTotalLine(lines,'Deductions')||_stubTile(t,'DEDUCTIONS'),
@@ -14592,9 +14604,11 @@ function taxStubSave(p){
 if(!p||!p.ok) return null;
 const y=String(p.period.to).slice(0,4);
 DB.meta=DB.meta||{}; DB.meta.stubs=DB.meta.stubs||{};
-DB.meta.stubs[y]={period:p.period,gross:p.gross,net:p.net,
+const rec={period:p.period,gross:p.gross,net:p.net,
 taxes:p.taxes,deductions:p.deductions,rows:p.rows,derived:p.derived,
 savedAt:todayISO()};
+if(p.summary){ rec.summary=true; rec.ytd=p.ytd||null; }
+DB.meta.stubs[y]=_stubKeep(DB.meta.stubs[y]||null,rec);
 return DB.meta.stubs[y];
 }
 function _stubNext(st){
@@ -14619,14 +14633,16 @@ if(!st||!st.derived) return null;
 const d=st.derived;
 if(d.fedYtd==null&&d.stateYtd==null) return null;
 const p=taxPaydaysLeft(year,from||_stubNext(st));
-const cad=!p&&!from&&typeof taxStubCadence==='function'?taxStubCadence(st.period):null;
-const n=p?p.n:(cad?cad.left:null);
+const cad=!p&&!from?taxStubCadenceOf(st):null;
+const n=st.summary&&String(st.period.to).slice(5)==='12-31'?0:(p?p.n:(cad?cad.left:null));
+if(st.summary&&!st.rateFrom&&n!==0) return {n:null,left:n,rateless:true,asOf:st.period.to,
+fedYtd:d.fedYtd,fedPer:null,fedProj:null,stateYtd:d.stateYtd,statePer:null,stateProj:null};
 const proj=function(ytd,per){
 if(ytd==null) return null;
 if(n==null||per==null) return r2v(ytd);
 return r2v(ytd+per*n);
 };
-return {n:n,asOf:st.period.to,
+return {n:n,asOf:st.period.to,rateFrom:st.summary?st.rateFrom||null:null,
 fedYtd:d.fedYtd,fedPer:d.fedPer,fedProj:proj(d.fedYtd,d.fedPer),
 stateYtd:d.stateYtd,statePer:d.statePer,stateProj:proj(d.stateYtd,d.statePer)};
 }
@@ -14651,6 +14667,7 @@ return (a[0]===b[0]&&a[1]===b[1])
 : fDlong(p.from)+' – '+fDlong(p.to);
 }
 function _stubHeld(cur){
+if(cur.summary) return _stubSummaryHeld(cur);
 const d=cur.derived||{};
 let rows='';
 if(d.deferral) rows+=_stubRow('401(k) deferral',money(d.deferral,2),'a period',
@@ -14667,6 +14684,7 @@ return rows?_stubBox('What is being held',_stubPerLabel(cur.period),rows):'';
 function _stubVerdict(yr){
 const w=taxWithheldPace(yr);
 if(!w) return '';
+if(w.rateless) return _stubRatelessBox(w);
 let rows='';
 if(w.fedProj!=null) rows+=_stubRow('Federal','<b>'+money(w.fedProj,0)+'</b>','by year end',
 money(w.fedYtd,0)+' held so far'+(w.fedPer?' <span class="ar">→</span> '
@@ -14696,6 +14714,7 @@ rows+say+(w.stateProj!=null?'<div class="stubnote">The state figure is a project
 +'rule nobody implemented would be worse than a number with none.</div>':''));
 }
 function _stubRead(p){
+if(p.summary) return _stubReadSummary(p);
 const d=p.derived||{};
 let rows='';
 if(p.gross||p.net) rows+=_stubRow('This cheque',money(p.gross||p.net,2),
@@ -14759,6 +14778,144 @@ return '<div class="sheet nofold"><h3>Your pay stub</h3>'
 +'<div class="formrow" style="border:none;padding:0;margin-top:6px">'
 +stubFileBtn()
 +'<button class="btn ghost sm" data-act="stubclose">Close</button></div></div>';
+}
+const STUB_SUMMARY_DAYS=31;
+function _stubIsSummary(period,t){
+if(!period||!period.from||!period.to) return false;
+return cfDaysBetween(period.from,period.to)+1>STUB_SUMMARY_DAYS||(/\bDate\s+Range\b/i.test(t||'')&&/\bCheck\s+Type\b/i.test(t||''));
+}
+const _STUB_401K=/^\s*401\s*\(?K\)?(?=[\s-])/i;
+function _stubSummaryParse(t,lines,period){
+const y=period.to.slice(0,4);
+if(period.from.slice(0,4)!==y) return {ok:false,why:'That summary runs across two years. Run it for one year, from '
++'January 1, and every figure on it is that year’s to date.'};
+if(period.from.slice(5)!=='01-01') return {ok:false,why:'That summary starts on '+fDlong(period.from)+', so its totals '
++'are not the year’s. Run it from January 1 and every figure on it is the year to date.'};
+const rows={};
+lines.forEach(function(l){
+const k=_stubKind(l); if(!k||rows[k]) return;
+const f=_stubFigs(l); if(!f.length) return;
+rows[k]={taxable:null,amt:null,ytd:f[f.length-1],taxableYtd:f.length>=2?f[0]:null};
+});
+if(!rows.fed&&!rows.med&&!rows.oasdi) return {ok:false,why:'No tax lines could be read out of that summary. Paste '
++'its “Employee Paid Taxes” table with it, the Taxable and Amount columns.'};
+const d={fedYtd:rows.fed?rows.fed.ytd:null,fedPer:null,stateYtd:rows.state?rows.state.ytd:null,statePer:null};
+if(rows.fed&&rows.fed.taxableYtd!=null) d.fedTaxableYtd=rows.fed.taxableYtd;
+if(rows.state&&rows.state.taxableYtd!=null) d.stateTaxableYtd=rows.state.taxableYtd;
+const med=rows.med, addl=rows.addl, ss=rows.oasdi, near=function(a,b){ return Math.abs(a-b)<0.0004; };
+if(med&&med.taxableYtd>0){ d.medWages=med.taxableYtd; d.medOk=near(med.ytd/med.taxableYtd,STUB_RATES.medicare); }
+if(addl&&addl.taxableYtd>0&&addl.ytd>0){
+d.addlOk=near(addl.ytd/addl.taxableYtd,STUB_RATES.addl);
+if(d.medWages!=null) d.crossOk=Math.abs(STUB_ADDL_FLOOR+addl.taxableYtd-d.medWages)<100;
+}
+if(ss&&ss.taxableYtd>0){
+d.ssOk=near(ss.ytd/ss.taxableYtd,STUB_RATES.oasdi);
+if(d.medWages!=null&&ss.taxableYtd<d.medWages-1){ d.ssDone=true; d.ssWages=ss.taxableYtd; }
+}
+let def=null, hsa=null;
+lines.forEach(function(l){
+if(def==null&&_STUB_401K.test(l)&&!/MATC/i.test(l)){ const f=_stubFigs(l); if(f.length) def=f[f.length-1]; }
+const h=l.search(STUB_LINES.hsa);
+if(h>=0){ const f=_stubFigs(l.slice(h)); if(f.length) hsa=r2v((hsa||0)+f[f.length-1]); }
+});
+if(def!=null&&def>0) d.deferralYtd=def;
+if(hsa!=null) d.hsaYtd=hsa;
+const ytd=function(re){ const r=_stubRun(lines,re,true); return r?r.ytd:null; };
+[['matchYtd','match',true],['dcfsaYtd','dcfsa',true],['commuterYtd','commuter'],['hfsaYtd','hfsa'],['loanYtd','loan'],
+['erOtherYtd','erOther']].forEach(function(x){ const v=ytd(STUB_LINES[x[1]]); if(v!=null&&(x[2]?v>=0:v>0)) d[x[0]]=v; });
+return {ok:true,summary:true,period:period,gross:null,net:null,taxes:null,deductions:null,
+ytd:{gross:_stubTile(t,'GROSS EARNINGS'),net:_stubTile(t,'NET EARNINGS')||_stubTile(t,'Net Pay'),
+taxes:_stubTile(t,'TAXES'),deductions:_stubTile(t,'DEDUCTIONS')},
+rows:rows,k401:null,derived:d};
+}
+const STUB_RATE_KEYS=['fedPer','statePer','deferral','match','commuter','hfsa','hsa','dcfsa','erOther','fedTaxable'];
+function _stubRateOf(st){
+if(!st) return null;
+if(st.summary) return st.rate||null;
+const d=st.derived||{}, rows=st.rows||{}, out={period:st.period,derived:{},rows:{}};
+STUB_RATE_KEYS.forEach(function(k){ if(d[k]!=null) out.derived[k]=d[k]; });
+Object.keys(rows).forEach(function(k){ const r=rows[k]; if(r) out.rows[k]={taxable:r.taxable,amt:r.amt}; });
+return out;
+}
+function _stubWithRate(sum,rate){
+const out=JSON.parse(JSON.stringify(sum));
+delete out.rate; delete out.rateFrom;
+if(!rate||!rate.period||rate.period.to>out.period.to) return out;
+out.rate=JSON.parse(JSON.stringify(rate)); out.rateFrom=rate.period;
+Object.keys(rate.derived||{}).forEach(function(k){ out.derived[k]=rate.derived[k]; });
+Object.keys(rate.rows||{}).forEach(function(k){ if(out.rows[k]){ out.rows[k].taxable=rate.rows[k].taxable; out.rows[k].amt=rate.rows[k].amt; } });
+return out;
+}
+function _stubKeep(cur,rec){
+if(rec.summary){
+if(cur&&!cur.summary&&cur.period&&cur.period.to>rec.period.to) return cur;
+return _stubWithRate(rec,_stubRateOf(cur));
+}
+if(cur&&cur.summary&&cur.period&&cur.period.to>rec.period.to) return _stubWithRate(cur,_stubRateOf(rec));
+return rec;
+}
+function taxStubCadenceOf(st){
+if(!st||!st.period) return null;
+if(!st.summary) return taxStubCadence(st.period);
+return st.rateFrom?taxStubCadence(st.rateFrom,st.period.to):null;
+}
+function _stubRateWord(rate){ return rate?'your '+_stubPerLabel(rate)+' stub':''; }
+function _stubFull(st,d){
+const L=typeof TAX_LIMITS==='object'?TAX_LIMITS[Number(String(st.period.to).slice(0,4))]:null;
+return !!(L&&L.elective!=null&&d.deferralYtd>=L.elective);
+}
+function _stubReadSummary(p){
+const d=p.derived||{}, Y=p.ytd||{}, y=p.period.to.slice(0,4), cur=taxStubGet(y);
+const older=!!(cur&&!cur.summary&&cur.period&&cur.period.to>p.period.to), rate=older?null:_stubRateOf(cur);
+const okRate=rate&&rate.period&&rate.period.to<=p.period.to?rate.period:null;
+let rows='';
+if(Y.gross!=null) rows+=_stubRow('Gross pay',money(Y.gross,2),'to date',Y.net!=null?'<b>'+money(Y.net,2)+'</b> net':'');
+if(d.fedTaxableYtd!=null) rows+=_stubRow('Taxable pay',money(d.fedTaxableYtd,2),'to date','the W-2’s box 1 so far');
+if(d.deferralYtd!=null) rows+=_stubRow('401(k)',money(d.deferralYtd,2),'to date',(_stubFull(p,d)?'the year’s limit, ':'')+'off your 401K deduction line');
+if(d.fedYtd!=null) rows+=_stubRow('Federal',money(d.fedYtd,2),'withheld',d.fedTaxableYtd!=null?'on '+money(d.fedTaxableYtd,0)+' of pay':'');
+if(d.stateYtd!=null) rows+=_stubRow('State',money(d.stateYtd,2),'withheld',d.stateTaxableYtd!=null?'on '+money(d.stateTaxableYtd,0)+' of pay':'');
+if(d.medWages!=null) rows+=_stubRow('Medicare wages',money(d.medWages,2),'to date','the W-2’s box 5 so far');
+if(d.ssDone) rows+=_stubRow('Social Security','Ceiling reached','',money(d.ssWages,0)+' of wages, the year’s wage base, off the summary’s own columns');
+const er=[]; if(d.matchYtd>0) er.push(money(d.matchYtd,0)+' match'); if(d.erOtherYtd>0) er.push(money(d.erOtherYtd,0)+' safe-harbour');
+if(er.length) rows+=_stubRow('Employer 401(k)',money(r2v((d.matchYtd||0)+(d.erOtherYtd||0)),2),'to date',er.join(' and '));
+const bad=[];
+if(d.medOk===false) bad.push('Medicare does not come to 1.45% of its own taxable figure');
+if(d.addlOk===false) bad.push('the high-income surtax does not come to 0.9%');
+if(d.crossOk===false) bad.push('Medicare wages and the surtax’s disagree');
+if(d.ssOk===false) bad.push('Social Security does not come to 6.2%');
+if(bad.length) rows+='<div class="stubsay bad"><span class="mk">⚠</span><span><b>Read with care.</b> '+esc(bad.join('; '))
++'. The figures above may not be what the summary says.</span></div>';
+const say=older?'The stub kept for '+y+' runs to '+fDlong(cur.period.to)+', later than this summary, and stays.'
+:okRate?'A summary is the year’s totals, not one paycheck, so the paydays left go at the rate of '+_stubRateWord(okRate)
++', which is kept with it.'
+:'A summary is the year’s totals, not one paycheck, and no paycheck’s stub is kept for '+y+' to give the rate the paydays '
++'left go at: until one is, nothing is projected and This year keeps the sheet’s withholding.';
+return _stubBox('What this summary says','the year to '+fDlong(p.period.to),
+rows+'<div class="stubnote">'+say+'</div>'
++(older?'':'<div class="stubfoot"><button class="btn" data-act="stubsave">Keep this summary</button>'
++'<span class="mut" style="font-size:11.5px">Replaces the year to date kept for '+y+'.</span></div>'));
+}
+function _stubSummaryHeld(cur){
+const d=cur.derived||{}, at=cur.rateFrom?' a cheque, at '+_stubRateWord(cur.rateFrom)+'’s rate':'';
+let rows='';
+if(d.deferralYtd!=null) rows+=_stubRow('401(k)',money(d.deferralYtd,2),'to date',
+_stubFull(cur,d)?'the year’s limit: nothing more goes in':d.deferral?money(d.deferral,2)+at:'');
+if(d.fedYtd!=null) rows+=_stubRow('Federal withheld',money(d.fedYtd,2),'to date',d.fedPer?money(d.fedPer,2)+at:'');
+if(d.stateYtd!=null) rows+=_stubRow('State withheld',money(d.stateYtd,2),'to date',d.statePer?money(d.statePer,2)+at:'');
+if(d.ssDone) rows+=_stubRow('Social Security','Ceiling reached','',money(d.ssWages,0)+' of wages, off the summary’s own columns');
+return rows?_stubBox('What is being held','the year to '+fDlong(cur.period.to)+', from a summary',rows):'';
+}
+function _stubRatelessBox(w){
+return _stubBox('Where the year ends','not projected','<div class="stubnote">A year-to-date summary carries no one cheque’s '
++'rate, so '+(w.left?'the '+w.left+' payday'+(w.left===1?'':'s')+' left after '+fDlong(w.asOf)+(w.left===1?' is':' are'):'the paydays left are')
++' not projected, and This year, Plan and the advisor keep the sheet’s withholding. Keep one paycheck’s stub as well '
++'(paste it here): it lends its rate, and the summary keeps its year to date.</div>');
+}
+function _stubKeptSay(p,k){
+const y=String(p.period.to).slice(0,4);
+if(!k) return 'Nothing kept';
+if(p.summary) return k.summary?'Summary kept for '+y+(k.rateFrom?', at '+_stubRateWord(k.rateFrom)+'’s rate':''):'Your stub to '+fD(k.period.to)+' is newer, and stays';
+return k.summary?'Its rate kept with your '+y+' summary':'Stub kept for '+y;
 }
 function taxPaySeries(){
 if(typeof cfSeries!=='function') return null;
@@ -16293,7 +16450,7 @@ const owed=s.owed!=null?r2v(s.owed+((s.held||0)-held)):r2v(s.tax-held);
 out.hero={tax:s.tax,held:held,owed:owed,rate:s.rate,agi:s.agi,taxable:s.taxable,
 fed:s.fedTax,state:s.state&&s.state.status==='none'?null:s.nyTax,stateName:s.stateName||R.brackets.stateName,note:typeof taxStateNote==='function'?taxStateNote(s):'',other:s.otherTax,otherName:s.otherName,
 open:open,beforeDue:!!(F&&F.beforeDue),live:open||!!(F&&F.beforeDue),src:(pace&&pace.fedProj!=null)?'stub':'sheet',
-asOf:pace?pace.asOf:null,n:pace?pace.n:null,ytd:pace?pace.fedYtd:null};
+asOf:pace?pace.asOf:null,n:pace?pace.n:null,ytd:pace?pace.fedYtd:null,rateless:!!(pace&&pace.rateless),rateFrom:pace?pace.rateFrom||null:null};
 let q=null; try{ q=taxQuarterly(R,prev,now); }catch(e){ q=null; }
 if(open&&F){
 if(F.wageRate!=null&&F.fedRate!=null&&F.stateRate!=null)
@@ -16439,11 +16596,15 @@ const side=[['Adjusted gross',h.agi],['Taxable',h.taxable],['Federal',h.fed],[h.
 +'</div><div class="v">'+money(p[1],0)+'</div></div>'; }).join('');
 const src=h.src==='stub'
 ?'Withholding is what payroll is on course for — <b>'+money(h.ytd,0)+'</b> taken by '+fDlong(h.asOf)
-+(h.n!=null?' plus '+h.n+' more cheque'+(h.n===1?'':'s')+' at the same rate':'')+', not the total on the sheet. '
++(h.n!=null?' plus '+h.n+' more cheque'+(h.n===1?'':'s')+(h.rateFrom?' at your '+_stubPerLabel(h.rateFrom)+' stub’s rate':' at the same rate'):'')
++', not the total on the sheet. '
 +_thGo('stub','Pay stub')
 :h.open
-?'Withholding is the sheet’s own figure, which is only as current as the last time it was written down. '
-+'Keep a pay stub and this reads the real pace. '+_thGo('stub','Pay stub')
+?(h.rateless
+?'Withholding is the sheet’s own figure: the year-to-date summary kept to '+fDlong(h.asOf)+' carries no one '
++'cheque’s rate to take it to December. Keep a paycheck’s stub with it. '
+:'Withholding is the sheet’s own figure, which is only as current as the last time it was written down. '
++'Keep a pay stub and this reads the real pace. ')+_thGo('stub','Pay stub')
 :h.beforeDue
 ?'The year is over and the return is not filed yet — these are the sheet’s figures, and the worksheet '
 +'is where they get corrected. '+_thGo('file','File it')
@@ -34374,8 +34535,8 @@ else if(act==='stubsave'){
 const p=S.stub&&S.stub.parsed;
 if(!p||!p.ok) return;
 snap('keep a pay stub');
-taxStubSave(p); S.stub=null; save(); render();
-toast('Stub kept for '+String(p.period.to).slice(0,4),'ok');
+const k=taxStubSave(p); S.stub=null; save(); render();
+toast(_stubKeptSay(p,k),'ok');
 }
 else if(act==='cfalopen'){ S.cfal=S.cfal?null:{text:'',parsed:null,ai:0}; render(); }
 else if(act==='cfalclose'){ S.cfal=null; render(); }
@@ -40932,7 +41093,7 @@ if(typeof cloudLinkOnBoot==='function'){ cloudLinkOnBoot(); window.addEventListe
 if(typeof hhLinkOnBoot==='function'){ hhLinkOnBoot(); window.addEventListener('hashchange',hhLinkOnBoot); }
 setTimeout(function(){ if(!bookShut()) trialNotify(); },2600);
 weekBadgeStart();
-Object.assign(window.__PF,{ptBefore,ptDaily,ptIndex,ptSettled,ptBook,ptFail,ptCapture,tapThen,bonusRows,bonusesToCome,bonusDueOf,taxBonusesHtml});
+Object.assign(window.__PF,{ptBefore,ptDaily,ptIndex,ptSettled,ptBook,ptFail,ptCapture,tapThen,bonusRows,bonusesToCome,bonusDueOf,taxBonusesHtml,taxStubCadence,taxStubCadenceOf,taxStubYear,_stubKeep});
 setTimeout(function(){ ptDaily(); },3000);
 setTimeout(tapWarm,700);
 window.__PF_OK=true;
