@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.71";
+const APP_V="v29.72";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="0645026";
+const APP_BUILD="53c89cf";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -23594,7 +23594,7 @@ for(let j=0;j<32&&i+j<C.length;j++) P[i+j]=C[i+j]^ks[j];
 }
 return JSON.parse(await MAIL_DEPS.gunzip(P));
 }
-const MAIL_GAS_V=23;
+const MAIL_GAS_V=24;
 const MAIL_GAS=[
 function doGet(e){
 var p=(e&&e.parameter)||{}, out;
@@ -23824,7 +23824,8 @@ return '/* The Ledger’s Gmail link (script version '+MAIL_GAS_V+').\n'
 +'var LEDGER_KEY = '+JSON.stringify(String(keyB64||''))+';\n'
 +'var LEDGER_FROM = '+JSON.stringify(from||[])+';\n'
 +'var LEDGER_SCRIPT_V = '+MAIL_GAS_V+';\n'
-+'var LEDGER_SENDER_DAY = 15, LEDGER_AUTO_DAY = 5;\n\n'
++'var LEDGER_SENDER_DAY = 15, LEDGER_AUTO_DAY = 5;\n'
++'var LEDGER_AS_WHAT = '+JSON.stringify(MAIL_CLAUDE_WHAT)+';\n\n'
 +MAIL_GAS.map(function(f){ return f.toString(); }).join('\n\n')+'\n';
 }
 const MAIL_GAS_MANIFEST='{\n  "timeZone": "America/New_York",\n  "exceptionLogging": "STACKDRIVER",\n  "runtimeVersion": "V8",\n'
@@ -24014,7 +24015,8 @@ try{ Gmail.Users.Messages.modify({addLabelIds:[byName[label].id],removeLabelIds:
 }
 recs.push({id:id,at:at,pt:Date.now(),a:addr,nl:nl&&sure&&!!label&&mine?1:0,from:String(h.from||'').slice(0,100),subj:subj.slice(0,140),label:label,sure:sure,filed:did,
 pv:mode==='preview'?1:0,k:kept?1:0,o:mine?0:1,rl:rl&&byName[rl]?1:0,kind:String(out.kind||''),sum:String(out.summary||'').slice(0,160),act:String(out.action||'').slice(0,120),
-due:String(out.due||'').slice(0,20),amt:String(out.amount||'').slice(0,30)});
+due:String(out.due||'').slice(0,20),amt:String(out.amount||'').slice(0,30),
+w:LEDGER_AS_WHAT.indexOf(String(out.what))>=0?String(out.what):'',mer:String(out.merchant||'').slice(0,60),tot:String(out.total||'').slice(0,16)});
 }
 seen.push([id,at]); seenId[id]=1; if(at>cursor) cursor=at;
 if(++n%5===0) save();
@@ -24085,14 +24087,19 @@ return 'You sort one person’s incoming email. For the email you are given, cho
 +'- sure: true only when a careful person who knows these labels would file it there without hesitating. When torn between two, false.\n'
 +'- kind: money (receipts, bills, statements, payments, transfers, refunds), person (written by a person to them), work, travel, order (shipping, orders), notice (accounts, security, appointments), promo (marketing, newsletters), other.\n'
 +'- summary: one plain sentence, under 25 words, saying what it is.\n- action: what they need to do, in a few words, or "" when nothing.\n'
-+'- due: the date the action or event falls on as YYYY-MM-DD, or "".\n- amount: a money amount it is about, like "$20,000.00", or "".\n\n'
++'- due: the date the action or event falls on as YYYY-MM-DD, or "".\n- amount: a money amount it is about, like "$20,000.00", or "".\n'
++'- what: for a money email, what it is to them: receipt (they bought or paid for something), bill (an amount they owe a provider), cardstmt (a credit card statement or its amount due), '
++'refund (money coming back for a purchase), deposit (money into their bank account), withdrawal (money out of it), transfer (between their own accounts), income (they were paid), '
++'cashback (card rewards earned or redeemed), ship (a shipping or delivery notice, no new charge). "none" for anything else, and whenever unsure.\n'
++'- merchant: the shop, provider or payer as the email names it, or "".\n- total: the one amount charged, owed or paid in all, digits only like "1234.56", exactly as the email gives it, or "" when it gives none.\n\n'
 +'Their labels:\n'+names.map(function(n){ return '- '+n; }).join('\n')+(rl?'\n\nWhat they have taught you:\n'+rl:'');
 },
 function ledgerAsSchema_(names){
 var s={type:'string'};
-return {type:'object',additionalProperties:false,required:['label','sure','kind','summary','action','due','amount'],properties:{
+return {type:'object',additionalProperties:false,required:['label','sure','kind','summary','action','due','amount','what','merchant','total'],properties:{
 label:{type:'string',enum:names.concat([''])},sure:{type:'boolean'},
-kind:{type:'string',enum:['money','person','work','travel','order','notice','promo','other']},summary:s,action:s,due:s,amount:s}};
+kind:{type:'string',enum:['money','person','work','travel','order','notice','promo','other']},summary:s,action:s,due:s,amount:s,
+what:{type:'string',enum:LEDGER_AS_WHAT.concat(['none'])},merchant:s,total:s}};
 },
 function ledgerAsk_(key,model,sys,schema,user,maxTokens){
 var body={model:model,max_tokens:maxTokens||1500,system:[{type:'text',text:sys,cache_control:{type:'ephemeral'}}],
@@ -24696,17 +24703,17 @@ return Math.max.apply(null,fair.length?fair:all);
 const MAIL_SCORE_DAYS=90;
 function mailScore(M,now,days){
 const T=now==null?Date.now():now, from=T-(days||MAIL_SCORE_DAYS)*864e5;
-const out={days:days||MAIL_SCORE_DAYS,self:0,taught:0,own:0,unread:0,money:0,rate:null,senders:[]}, by={};
+const out={days:days||MAIL_SCORE_DAYS,self:0,taught:0,claude:0,own:0,unread:0,money:0,rate:null,senders:[]}, by={};
 const hand=function(x){ const n=mailName(x.from)||mailDomain(x.from)||'?'; by[n]=(by[n]||0)+1; };
 ((M&&M.items)||[]).forEach(function(x){
 if(!x||!(x.at>=from)||x.state==='skip') return;
 if(MAIL_ACT[x.kind]){
-if(x.marked==='own'){ out.own++; hand(x); } else if(x.marked) out.taught++; else out.self++;
+if(x.marked==='own'){ out.own++; hand(x); } else if(x.marked==='claude') out.claude++; else if(x.marked) out.taught++; else out.self++;
 } else if(x.kind==='other'&&x.state==='new'&&!x.marked&&!x.why&&!(typeof mailIsPromo==='function'&&mailIsPromo(x))
 &&mailAmounts(String(x.subj||'')+'\n'+String(x.text||'')).length){ out.unread++; hand(x); }
 });
-out.money=out.self+out.taught+out.own+out.unread;
-if(out.money) out.rate=Math.round(100*(out.self+out.taught)/out.money);
+out.money=out.self+out.taught+out.claude+out.own+out.unread;
+if(out.money) out.rate=Math.round(100*(out.self+out.taught+out.claude)/out.money);
 out.senders=Object.keys(by).map(function(n){ return {name:n,n:by[n]}; }).sort(function(a,b){ return b.n-a.n||(a.name<b.name?-1:1); }).slice(0,5);
 return out;
 }
@@ -24718,6 +24725,7 @@ return '<div class="sheet mailscore"><h3>How the reading went <span class="r">'+
 +'<div class="tblwrap"><table class="tbl tight"><tbody>'
 +row('Sorted by itself',s.self,'the kind the reader gave, left as it was')
 +row('By a rule you taught',s.taught,'a subject or a sender you marked once')
++(s.claude?row('Read by Claude',s.claude,'the rules could not; the inbox assistant did, and it waits for your press'):'')
 +row('Marked by you',s.own,'the reader had it wrong, or had nothing')
 +row('Not read',s.unread,'under Everything else, naming a dollar figure')
 +'</tbody></table></div>'
@@ -24830,6 +24838,7 @@ it.state=(M.skip||[]).some(function(s){ return addr===s||mailFromIs(it.from,s); 
 if(rule&&rule.ignore&&it.state==='new'){ it.state='ignored'; it.note='Ignored'; it.auto=1; }
 M.items.push(it); note(it); added.push(it);
 });
+if(!into&&added.length&&typeof mailClaudeSweep==='function') mailClaudeSweep(M);
 if(!into&&typeof mailSelfPass==='function') mailSelfPass(M);
 return added;
 }
@@ -25304,6 +25313,34 @@ const n=mailMarkAs(el.dataset.id,el.value); if(n<0) return;
 render(); toast('Marked '+(MAIL_MARKS.find(function(k){ return k[0]===el.value; })||['',''])[1].toLowerCase()
 +(n?' — and '+n+' more like it':'')+'. The next ones from this sender will be too · ⌘Z to undo','ok');
 });
+const MAIL_CLAUDE_WHAT=['receipt','bill','cardstmt','refund','deposit','withdrawal','transfer','income','cashback','ship'];
+function mailByHand(it){ return !!it&&(it.marked==='own'||it.marked==='claude'); }
+function mailClaudeFits(it){
+return !!it&&it.state==='new'&&it.kind==='other'&&!it.marked&&!it.why&&!(typeof mailIsPromo==='function'&&mailIsPromo(it))
+&&!(typeof MAIL_SECURITY_RE!=='undefined'&&MAIL_SECURITY_RE.test(String(it.subj||'')));
+}
+function mailClaudeApply(it,r){
+if(!r||!it||r.id!==it.id||MAIL_CLAUDE_WHAT.indexOf(r.w)<0||!mailClaudeFits(it)) return false;
+const both=String(it.subj||'')+'\n'+String(it.text||''), kind=r.w;
+it.kind=kind; it.marked='claude'; delete it.bill; delete it.nm;
+if(kind!=='ship'){
+const said=/^\d{1,9}(\.\d{1,2})?$/.test(String(r.tot||''))?Number(r.tot):null;
+const own=mailAmtAs(kind,it), there=said!=null&&said>0&&mailAmounts(both).indexOf(said)>=0;
+const a=there?said:own;
+if(a!=null) it.amt=a; else delete it.amt;
+} else delete it.amt;
+const mer=_mailClean(r.mer), flat=function(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,''); };
+if(mer&&flat(mer).length>=3&&flat(String(it.from||'')+' '+both).indexOf(flat(mer))>=0) it.who=mer;
+return true;
+}
+function mailClaudeSweep(M,today){
+M=M||mailBook(); if(!M||!Array.isArray(M.items)) return 0;
+if(!today){ const a=typeof mailAssistState==='function'?mailAssistState():null; today=a&&a.today; }
+if(!Array.isArray(today)||!today.length) return 0;
+const by={}; today.forEach(function(r){ if(r&&r.id&&r.w) by[r.id]=r; });
+let n=0; M.items.forEach(function(it){ if(it&&by[it.id]&&mailClaudeApply(it,by[it.id])) n++; });
+return n;
+}
 function mailCardStmtSubj(subj,text){
 const s=String(subj||'');
 if(/\b(payment (was |has been )?(received|posted|made|scheduled|processed|confirmed)|thank you for your payment|autopay (is )?(scheduled|set)|paid)\b/i.test(s)) return false;
@@ -25789,7 +25826,8 @@ timers:typeof a.timers==='number'?a.timers:null,use:a.use&&typeof a.use==='objec
 v:Number(a.v)||0,auto:Array.isArray(a.auto)?a.auto.map(String).slice(0,200):[],
 today:(Array.isArray(a.today)?a.today:[]).slice(-80).map(function(r){ return {id:/^[A-Za-z0-9]{6,40}$/.test(String(r.id||''))?String(r.id):'',
 at:Number(r.at)||0,pt:Number(r.pt)||0,from:str(r.from,120),subj:str(r.subj,160),label:str(r.label,100),
-sure:!!r.sure,filed:!!r.filed,pv:!!r.pv,k:!!r.k,o:!!r.o,nl:!!r.nl,kind:str(r.kind,12),sum:str(r.sum),act:str(r.act),due:str(r.due,20),amt:str(r.amt,30)}; }),heard:Date.now(),
+sure:!!r.sure,filed:!!r.filed,pv:!!r.pv,k:!!r.k,o:!!r.o,nl:!!r.nl,kind:str(r.kind,12),sum:str(r.sum),act:str(r.act),due:str(r.due,20),amt:str(r.amt,30),
+w:typeof MAIL_CLAUDE_WHAT!=='undefined'&&MAIL_CLAUDE_WHAT.indexOf(String(r.w))>=0?String(r.w):'',mer:str(r.mer,60),tot:/^\d{1,9}(\.\d{1,2})?$/.test(String(r.tot||''))?String(r.tot):''}; }),heard:Date.now(),
 labels:Array.isArray(a.labels)?a.labels.map(String).filter(function(x){ return x&&x.length<=100; }).slice(0,300):null,
 filed:(Array.isArray(a.filed)?a.filed:[]).slice(-60).map(function(r){ return {id:/^[A-Za-z0-9]{6,40}$/.test(String(r.id||''))?String(r.id):'',at:Number(r.at)||0,
 from:str(r.from,120),subj:str(r.subj,160),label:str(r.label,100),kind:str(r.kind,12),by:!!r.by,rl:!!r.rl}; }).filter(function(r){ return r.id; }),
@@ -25815,6 +25853,7 @@ if(Array.isArray(a.auto)) M.scriptAuto=st.auto;
 if(st.v) M.scriptV={url:M.url,v:st.v};
 const filedBy={}; st.today.forEach(function(r){ if(r.id&&r.filed&&r.label) filedBy[r.id]=r.label; });
 (M.items||[]).forEach(function(it){ if(it&&filedBy[it.id]&&it.glTo!==filedBy[it.id]){ it.moved=1; it.glTo=filedBy[it.id]; moved=true; } });
+if(typeof mailClaudeSweep==='function'&&mailClaudeSweep(M,st.today)) moved=true;
 if(st.prices&&st.prices.length&&typeof betsyPricesFromMail==='function'&&betsyPricesFromMail(st.prices)) moved=true;
 return moved||JSON.stringify([M.scriptAuto||null,M.scriptV||null])!==was;
 }
@@ -26434,7 +26473,7 @@ return null;
 function mailSelfRun(M){
 const out=[], now=Date.now(); if(!M||M.selfOff) return out;
 (M.items||[]).forEach(function(it){
-if(!it||it.state!=='new'||it.selfTried||it.marked==='own'||!MAIL_SELF[it.kind]||now-it.at>MAIL_SELF_DAYS*864e5) return;
+if(!it||it.state!=='new'||it.selfTried||mailByHand(it)||!MAIL_SELF[it.kind]||now-it.at>MAIL_SELF_DAYS*864e5) return;
 if(typeof MAIL_SECURITY_RE!=='undefined'&&MAIL_SECURITY_RE.test(it.subj||'')) return;
 if(typeof mailAutoOnly==='function'&&mailAutoOnly(it,M)) return;
 it.selfTried=true;
@@ -26572,7 +26611,7 @@ const cats=(DB.receipts||[]).filter(function(r){ return r&&r.dest==='month'&&!(A
 return cats.length>=MAIL_RCP_SEEN&&cats.every(function(c){ return c===cats[0]; })?cats[0]:'';
 }
 function mailSelfReceipt(m,q){
-const M=mailBook(); if(!M||M.selfOff||!m||!q||m.selfTried||m.marked==='own'||m.state!=='new'||Date.now()-m.at>MAIL_SELF_DAYS*864e5) return null;
+const M=mailBook(); if(!M||M.selfOff||!m||!q||m.selfTried||mailByHand(m)||m.state!=='new'||Date.now()-m.at>MAIL_SELF_DAYS*864e5) return null;
 if(typeof mailAutoOnly==='function'&&mailAutoOnly(m,M)) return null;
 m.selfTried=true;
 const ex=q.ex||{}, D=q.dest||{};
@@ -26623,6 +26662,7 @@ function _mpWhy(it,M){
 const s=String(it.subj||'');
 if(typeof MAIL_SECURITY_RE!=='undefined'&&MAIL_SECURITY_RE.test(s)) return 'A fraud or security email: for you to read';
 if(it.marked==='own') return 'You set its kind by hand, so it waits for your press';
+if(it.marked==='claude') return 'The rules could not read it and Claude did, so it waits for your press';
 const gate=mailWaitGate(it,M); if(gate) return gate.long;
 switch(it.kind){
 case 'bill': return typeof MAIL_BILL_PAID_RE!=='undefined'&&!MAIL_BILL_PAID_RE.test(s)?'A bill or a reminder, not a payment made':'Not a provider Bills is sure of, or that payment is in Bills already';
@@ -26943,7 +26983,7 @@ if(!M||!it||it.state!=='new') return null;
 if(!stmt||!Array.isArray(stmt.lines)||typeof rbsReconcile!=='function') return null;
 const rec=rbsReconcile(stmt,((DB.renos||{}).r4||{}).rows||[]);
 it.stmtCheck={n:rec.checks.length,missing:Number(rec.missing)||0,differs:Number(rec.differs)||0};
-if(it.marked==='own'||M.selfOff||!mailVouched(it)||(typeof mailAutoOnly==='function'&&mailAutoOnly(it,M))) return null;
+if(mailByHand(it)||M.selfOff||!mailVouched(it)||(typeof mailAutoOnly==='function'&&mailAutoOnly(it,M))) return null;
 if(!rec.checks.length||rec.missing||rec.differs) return {waits:true,missing:rec.missing,differs:rec.differs};
 const n=rec.checks.length, name=typeof renoProjectName==='function'?renoProjectName('r4'):'the renovation';
 mailMark(it.id,'done','Riverhead statement: all '+n+' invoice'+(n===1?'':'s')+' on it '+(n===1?'is':'are')+' in '+name);
@@ -27036,6 +27076,7 @@ return '<tr data-mail="'+esc(it.id)+'"><td style="white-space:nowrap">'+esc(fD(m
 +(it.who&&it.who!==mailName(it.from)?' · '+esc(it.who):'')+(it.card?' · card ••'+esc(it.card):'')
 +(it.note?' · '+esc(it.note):'')
 +(it.why?' · <span class="mailwhy">'+esc(it.why)+'</span>':'')
++(it.marked==='claude'?' · <span class="mailwhy mailclaude" title="The Ledger’s rules could not tell what this email is; the inbox assistant read it. It waits for your press, and Mark as corrects it.">read by Claude</span>':'')
 +(it.kind==='suppstmt'&&it.state==='new'&&typeof mailSuppWhy==='function'?' · <span class="mailwhy">'+esc(mailSuppWhy(it))+'</span>':'')
 +_mailGateTag(it)+'</div>'+(typeof mailAttRow==='function'?mailAttRow(it):'')+'</td>'
 +'<td class="n num">'+(it.amt!=null?money(it.amt):'')+'</td><td class="acts">'+mailRowActs(it)+'</td></tr>';
@@ -41189,7 +41230,7 @@ toast('Added '+_aug.added.join(', ')+' to '+_aug.sheets+' sheet'+(_aug.sheets===
 window.__PF={S,get DB(){return DB;},set DB(v){DB=v;},setBook,chargeId,chargeIdsFill,quickAdd,isTextEntry,cellTerms,setCellTerms,setCell,gridRestore,headFit,plateFit,fD,fDY,fDay,tapWord,mailSupplierOf,mailSuppWhy,mailSuppCheckAuto,mailCardProduct,mailAmounts,tabJoin,tabHold,tabOnStorage,get _tabStuck(){return _tabStuck;},set _tabStuck(v){_tabStuck=v;},_advStop,_hasPlain,blankMonthTmpl,emptyView,bioAfterReseal,APP_V,APP_BUILD,paintChrome,parseBillAlert,billRouteFor,parseBillAlert,seriesTaken,seriesDelete,seriesFreqAll,_pdfScan,_pdfStreamEnd,pdfDiag,parseRbsInvoices,_rbsCells,rbsToRows,rbsIsInvoice,rbsIsStatement,rbsIsRbs,vendorIsGeneral,suggestDest,rbsLineOff,rbsInvoiceOff,parseRbsStatement,rbsReconcile,rbsStmtPanel,rbsTakeFiles,rbsWireDrop,rbsAlreadyIn,r4DupeRows,r4VendorKey,rbsPanel,pdfRuns,billDupe,billPastePanel,_billToken,_billDate,save,saveFlush,saveSettled,imgPut,imgGet,imgDel,imgHave,imgBytes,imgCount,imgLoadAll,imgMigrate,imgGC,imgMissing,imgMissingCount,imgAdoptFrom,imgAdoptApply,_imgKeyOf,imgPushedRead,imgMarkPushed,imgAtRisk,imgAtRiskCount,imgWouldDrop,imgReady,imgWait,imgSettled,imgUnreadable,rcpImg,rcpHasImg,rcpImgBad,rcpImgSrc,imgUrlForget,imgUrlCount,imgUrlHeld,_imgSrcOK,imgSealAll,imgOpenAll,imgSealedCount,imgSealStat,imgSealCatchUp,imgRekey,imgClearAll,imgShutCount,imgBrokeCount,_imgIsEnv,bookWithImages,saveWhy,SAVE_WHY,saveWhere,storageAudit,storagePanel,appInstalled,fbChosen,fbStopOwn,roomForImage,lsBytes,lsHeadroom,lsCeiling,lsRefusedAt,lsNoteRefusal,LS_CEILING,saveWarnPaint,backupMark,backupLast,backupAgeDays,backupWords,backupKindOf,cfChaseParse,bankParse,TILE_SEL,TILE_MENUS,tileMenuFor,tileMenuItems,tileMenusWire,tileMenuOpen,tileMenuClose,tileMenuRates,rwCardsAll,rwOffersAll,rwClosedIds,rwIsClosed,CF_BANK_TYPES,cfBankList,cfMainBank,cfBanks,cfBankGet,cfBankId,cfBook,cfCur,cfBankAdd,cfBankSet,cfBankDel,cfBankState,cfBankBalance,cfBankPoints,cfBankSummaryParse,cfBankInterest,CF_XFER_DAYS,cfXferKey,cfXferWords,cfTransfers,cfXferSay,cfXferNoReset,cfImportXfers,cfProjectAll,reconCards,PLAID_ACCT_K,plaidAcct,MAIL_FILE_V,mailFileReady,mailFileBook,mailFileDest,mailFileQueue,mailFileLabels,mailFilePass,mailFileSheet,mailFileList,MAIL_ASSIST_V,mailAssistReady,mailAssistState,mailAssistFiling,mailAssistOp,mailWaitGate,_mpWhy,mailAssistCost,mailAssistSheet,mailRecapCard,mailFileOnRead,mailFileGuess,mailFileCatLabel,mailFileFind,mailFileSub,plaidAcctSet,plaidCfg,plaidCfgOnly,plaidSignIn,plaidSignOut,plaidBook,plaidTake,plaidMapSet,plaidFile,plaidInboxSettle,plaidWaiting,plaidReview,plaidRow,plaidGuess,plaidCatWord,plaidKeyNew,plaidOpen,plaidKid,plaidStatus,plaidEnsureKey,plaidConnect,plaidPull,plaidAuto,plaidRemove,plaidPanel,plaidLinkLoad,plaidOAuthOnBoot,PLAID_LINK_SRC,PLAID_SEAL_INFO,PLAID_TYPE,hhCfg,hhOn,hhBooksList,hhOpen,hhDocId,hhKeyNew,hhWrapPut,hhKeyFor,syncKeyPass,hhShare,hhInvite,hhLinkTake,hhJoin,hhMembers,hhInvites,hhRevoke,hhActivity,hhRemove,hhRekey,hhLeave,hhStop,hhGone,hhForget,bookPanel,hhInviteModal,hhJoinModal,hhLinkOnBoot,HH_WORDS,bookMerge,syncBaseSet,syncBaseGet,syncBaseForget,syncMergeWith,syncMergeDone,syncMergeAuto,syncMergeWords,syncManId,fsInit,syncBookId,syncBookOldId,syncBookV3,pfDerive3,pfSaltNew,pfSaltOk,BOOK_ID,syncEncOpt,bookSaltGet,bookSaltSet,syncBookMoved,PF_KDF_ITER3,_pkOpen,_unb64,rotatePlan,rotateState,rotateConfirmText,rotateDoneModal,pkDropSeals,_repassSecrets,syncRepass,syncNWrap,syncNUnwrap,syncSeenGet,syncSeenSet,syncIsOlder,syncNextN,cfReconWindows,cfReconDays,cfStmtBacked,mkey,monthByKey,r2v,ONCE_NAMES,ONCE_HITS,renderOnce,vpW,PDF_PARSERS,parseAnyInvoice,anyHeadRoles,anyLineOff,rbsAlreadyIn,zipStore,crc32,foldSheetLazy,zipBookText,ledgerFileText,exportAllFiles,exportAllZip,exportMint,EXPORT_EXTRA,_expGrid,aggParse,aggSniff,cfAggNear,aggToRecon,CF_AGG_DAYS,anyToInv,rbsReadRuns,rbsInvWord,aggDate,aggDateOrder,aggSuggest,cfImpStart,AGG_FORMATS,csvEsc,taxNyRules,taxStateNote,taxStatePaid,taxYearKey,taxYearEnd,taxYearEndOn,yearEndInsights,yearEndModal,YEAREND_FROM_MONTH,taxFileStateBlock,taxPlanState,cfBankGo,cfBankName,cfExpectNs,catHead,catRenamed,catRenameRcp,_cfXferLoose,catAddTo,catLineUp,catLineUpPlan,catRenameFwd,catLater,rcpOtherCats,rcpCatOk,rcpCatEnsure,rcpCatOptions,RCP_CASHBACK,RCP_CASHBACK_DAYS,rcpLooksCashback,rcpCashbackWords,rcpCashbackDest,rcpCashbackCard,rcpCashbackRedemptions,rcpCashbackFields,RW_PT_VAL,RW_PT_PILE,RW_PT_EXP_DAYS,rwPtVal,rwPoints,rwPointsAll,rwPointsLine,rwPointsNudges,rwPointsClosing,mailRedeemSubj,mailRedeemRead,mailRedeemCard,mailRedeemUse,mailRedeemDrop,mailRedeemActs,MAIL_REFUND_NEAR,mailRefundFind,mailRefundHave,mailRefundRecord,mailRefundUndo,mailRefundAuto,mailRefundChecks,mailRefundInsights,mailRefundActs,mailHandled,mailHandledText,mailHandledSheet,MAIL_SELF_DAYS,MAIL_SELF,mailIsPromo,mailSelfRun,mailSelfPass,mailSelfPreview,mailPreviewSheet,mailLessonFor,mailLessonApply,mailLessonHtml,mailSelfUndo,mailSelfChecks,mailSelfInsights,mailSelfActs,mailSelfSheet,CF_SELF_NEAR,MAIL_RCP_SEEN,mailCashBank,mailCashSureAccount,mailSelfCash,mailRcpCat,mailSelfReceipt,mailSelfUndoWhy,mailSelfMoneyUndo,MAIL_WEEK_DAYS,MAIL_WEEK_DUPE,MAIL_WEEK_KINDS,mailWeek,mailWeekSheet,cardPays,cardPayLines,cardPayWords,cardPayPoints,cardPayMissing,cardPayPanel,CARDPAY_BEFORE,CARDPAY_AFTER,cardsOpen,cfPayeeKeyV1,cfAllOn,cfAllPoints,cfAllSpan,cfAllTotal,cfAllMoves,cfXferSeries,cfComingAllPanel,cfImportCat,cfCatIndex,cfXferPanel,TAX_STATES,TAX_NO_WAGE_TAX,taxStateKey,taxStateName,taxStateTaxesWages,taxStateFor,taxIsNY,taxStateWord,taxProfileCard,_stubStateCode,BANKS,bankFrom,bankNamed,bankBody,bankTail,bankWho,bankDate,mailAttSniff,syncLegacyId,syncLegacyGone,cardClosedOn,cardIsClosed,cardClosedSet,cardCloseOpen,cardCloseSave,cardReopen,titleCase,seriesStats,seriesCycle,seriesArea,seriesTile,seriesCountUp,bankOfxParse,bankCsvParse,bankIsOfx,_cfFinish,cfAlertParse,cfAlertPanel,cfPayeeKey,cfMapGet,cfMapSet,cfGuessAccount,cfSugTokens,cfSuggestAccount,cfNewRows,cfBackfill,cfRowEntry,cfBankDays,cfBankDaysMerge,cfBankDaysNew,cfImportPlan,cfAccountAdd,cfAddDays,cfAddMonths,cfDaysBetween,cfSeriesKey,cfSeriesName,cfCadence,cfNextDate,cfNthDate,cfDatesAfter,cfAmountShape,cfCardFor,cfCardLinkGet,cfCardLinkSet,cfCardDue,cfCardDueOn,cfCardDueToggle,cfExpectGet,cfExpectSet,cfSeries,cfSeriesAll,cfSubSeries,taxPaySeries,taxPaydaysLeft,taxPerCheque,taxStubParse,taxStubDerive,taxStubGet,taxStubSave,taxDeferPace,taxWithheldPace,taxStubPanel,stubFileBtn,taxSubTabs,taxTabKey,taxYearNav,taxStamp,taxHomeData,taxHomeHtml,taxSteps,taxStepsHtml,taxDocNeeds,taxKeyDates,taxYoYWords,cfRemaining,cfForecast,cfOneStatement,cfProject,cfMovedSet,cfMovedToggle,cfIsMoved,cfSplit,cfBalancePoints,cfLatestBalance,cfStatedThrough,cfBalanceChartPts,CF_SPANS,cfSpanOk,cfSpanFrom,cfSpanPoints,cfSpanStats,CF_SECTION_ICO,cfHi,cfFresh,CF_TYPE_ICO,cfTypeIco,cfDir,cfFlowBar,SUB_KINDS,SUB_COMMON,subKind,subAvatar,subHi,subFresh,subRenew,subShareBar,BILL_KINDS,billKind,billFresh,cardMono,cardMini,cardStatus,cardFresh,RECON_SECTIONS,reconSheet,reconFresh,reconRing,NAVDEF,EMOJI,ico,ICON_STYLE,UI_WORDS,UI_ICO_DEFAULT,uiIcoFor,uiPageIco,uiPageIcoName,uiDecorate,uiEntered,macTint,macTrack,macBack,macFwd,macToolbar,macSideSet,macBadges,macPages,macGoKey,macMenuItems,macMenuShow,macMenuClose,TRIAL_WARN,TRIAL_GRACE,trialGet,trialSet,trialClear,trialState,trialsDue,trialWords,trialInsights,trialPill,trialKeep,trialCancel,trialNotify,STORE_ICO,storeLines,storePeriods,storeName,storeIco,storeTable,storeMonthly,storeCharges,storeInsights,storeDelta,WORTH_TYPES,WORTH_SPANS,worthType,worthBook,worthEnsure,worthAdd,worthSet,worthRemove,worthSources,worthAt,worthMonthly,worthInsights,worthLinkOk,rcpCardLinkGet,rcpCardLinkSet,cardTallyOpen,rcpCardOf,cardTallies,cardTally,cardTallyLostHtml,cardTallyNow,cfCardDue,cardStmtImported,cardStmtEmail,mailCardStmtSubj,mailCardStmtRead,mailCardStmtCard,mailCardStmtKeys,mailCardStmtTwins,mailCardStmtReading,mailCardStmtReadAll,seriesIsEmail,mailCardStmtUse,mailCardStmtActs,cardDueGet,stmtSummary,stmtSummaryApply,cardStmtDay,cardBillWord,cardBillNote,CARDBILL_DAYS,worthLinkSet,worthDue,WORTH_MONTHLY,RET_POLICY,retPolicy,retFor,warFor,returnsDue,warrantiesEnding,retWhen,returnsInsights,returnsSheet,returnsFields,returnsRead,returnsApply,ODD_DAYS,oddId,oddCharges,oddWords,oddInsights,oddOk,oddSheet,TAXPACK_HOME,taxPackAgi,taxPackYears,taxPack,taxPackCsv,GUARD_IDLE_CHOICES,GUARD_FREE,guardIdleMinutes,guardIdleSet,guardTouch,guardDue,guardLockNow,guardWaitFor,guardUnlockWait,guardUnlockFailed,guardUnlockPassed,guardWaitWords,guardRow,MAIL_DEPS,MAIL_GAS,MAIL_GAS_V,MAIL_GAS_MANIFEST,MAIL_FROM_DEFAULT,MAIL_KINDS,MAIL_ACT,mailKeyNew,mailKeyOk,mailSigned,mailOpen,mailScriptSource,mailAddr,mailDomain,mailName,mailFromIs,mailAmounts,MAIL_TOTAL_RES,mailTotal,mailRead,mailBook,mailEnsure,mailLinked,mailUrlOk,mailStale,mailAsk,mailMerge,mailPrune,mailPull,mailWaiting,mailItem,mailMark,mailDay,mailAsText,mailQueueReceipts,mailIsPuller,mailLocal,mailLocalSet,mailSenderOk,mailRewind,mailRefusedNew,MAIL_MAX,MAIL_TEXT_SHORT,mailSays,mailAuto,mailRwMatch,mailWhen,mailCursor,mailCovers,mailNoteRefused,mailRetired,mailRetire,mailLocalReset,mailLinkKeep,mailLinkPut,mailRefundAmt,MAIL_NOTE_DAYS,MAIL_REFUND_BACK,MAIL_LOOKBACK_DAYS,MAIL_MARKS,MAIL_PAGE,MAIL_HOLD,mailShape,mailRuleKey,mailRule,mailLearn,mailAmtAs,mailMarkAs,mailResort,mailXferDir,MAIL_XFER_RE,mailCashParse,mailCashOpen,mailSubGuess,mailSubOpen,mailSubPanel,mailLegacyKey,mailTwins,mailIgnore,mailUnignore,MAIL_ATT_AUTO,mailAttIsPdf,mailAttIsImg,mailAttsClean,mailAttTexts,mailAttCan,mailAttFetch,mailAttApply,mailAttRead,mailAttAuto,mailAttIsRbs,mailAttFile,mailAttWent,mailAttOpen,mailAttRow,CLOUD_K,LEDGER_CLOUD_URL,cloudCfg,cloudOn,cloudSet,cloudUrlOk,cloudCall,cloudFs,cloudSignUp,cloudSignIn,cloudSignOut,cloudSignedOut,cloudForget,syncStaleFor,syncOkMark,SYNC_OK_K,set _autoFails(v){_autoFails=v;},taxHeroGap,themeFollow,themeSystem,moneyShort,applyTheme,toggleTheme,errLog,errNote,errClear,errSay,errCardHtml,errPanel,errText,errOnError,errOnReject,ERRLOG_K,set _errSaid(v){_errSaid=v;},get CLOUD_OUT_WHY(){return CLOUD_OUT_WHY;},cloudMe,cloudDeleteAccount,cloudPanel,REC_ID,recKeyNew,recNorm,recFmt,recSeal,recOpen,recHas,recMake,recRecover,recRewrap,cloudUrlKnown,readEngine,cloudForgot,cloudReset,cloudVerify,cloudVerifySend,cloudPwChange,cloudLinkTake,cloudLinkOnBoot,cloudSessions,cloudSessionEnd,cloudSessionsEndOthers,cloudActivity,ACT_WORDS,actWords,actWhen,actPanel,pkSupported,pkAdd,pkSignIn,pkList,pkRemove,pkRewrap,_pkDocId,WEL_CATS,WEL_STEPS,welDraft,welList,welPlan,welApply,welWanted,MAIL_ATT_LOOK,mailAttTargets,cfReconPoints,cfReconDays,cfStmtBacked,cfReconWindows,cfReconSummary,cfReconBlame,cfImportPanel,cfComingPanel,cfOverdue,CF_STANDIN_DAYS,cfPaidNote,cfChipWord,cfChipKey,subPayGet,subPaySet,subPayer,subPayNote,subPayModal,SUBPAY_DAYS,cfSettled,cfSettledSummary,CF_SETTLED_BACK,cfSettledPanel,CF_ASSUMED,cfIsAssumed,cfLateSkipSet,cfAssumedSpent,get saveBlock(){return saveBlock;},get saveState(){return saveState;},render,Views,healFromSeed,mviewDefault,dayListHtml,calSumHtml,money,catSums,
 undo,undo,redo,snap,snapCancel,toast,palOpen,palClose,palSearch,palIsOpen,PAL,UNDO,REDO,
 computeInsights,bookIntegrity,taxOpenMoney,taxOpenMoneyHtml,integrityHtml,_grpMonthly,chartW,chartBand,billMonths,billPerMonth,cfCadenceFromFreq,seriesMonthsPer,seriesFreqLabel,seriesPerMonth,seriesRate,seriesFreqGet,SERIES_FREQ_OPTS,SERIES_AUTO,seriesIsAuto,seriesAutoGet,seriesAutoWindow,seriesAutoDue,seriesAutoNext,seriesAutoRun,seriesRecord,seriesAutoSet,seriesAutoTick,seriesAutoAfterSync,workOverdue,workDepositKey,workReimbMatches,workPaidBy,workFollowInsights,WORK_LATE_DAYS,subsHistory,subsHistorySheet,SUBS_HIST_MONTHS,subsMerchantKey,subsDisplayName,subsFound,subsFoundAdd,subsFoundNot,subsFoundSheet,subsLineSeries,subsFromLine,subsLineUnlink,subsLineLink,subsLinePicker,seriesPriceChange,seriesPriceWatched,seriesPriceRecent,seriesCosts,RW_ALWAYS_FROM,RW_ALWAYS_TO,rwIsAlways,rwWhen,rwOfferAlways,rwCards,rwOffers,rwCard,rwOffer,rwCardAdd,rwCardSet,rwCardDel,rwOfferAdd,rwOfferDel,rwMax,rwSpent,rwStatus,rwDaysLeft,RW_TOPICS,rwTopicsOf,rwCovers,rwBest,rwEarnedYear,RW_PRESETS,rwPresetsOpen,rwCardFind,rwMerge,rwPresetApply,rwPrompt,rwRead,rwStmtCards,rwStmtGuess,rwStmtFor,rwCardForStmt,rwLineTopics,rwExcludes,rwLineCovered,rwLines,rwOfferSpend,rwRateFor,rwMissed,rwNudges,RW_NUDGE_MAX,rwIsRedemption,rwRedemptions,rwRedeemedYear,reconRewardsSettle,FOODSPLIT_WORDS,foodSplitGuess,foodSplitPlan,foodSplitApply,foodSplitOpen,closeYm,closeLabel,closeRange,closeShift,closeDefault,closeGet,closeSet,closeItems,closeSummary,closeInsights,RW_FLAT,rwStatementFees,rwCardYear,rwWorthAll,rwWorthInsights,rwWorthSheet,RW_ICO,rwIcoFor,rwFresh,rwCardColor,rwTier,rwPill,rwBar,seriesStaleAfter,seriesIsCold,computeAudit,audStmtReceipts,audRcpCards,taxNewDed,taxNewDedHtml,TAX_PLAYS_NEWDED,taxCareRate,taxCare2441,taxCareLost,taxTrumpKids,TAX_PLAYS_KIDS,taxMortTable1,taxMortLimit,taxFilePackWorked,taxSchD,TAX_GUIDE,taxGuideCtx,taxGuideStates,taxGuideYear,taxGuideOpen,taxGuideClose,taxGuideGo,taxGuideSync,taxGuideMeta,taxGuideFinish,APP_TOUR,csv,CSVSETS,focusCell,startCellEdit,catManager,CAT_SUGGEST,aliasGet,aliasSet,aliasReset,aliasWords,ALIAS_DEFAULT,grpManager,grp,gcolor,curMonth,dashPace,dashBudgetSplit,dashCatOrder,dashDaily,dashCash,budgetTotal,budgetPrevCol,budgetCached,budgetSync,catAugustColumns,catAugustAfterBook,dayDrawer,dayDrawerSave,calMonth,calendarHtml,txAll,txFiltered,txCsv,txReceiptIndex,dayCharges,dayMerchant,dayAddRow,dayRowsNow,dayAmt,dayCountHtml,dayRecount,catDropColumns,CAT_AUG_FLAG,CAT_DROP_FLAG,modal,closeModal,modalStale,get BOOKGEN(){return BOOKGEN;},
-RCP,RCP_PROMPT,mailVouched,fxCode,fxOfText,fxMoney,fxDay,fxPending,fxRate,fxApply,fxSetCur,fxConvert,fxAfterRead,fxPanel,FX_CODES,FX_SOURCES,FX_WAIT,_fxCache,vendorIndex,matchVendor,suggestDest,commitReceipt,rcpCatIndex,rcpQueueHeal,catLand,normEx,parseJSONish,seedLines,guessCat,catForItem,
+RCP,RCP_PROMPT,mailVouched,mailClaudeApply,mailClaudeSweep,mailByHand,MAIL_CLAUDE_WHAT,_mailAssistTake,fxCode,fxOfText,fxMoney,fxDay,fxPending,fxRate,fxApply,fxSetCur,fxConvert,fxAfterRead,fxPanel,FX_CODES,FX_SOURCES,FX_WAIT,_fxCache,vendorIndex,matchVendor,suggestDest,commitReceipt,rcpCatIndex,rcpQueueHeal,catLand,normEx,parseJSONish,seedLines,guessCat,catForItem,
 rcpAddText,rcpClipApply,rcpLogEdit,rcpLogSave,rcpFiledEntries,rcpEditable,_rcpApplyText,rcpLines,rcpField,vnorm,wordIn,isTender,rcpDuplicate,getKey,setKey,_keyOnDisk,rcpKeyState,rcpNoteErr,rcpKeyWall,destLabel,DESTS,destsFor,destReady,callClaude,rcpTestKey,RCP_MODEL,keyFingerprint,keyShapeWarning,monthTarget,monthOptions,monthTemplateFor,ensureMonth,cardBrand,cardLast4,cardLabel,byDate,_r4SortRows,r4SortBy,R4_SORT0,_rbsPayParse,_rbsAlloc,_rbsDiscount,_rbsBands,_rbsSummary,_rbsFoots,RBS_ST,_rbsEarned,_rbsPairReturns,r4Payouts,r4AutoPay,r4Fortnight,r4Resync,r4ResyncSay,r4FillPlan,r4LastProj,R4_DAY,r4BackFor,r4PaidWhy,r4PaidNear,r4PaidFix,r4PaidWhySummary,r4MarkPaid,r4Unpay,seriesAddOpen,seriesAddSave,seriesRenOpen,seriesRenSave,r4Tie,r4TieSet,r4Untie,r4CfIndex,r4PaidIndex,r4OwnsLine,reconciledRefs,reconClaimKey,reconReceiptIndex,reconReceiptAt,reconReceiptRemoved,reconReceiptRefsHeal,reconBehindReceipts,reconBookCandidates,reconReview,reconReviewLink,workList,workEmployer,workLabel,workFind,workReceipt,workRcpIds,workLine,workAdd,workRelease,workDel,workFromLine,workUnlink,workSubmit,workPaid,workReopen,workSummary,workCsv,_reconPaidOn,_stmtYearInCycle,rcpExtract,HIDDEN_VIEWS,archHas,archPretty,archShape,archLabel,archKeys,nav,grp,aliasSet,aliasGet,dayParse,passStrength,syncPassRisk,localOnly,setLocalOnly,syncRemember,syncSetRemember,syncRulesProbe,syncAcctProbe,fsInjectAnon,_rulesAcctSay,securityPanel,rulesPanel,rulesText,syncErrText,fbConfig,fbSet,fbOwn,PF_COLL,PF_COLL_OLD,projectPanel,syncRepass,syncRepassLeft,syncRepassFinish,syncSetup,brandForLast4,parseHomeDepotEmail,parseHomeDepotReturn,parseHomeDepotStore,parseLowes,parseAmazonOrder,parseLineTableInvoice,parseLoosePdf,knownVendors,
 detectReceipt,setScreenCheck,_detIsScreen,_detTextOutside,imgToData,rcpSetCrop,rcpRedetect,_detSay,rcpAddFiles,detOverlay,catForItem,GRPCAT,rcpSplit,rcpAlloc,rcpTipParse,rcpPreTip,rcpSpreadTip,reconGap,reconFxGap,reconReceiptCand,reconAgreed,reconRefEq,reconVetoed,axisTick,axisLabelIdx,rcpFileable,rcpFileAll,
 bookShut,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,proseFit,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
