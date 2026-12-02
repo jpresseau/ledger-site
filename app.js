@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.69";
+const APP_V="v29.70";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="369a581";
+const APP_BUILD="4563b2a";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -24574,11 +24574,6 @@ const MAIL_TOTAL_RES=[
 new RegExp('\\b(order total|grand total|total charged|amount charged|amount paid|payment amount|total paid)'+_MAIL_AMT,'i'),
 new RegExp('\\b(you paid|you sent)'+_MAIL_AMT,'i'),
 new RegExp('(?:^|[^a-z])(total)'+_MAIL_AMT,'i')];
-function mailTotal(t){
-const s=String(t||'');
-for(const re of MAIL_TOTAL_RES){ const m=re.exec(s); if(m) return Number(m[2].replace(/,/g,'')+'.'+m[3]); }
-const a=mailAmounts(t); return a.length?Math.max.apply(null,a):null;
-}
 const MAIL_REFUND_RE=new RegExp('\\b(refund amount|refund total|total refund|amount refunded|refunded|refund of|credit of|refund)'+_MAIL_AMT,'i');
 function mailRefundAmt(t){
 const m=MAIL_REFUND_RE.exec(String(t||'')); if(m) return Number(m[2].replace(/,/g,'')+'.'+m[3]);
@@ -24638,6 +24633,9 @@ out.why=/\bfamily organi[sz]er\b/i.test(text)?'not a receipt: '+mailName(from)+'
 return out; }
 if(!bank&&/\bstatement\b/i.test(subj)&&typeof mailSupplierOf==='function'&&mailSupplierOf(from,subj)){
 out.kind='suppstmt'; out.amt=mailTotal(both); return out; }
+if(!bank&&/\binvoices?\b/i.test(subj)&&!/\b(past due|overdue|reminder|unpaid|statement)\b/i.test(subj)&&typeof mailSupplierOf==='function'){
+const sup=mailSupplierOf(from,subj);
+if(sup){ out.kind='receipt'; out.amt=mailTotal(both); out.who=sup; return out; } }
 const follow=/revision|update|delay|ready for pick ?up|picked up|feedback|review|message|question|return/i.test(subj);
 const buy=!bank&&!follow&&((paypal&&/receipt|you paid|you sent|payment to|your payment|\border\b/i.test(subj))
 ||(ebay&&/order confirmed|you bought|your order|thanks for your (order|purchase)|purchase confirm|order total/i.test(subj))
@@ -24656,12 +24654,45 @@ if(b&&b.ok&&b.nm){ out.kind='bill'; out.amt=b.amount; out.bill=b.nm; return out;
 }
 if(!bank&&!paypal&&/\bpayment (confirmation|confirmed|receipt)\b|\breceipt of payment\b/i.test(subj)&&(mailAmounts(both).length||mailHasFx(both))){
 out.kind='receipt'; out.amt=mailTotal(both); return out; }
+const paidSubj=/\b(payment (was |has been |is )?(posted|received|processed|processing|successful|complete[d]?)|thank(s| you) for (your|the) payment|received (from )?your (\w+ ){0,2}payment|recurring payment)\b/i.test(subj)
+&&!/\b(fail(ed)?|declined|unsuccessful|due|scheduled|upcoming|reminder|could not|couldn't|past due|missed|return(ed)?)\b/i.test(subj);
+if(paidSubj&&bank){ out.why='a payment to '+bank.name+': Cash Flow has it as money leaving your bank'; return out; }
+if(paidSubj&&!paypal&&(mailAmounts(both).length||mailHasFx(both))){ out.kind='receipt'; out.amt=mailTotal(both); out.paid=1; return out; }
 return out;
 }
 const MAIL_KINDS=[['receipt','🧾','Receipts'],['bill','📄','Bills'],['cardstmt','💳','Card statements'],['suppstmt','🏗️','Supplier statements'],['sub','🔁','Subscriptions'],['cashback','💰','Cash back'],
 ['deposit','🏦','Bank deposits'],['withdrawal','🏧','Bank withdrawals'],['transfer','⇄','Transfers'],['income','💵','Money in'],
 ['alert','💳','Card alerts'],['refund','↩️','Refunds'],['ship','📦','Shipping'],['other','✉️','Everything else']];
 const MAIL_ACT={receipt:1,bill:1,cardstmt:1,suppstmt:1,sub:1,cashback:1,deposit:1,withdrawal:1,transfer:1,alert:1,refund:1,income:1};
+const _MT_SEP='[\\s:*|_>\\u2013\\u2014]{0,14}';
+const _MT_USD='(?:(?:USD\\s*|US\\s*)?\\$\\s?|USD\\s?)(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{2}))?(?!\\d)(?!\\.\\d)(?!\\s*(?:CAD|AUD|NZD|HKD|SGD|MXN|TWD)\\b)';
+const _MT_PAID='(amount paid|total paid|total charged(?: to [^\\n$|]{0,30}?)?|amount charged(?: to [^\\n$|]{0,30}?)?|payment amount|amount you(?:\'ll| will) pay|you paid|you sent|total today|total with tip)';
+const _MT_ORDER='(order total|grand total|total amount(?: of this transaction)?|total due|amount due)';
+function _mtNum(m,i){ return Number(m[i].replace(/,/g,'')+'.'+(m[i+1]||'00')); }
+function _mtFirst(s,label){
+const m=new RegExp('\\b'+label+_MT_SEP+_MT_USD,'i').exec(s);
+return m?_mtNum(m,2):null;
+}
+function _mtPlain(s,bare){
+const out=[], re=new RegExp('(^|[^a-z])((?:[a-z]+[ -]?)?)total(\\s*\\([^)\\n]{0,24}\\))?'+_MT_SEP+(bare?'(\\d{1,3}(?:,\\d{3})+|\\d+)\\.(\\d{2})(?!\\d)(?!\\s*%)':_MT_USD),'ig');
+let m;
+while((m=re.exec(s))){
+if(/^(sub|item|items|line|merchandise|product|pre-?tax|points|rewards)[ -]?$/i.test(m[2])) continue;
+out.push(_mtNum(m,4));
+}
+return out;
+}
+const _MT_NOT=/\b(sav(ed|e|ings?)|was\s*:?\s*\$|reg(ular)?\.?|list price|renews?|auto-?renew\w*|per (year|month)|\/\s?(yr|mo|year|month)|balance|orders? over|spend|earn(ed)?|up to|credit limit|available|referral|msrp)\b/i;
+function mailTotal(t){
+const s=String(t||'');
+const paid=_mtFirst(s,_MT_PAID); if(paid!=null) return paid;
+const order=_mtFirst(s,_MT_ORDER); if(order!=null) return order;
+const plain=_mtPlain(s,false); if(plain.length) return plain[plain.length-1];
+const all=mailAmounts(s);
+if(!all.length){ const b=_mtPlain(s,true); return b.length?b[b.length-1]:null; }
+const fair=[]; s.split('\n').forEach(function(l){ if(!_MT_NOT.test(l)) mailAmounts(l).forEach(function(v){ fair.push(v); }); });
+return Math.max.apply(null,fair.length?fair:all);
+}
 const MAIL_FROM_DEFAULT=['chase.com','paypal.com','ebay.com','amazon.com'];
 const MAIL_FIRST_DAYS=30, MAIL_LOOKBACK_DAYS=3, MAIL_EVERY=15*60000, MAIL_KEEP_DAYS=400, MAIL_TEXT_DAYS=60, MAIL_MAX=500;
 const MAIL_TEXT_FULL={receipt:1,bill:1,cardstmt:1,suppstmt:1,cashback:1,sub:1,deposit:1,withdrawal:1,transfer:1,income:1}, MAIL_TEXT_SHORT=1500;
@@ -24745,7 +24776,7 @@ const now=m.text.slice(0,6000);
 if(now.length<=String(old.text||'').length||more(now)<=more(old.text)) return;
 old.text=now; const r=mailRead(old);
 if(old.marked){ ['card','bank'].forEach(function(k){ if(r[k]!=null) old[k]=r[k]; }); if(old.amt==null){ const a=mailAmtAs(old.kind,old); if(a!=null) old.amt=a; } }
-else ['kind','amt','who','card','bank','bill','why'].forEach(function(k){ if(r[k]==null) delete old[k]; else old[k]=r[k]; });
+else ['kind','amt','who','card','bank','bill','why','paid'].forEach(function(k){ if(r[k]==null) delete old[k]; else old[k]=r[k]; });
 if(filled.indexOf(old)<0) filled.push(old);
 });
 added.filled=filled; added.resorted=resorted;
@@ -25104,15 +25135,15 @@ function mailResort(M){
 let n=0;
 ((M&&M.items)||[]).forEach(function(x){
 if(!x||x.state!=='new') return;
-if(x.marked||x.kind!=='other'){
+if(x.marked||(x.kind!=='other'&&!x.paid)){
 if(x.amt!=null||!MAIL_ACT[x.kind]||!x.text) return;
 let a=null;
 if(x.marked) a=mailAmtAs(x.kind,x); else { const r=mailRead(x); if(r.kind===x.kind) a=r.amt; }
 if(a!=null){ x.amt=a; n++; }
 return;
 }
-const r=mailRead(x); if(r.kind==='other') return;
-['kind','amt','who','card','bank','bill','why'].forEach(function(k){ if(r[k]==null) delete x[k]; else x[k]=r[k]; }); n++;
+const r=mailRead(x); if(r.kind==='other'||(x.paid&&r.paid)) return;
+['kind','amt','who','card','bank','bill','why','paid'].forEach(function(k){ if(r[k]==null) delete x[k]; else x[k]=r[k]; }); n++;
 });
 return n;
 }
@@ -26602,11 +26633,14 @@ if(!p.dated||p.xfer||!p.who||p.who===mailName(it.from)||p.who===it.bank) return 
 if(mailCashSureAccount(p,(DB.cashflow||{}).accounts||[],it)>=0) return null;
 return {t:'payee',key:'payee:'+cfPayeeKey(p.who),who:p.who};
 }
-if(k==='bill'||(k==='other'&&!it.bank)){
-if(typeof MAIL_BILL_PAID_RE==='undefined'||!MAIL_BILL_PAID_RE.test(it.subj||'')) return k==='other'&&!mailIsPromo(it)?{t:'aside',key:'aside:'+it.id}:null;
-let b=null; try{ b=parseBillAlert(mailAsText(it)); }catch(e){ b=null; }
+const paid=k==='receipt'&&!!it.paid;
+if(k==='bill'||(k==='other'&&!it.bank)||paid){
+const isPaid=typeof MAIL_BILL_PAID_RE!=='undefined'&&MAIL_BILL_PAID_RE.test(it.subj||'');
+if(!isPaid&&!paid) return k==='other'&&!mailIsPromo(it)?{t:'aside',key:'aside:'+it.id}:null;
+let b=null; if(isPaid){ try{ b=parseBillAlert(mailAsText(it)); }catch(e){ b=null; } }
 const nm=mailName(it.from);
-return b&&b.ok&&b.amount>0&&!(b.nm&&b.sure)&&nm&&(DB.billOrder||[]).length?{t:'bill',key:'bill:'+_billToken(nm),name:nm}:null;
+const L=b&&b.ok&&b.amount>0&&!(b.nm&&b.sure)&&nm&&(DB.billOrder||[]).length?{t:'bill',key:'bill:'+_billToken(nm),name:nm}:null;
+if(L||!paid) return L;
 }
 if(k==='cardstmt'){
 if(mailCardStmtCard(it)||mailCardStmtRead(it).balance==null) return null;
@@ -26746,7 +26780,7 @@ try{ const runs=await pdfRuns(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffs
 catch(e){ throw new Error('That PDF could not be read: '+(e.message||e)); }
 a.text=text.replace(/\n{3,}/g,'\n\n').trim().slice(0,MAIL_ATT_TEXT); a.read=1;
 const whole={from:it.from,subj:it.subj,text:(it.text||'')+mailAttTexts(it)};
-if(!it.marked){ const r=mailRead(whole); ['kind','amt','who','card','bill','why'].forEach(function(k){ if(r[k]==null) delete it[k]; else it[k]=r[k]; }); }
+if(!it.marked){ const r=mailRead(whole); ['kind','amt','who','card','bill','why','paid'].forEach(function(k){ if(r[k]==null) delete it[k]; else it[k]=r[k]; }); }
 else if(it.amt==null) it.amt=mailAmtAs(it.kind,whole);
 return a.text.length;
 }
