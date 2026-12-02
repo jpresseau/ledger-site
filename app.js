@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.68";
+const APP_V="v29.69";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="fe006c4";
+const APP_BUILD="369a581";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -24665,6 +24665,7 @@ const MAIL_ACT={receipt:1,bill:1,cardstmt:1,suppstmt:1,sub:1,cashback:1,deposit:
 const MAIL_FROM_DEFAULT=['chase.com','paypal.com','ebay.com','amazon.com'];
 const MAIL_FIRST_DAYS=30, MAIL_LOOKBACK_DAYS=3, MAIL_EVERY=15*60000, MAIL_KEEP_DAYS=400, MAIL_TEXT_DAYS=60, MAIL_MAX=500;
 const MAIL_TEXT_FULL={receipt:1,bill:1,cardstmt:1,suppstmt:1,cashback:1,sub:1,deposit:1,withdrawal:1,transfer:1,income:1}, MAIL_TEXT_SHORT=1500;
+const MAIL_TEXT_WHOLE_DAYS=14;
 const MAIL_HOLD={receipt:1,bill:1,cashback:1,sub:1};
 const MAIL_LOCAL='pfLedger_mailLocal';
 function mailLegacyKey(x){
@@ -24745,7 +24746,6 @@ if(now.length<=String(old.text||'').length||more(now)<=more(old.text)) return;
 old.text=now; const r=mailRead(old);
 if(old.marked){ ['card','bank'].forEach(function(k){ if(r[k]!=null) old[k]=r[k]; }); if(old.amt==null){ const a=mailAmtAs(old.kind,old); if(a!=null) old.amt=a; } }
 else ['kind','amt','who','card','bank','bill','why'].forEach(function(k){ if(r[k]==null) delete old[k]; else old[k]=r[k]; });
-if(!MAIL_TEXT_FULL[old.kind]) old.text=old.text.slice(0,MAIL_TEXT_SHORT);
 if(filled.indexOf(old)<0) filled.push(old);
 });
 added.filled=filled; added.resorted=resorted;
@@ -24761,7 +24761,6 @@ const rule=typeof mailRule==='function'?mailRule(it,M):null;
 if(rule){ it.kind=rule.kind; it.amt=mailAmtAs(rule.kind,it); delete it.bill; it.marked='rule'; if(rule.nm) it.nm=rule.nm; }
 const lk=mailLegacyKey(it);
 if(it.mid?(have['mid:'+it.mid]||(lk&&have['lg0:'+lk])):(lk&&have['lg:'+lk])) return;
-if(!MAIL_TEXT_FULL[it.kind]) it.text=it.text.slice(0,MAIL_TEXT_SHORT);
 const addr=mailAddr(it.from);
 it.state=(M.skip||[]).some(function(s){ return addr===s||mailFromIs(it.from,s); })?'skip':'new';
 if(rule&&rule.ignore&&it.state==='new'){ it.state='ignored'; it.note='Ignored'; it.auto=1; }
@@ -24787,6 +24786,7 @@ const al=Object.keys(alias); al.slice(0,Math.max(0,al.length-200)).forEach(funct
 if(al.length) M.alias=alias;
 M.items.forEach(function(x){
 if(x.state==='new'&&MAIL_ACT[x.kind]&&!MAIL_HOLD[x.kind]&&T-x.at>MAIL_NOTE_DAYS*864e5){ x.state='done'; x.note='Let go after '+MAIL_NOTE_DAYS+' days'; x.auto=1; }
+if(x.text&&!MAIL_TEXT_FULL[x.kind]&&x.text.length>MAIL_TEXT_SHORT&&T-x.at>MAIL_TEXT_WHOLE_DAYS*864e5){ x.text=x.text.slice(0,MAIL_TEXT_SHORT); x.cut=1; }
 if(x.state!=='new'&&T-x.at>MAIL_TEXT_DAYS*864e5){ delete x.text; (x.atts||[]).forEach(function(a){ delete a.text; }); } });
 const reach=Math.min(T-MAIL_REREAD_DAYS*864e5,typeof M.rewindTo==='number'?M.rewindTo:Infinity);
 const gone=M.gone&&typeof M.gone==='object'?M.gone:{};
@@ -25086,7 +25086,8 @@ mailLearn(M,it,{kind:kind});
 M.items.forEach(function(x){
 if(x!==it&&!(key&&x.state==='new'&&x.marked!=='own'&&mailRuleKey(x)===key)) return;
 if(x.kind!==kind) moved[x.id]=1;
-const a=mailAmtAs(kind,x), cut=!x.text||x.text.length>=MAIL_TEXT_SHORT;
+const a=mailAmtAs(kind,x), cut=!x.text||x.cut===1||x.text.length===MAIL_TEXT_SHORT;
+if(MAIL_TEXT_FULL[kind]) delete x.cut;
 x.kind=kind; x.amt=kind==='ship'||kind==='other'?null:a!=null?a:cut?x.amt:null;
 delete x.bill; delete x.nm; delete x.why; x.marked=x===it?'own':'rule';
 if(kind==='bill'){ try{ const b=parseBillAlert(x.subj+'\n'+mailName(x.from)+'\n'+(x.text||'')); if(b&&b.ok&&b.nm) x.bill=b.nm; }catch(e){} }
