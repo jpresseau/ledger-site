@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.70";
+const APP_V="v29.71";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="4563b2a";
+const APP_BUILD="0645026";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -24693,6 +24693,38 @@ if(!all.length){ const b=_mtPlain(s,true); return b.length?b[b.length-1]:null; }
 const fair=[]; s.split('\n').forEach(function(l){ if(!_MT_NOT.test(l)) mailAmounts(l).forEach(function(v){ fair.push(v); }); });
 return Math.max.apply(null,fair.length?fair:all);
 }
+const MAIL_SCORE_DAYS=90;
+function mailScore(M,now,days){
+const T=now==null?Date.now():now, from=T-(days||MAIL_SCORE_DAYS)*864e5;
+const out={days:days||MAIL_SCORE_DAYS,self:0,taught:0,own:0,unread:0,money:0,rate:null,senders:[]}, by={};
+const hand=function(x){ const n=mailName(x.from)||mailDomain(x.from)||'?'; by[n]=(by[n]||0)+1; };
+((M&&M.items)||[]).forEach(function(x){
+if(!x||!(x.at>=from)||x.state==='skip') return;
+if(MAIL_ACT[x.kind]){
+if(x.marked==='own'){ out.own++; hand(x); } else if(x.marked) out.taught++; else out.self++;
+} else if(x.kind==='other'&&x.state==='new'&&!x.marked&&!x.why&&!(typeof mailIsPromo==='function'&&mailIsPromo(x))
+&&mailAmounts(String(x.subj||'')+'\n'+String(x.text||'')).length){ out.unread++; hand(x); }
+});
+out.money=out.self+out.taught+out.own+out.unread;
+if(out.money) out.rate=Math.round(100*(out.self+out.taught)/out.money);
+out.senders=Object.keys(by).map(function(n){ return {name:n,n:by[n]}; }).sort(function(a,b){ return b.n-a.n||(a.name<b.name?-1:1); }).slice(0,5);
+return out;
+}
+function mailScoreSheet(M){
+const s=mailScore(M); if(!s.money) return '';
+const row=function(k,v,n){ return '<tr><td>'+k+'</td><td class="n num">'+v+'</td><td class="mut">'+n+'</td></tr>'; };
+return '<div class="sheet mailscore"><h3>How the reading went <span class="r">'+s.rate+'% without you</span></h3>'
++'<div class="mut" style="font-size:12.5px;margin-bottom:6px">Money emails of the last '+s.days+' days: '+s.money+'.</div>'
++'<div class="tblwrap"><table class="tbl tight"><tbody>'
++row('Sorted by itself',s.self,'the kind the reader gave, left as it was')
++row('By a rule you taught',s.taught,'a subject or a sender you marked once')
++row('Marked by you',s.own,'the reader had it wrong, or had nothing')
++row('Not read',s.unread,'under Everything else, naming a dollar figure')
++'</tbody></table></div>'
++(s.senders.length?'<div class="mut" style="font-size:12px;margin-top:8px">Needing a hand most: '+s.senders.map(function(x){ return esc(x.name)+' ('+x.n+')'; }).join(', ')
++'. Mark one of a sender’s emails and the rest of theirs follow.</div>':'')
++'</div>';
+}
 const MAIL_FROM_DEFAULT=['chase.com','paypal.com','ebay.com','amazon.com'];
 const MAIL_FIRST_DAYS=30, MAIL_LOOKBACK_DAYS=3, MAIL_EVERY=15*60000, MAIL_KEEP_DAYS=400, MAIL_TEXT_DAYS=60, MAIL_MAX=500;
 const MAIL_TEXT_FULL={receipt:1,bill:1,cardstmt:1,suppstmt:1,cashback:1,sub:1,deposit:1,withdrawal:1,transfer:1,income:1}, MAIL_TEXT_SHORT=1500;
@@ -24790,6 +24822,7 @@ const atts=typeof mailAttsClean==='function'?mailAttsClean(m.atts):[]; if(atts.l
 Object.assign(it,mailRead(it));
 const rule=typeof mailRule==='function'?mailRule(it,M):null;
 if(rule){ it.kind=rule.kind; it.amt=mailAmtAs(rule.kind,it); delete it.bill; it.marked='rule'; if(rule.nm) it.nm=rule.nm; }
+else if(typeof mailSenderApply==='function') mailSenderApply(it,M);
 const lk=mailLegacyKey(it);
 if(it.mid?(have['mid:'+it.mid]||(lk&&have['lg0:'+lk])):(lk&&have['lg:'+lk])) return;
 const addr=mailAddr(it.from);
@@ -25096,6 +25129,30 @@ const R=M.rules=M.rules&&typeof M.rules==='object'?M.rules:{};
 delete R[k]; R[k]=rule;
 const ks=Object.keys(R); ks.slice(0,Math.max(0,ks.length-MAIL_RULES_MAX)).forEach(function(x){ delete R[x]; });
 }
+function mailSenderKind(it,M){
+const R=M&&M.rules, a=mailAddr(it&&it.from); if(!a||!R||typeof R!=='object') return '';
+let kind='';
+for(const k of Object.keys(R)){
+if(k.slice(0,a.length+1)!==a+'|') continue;
+const r=R[k]; if(!r||r.ignore||!MAIL_ACT[r.kind]) continue;
+if(kind&&kind!==r.kind) return '';
+kind=r.kind;
+}
+return kind;
+}
+function mailSenderFits(it){
+const subj=String(it&&it.subj||'');
+if(!it||it.kind!=='other'||it.marked||it.why) return false;
+if(/\b(cancel(l)?ed|cancel(l)?ation|declined|failed|unsuccessful|could not be (processed|completed))\b/i.test(subj)||MAIL_SECURITY_RE.test(subj)) return false;
+if(typeof mailIsPromo==='function'&&mailIsPromo(it)) return false;
+return mailAmounts(subj+'\n'+String(it.text||'')).length>0;
+}
+function mailSenderApply(it,M){
+if(!mailSenderFits(it)) return false;
+const k=mailSenderKind(it,M); if(!k) return false;
+it.kind=k; it.amt=mailAmtAs(k,it); it.marked='sender';
+return true;
+}
 function mailAmtAs(kind,it){
 const subj=String(it.subj||''), both=subj+'\n'+String(it.text||''), s=mailAmounts(subj)[0];
 if(kind==='ship'||kind==='other') return null;
@@ -25124,6 +25181,7 @@ delete x.bill; delete x.nm; delete x.why; x.marked=x===it?'own':'rule';
 if(kind==='bill'){ try{ const b=parseBillAlert(x.subj+'\n'+mailName(x.from)+'\n'+(x.text||'')); if(b&&b.ok&&b.nm) x.bill=b.nm; }catch(e){} }
 if(x!==it) n++;
 });
+M.items.forEach(function(x){ if(x!==it&&x.state==='new'&&mailAddr(x.from)===mailAddr(it.from)&&mailSenderApply(x,M)) n++; });
 if(it.state==='new') delete it.auto;
 if(it.state==='ignored'){ it.state='new'; delete it.note; delete it.auto; delete it.moved; delete it.self; }
 if(typeof RCP==='object'&&kind!=='receipt') RCP.queue=RCP.queue.filter(function(q){ return !(q&&q.mailId&&moved[q.mailId]&&!q.mailDoc); });
@@ -27103,7 +27161,7 @@ if(ign.length) html+='<div class="sheet mailquiet"><h3><span aria-hidden="true">
 +'<div class="formrow" style="gap:6px;border:none;padding:0 0 6px">'+_mailBtn('mailigntoggle',null,S.mailIgn?'Hide them':'Show them')
 +'<span class="mut" style="font-size:12px">Emails you said have nothing to do with your money, and the ones like them since.</span></div>'
 +(S.mailIgn?_mailTbl(ign.slice(0,80)):'')+'</div>';
-return html+mailSecuritySheet(M)+mailSettingsSheet(M);
+return html+(typeof mailScoreSheet==='function'?mailScoreSheet(M):'')+mailSecuritySheet(M)+mailSettingsSheet(M);
 };
 function mailRwMatch(it){
 if(typeof rwOffers!=='function') return [];
@@ -41164,7 +41222,7 @@ if(typeof cloudLinkOnBoot==='function'){ cloudLinkOnBoot(); window.addEventListe
 if(typeof hhLinkOnBoot==='function'){ hhLinkOnBoot(); window.addEventListener('hashchange',hhLinkOnBoot); }
 setTimeout(function(){ if(!bookShut()) trialNotify(); },2600);
 weekBadgeStart();
-Object.assign(window.__PF,{ptBefore,ptDaily,ptIndex,ptSettled,ptBook,ptFail,ptCapture,tapThen,bonusRows,bonusesToCome,bonusDueOf,taxBonusesHtml,taxStubCadence,taxStubCadenceOf,taxStubYear,_stubKeep,taxK401Now,taxPaySeries});
+Object.assign(window.__PF,{ptBefore,ptDaily,ptIndex,ptSettled,ptBook,ptFail,ptCapture,tapThen,bonusRows,bonusesToCome,bonusDueOf,taxBonusesHtml,mailSenderKind,mailSenderApply,mailScore,mailScoreSheet,taxStubCadence,taxStubCadenceOf,taxStubYear,_stubKeep,taxK401Now,taxPaySeries});
 setTimeout(function(){ ptDaily(); },3000);
 setTimeout(tapWarm,700);
 window.__PF_OK=true;
