@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.73";
+const APP_V="v29.74";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="e001aca";
+const APP_BUILD="691180b";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -27507,6 +27507,7 @@ const st=SYNCST.busy?'<span class="mut">Fetching…</span>'
 const here=!!lockBlob();
 const fresh=!here&&!syncPass();
 const more=fresh&&typeof joinWanted==='function'&&joinWanted();
+const noProj=!here&&typeof fbChosen==='function'&&!fbChosen()&&!(typeof cloudUrlKnown==='function'&&cloudUrlKnown());
 return head('The Ledger',here
 ?'This device is locked. The book is here, encrypted \u2014 the passphrase opens it.'
 :fresh
@@ -27528,11 +27529,21 @@ return head('The Ledger',here
 ?'The book is encrypted on this device. Enter the passphrase and it opens here \u2014 no network needed. '
 +'It is asked for every time, and held only while the tab is open.'
 :fresh
-?'If you already use this on another device, its book is in the cloud under your passphrase. Type it and '
+?'If you already use this on another device, its book is in the cloud under your passphrase. '+(noProj?'Say where below, then type it: ':'Type it and ')
 +'this browser pulls it down and decrypts it \u2014 the same passphrase, exactly, since it is what names '
 +'the document. If none of that means anything to you, this is not your door.'
 :'Your book lives encrypted in the sync document. Enter the passphrase and this device will pull it down and decrypt it. '
 +'It is then kept in this browser, so you are only asked once per device.')+'</div>'
++(noProj
+?'<div class="lockproj" style="margin-bottom:13px"><div style="font-size:12.5px;line-height:1.6;margin-bottom:8px">'
++'<b>First, where your book is kept.</b> This browser has not synced before, so it does not know which project holds '
++'your book. On a device that opens it, go to <b>Book \u2192 Data \u2192 Security</b>, press <b>Copy this project\u2019s config</b>, '
++'and paste it here.</div>'
++'<textarea id="lockCfgIn" rows="4" aria-label="Your sync project\u2019s configuration" autocorrect="off" autocapitalize="off" spellcheck="false" '
++'placeholder=\'{ "apiKey": "…", "projectId": "…", … }\' style="width:100%;font-family:var(--sans);font-size:11.5px;padding:10px;border-radius:8px"></textarea>'
++'<div class="formrow" style="margin-top:8px"><button class="btn" data-act="lockproj">Use this project</button></div></div>'
+:!here&&typeof fbPicked==='function'&&fbPicked()&&!(typeof cloudOn==='function'&&cloudOn())
+?'<div class="mut lockproj-on" style="font-size:12px;margin-bottom:10px">This browser syncs through <code>'+esc(fbConfig().projectId)+'</code>.</div>':'')
 +'<form id="unlockForm" class="pwform keyrow" data-go="unlock">'
 +'<input type="password" id="unlockPass" placeholder="passphrase" autocomplete="current-password" '
 +'value="'+esc(syncPass())+'" style="min-width:200px">'
@@ -28843,9 +28854,9 @@ return '<div class="sheet"><h3>Sync project</h3>'
 +'the rules printed above \u2014 they name whichever project this is \u2014 then <b>Sync</b>. '
 +'Your book is on this device already, so '
 +'the first sync just uploads it.</div>'
-+(own?'<div class="mut" style="font-size:12.5px;line-height:1.6;margin:10px 0 6px">'
-+'<b>To point another device at this same project</b>, copy this and paste it into the box below '
-+'on that device. It is what the console showed, kept here. Both devices must also use the '
++(chosenPP?'<div class="mut" style="font-size:12.5px;line-height:1.6;margin:10px 0 6px">'
++'<b>To point another device at this same project</b>, copy this and paste it on that device: on its lock screen, or into '
++'the box below. '+(own?'It is what the console showed, kept here. ':'')+'Both devices must also use the '
 +'<b>same passphrase</b> — the fingerprint above says whether they do.</div>'
 +'<textarea id="fbCfgOut" class="rulesbox" rows="6" readonly>'
 +esc(JSON.stringify(fbConfig(),null,2))+'</textarea>'
@@ -34189,6 +34200,13 @@ toast('Unlocked — '+c.months+' months','ok');
 bioAfterReseal(c.reseal);
 });
 }
+else if(act==='lockproj'){ const el=document.getElementById('lockCfgIn'), raw=el?el.value:'';
+if(!raw.trim()){ toast('Paste the config copied on your other device first','warn'); return; }
+const r=fbSet(raw);
+if(!r.ok){ toast(r.why,'warn'); return; }
+SYNCST.ok=null; SYNCST.msg=''; render();
+toast('This browser now syncs through '+r.projectId+'. Type your passphrase to bring your book here','ok');
+const p=document.getElementById('unlockPass'); if(p) p.focus(); }
 else if(act==='locktoggle'){
 const on=!lockOn();
 if(on&&!syncPass()){ toast('Set a passphrase first — Security → Set a passphrase','warn'); return; }
@@ -37963,6 +37981,7 @@ if(raw){ const c=JSON.parse(raw); if(c&&c.projectId&&c.apiKey) return c; } }catc
 return PF_SYNC_CFG;
 }
 function fbOwn(){ return fbConfig().projectId!==PF_SYNC_CFG.projectId; }
+function fbPicked(){ try{ const c=JSON.parse(localStorage.getItem(FB_CFG)||'null'); return !!(c&&c.projectId&&c.apiKey); }catch(e){ return false; } }
 function fbChosen(){
 try{ if(typeof cloudOn==='function'&&cloudOn()) return true; }catch(e){}
 try{ const raw=localStorage.getItem(FB_CFG);
@@ -38241,7 +38260,9 @@ return {ok:true,months:DB.months.length};
 }
 async function lockCloudOpen(pass){
 if(typeof fbChosen==='function'&&!fbChosen())
-return {ok:false,why:'This device has no project to sync with, so there is no cloud copy to open. Restore from a backup file.'};
+return {ok:false,noProject:true,why:typeof cloudUrlKnown==='function'&&cloudUrlKnown()
+?'This device has no project to sync with, so there is no cloud copy to open. Sign in to Ledger Cloud, or restore from a backup file.'
+:'This browser does not know where your book is kept yet. Paste your sync project\u2019s config into the box above, press Use this project, then unlock again (or restore from a backup file).'};
 if(typeof devOpen==='function'){ await devOpen(pass);
 if(devCloudSealed()) return {ok:false,bad:true,why:'This device\u2019s Ledger Cloud sign-in is sealed under the passphrase it was locked with, '
 +'and that one does not open it. Type that passphrase (the earlier one, if it was changed on another device), '
@@ -41247,7 +41268,7 @@ computeInsights,bookIntegrity,taxOpenMoney,taxOpenMoneyHtml,integrityHtml,_grpMo
 RCP,RCP_PROMPT,mailVouched,mailClaudeApply,mailClaudeSweep,mailClaudeRec,mailByHand,MAIL_CLAUDE_WHAT,_mailAssistTake,fxCode,fxOfText,fxMoney,fxDay,fxPending,fxRate,fxApply,fxSetCur,fxConvert,fxAfterRead,fxPanel,FX_CODES,FX_SOURCES,FX_WAIT,_fxCache,vendorIndex,matchVendor,suggestDest,commitReceipt,rcpCatIndex,rcpQueueHeal,catLand,normEx,parseJSONish,seedLines,guessCat,catForItem,
 rcpAddText,rcpClipApply,rcpLogEdit,rcpLogSave,rcpFiledEntries,rcpEditable,_rcpApplyText,rcpLines,rcpField,vnorm,wordIn,isTender,rcpDuplicate,getKey,setKey,_keyOnDisk,rcpKeyState,rcpNoteErr,rcpKeyWall,destLabel,DESTS,destsFor,destReady,callClaude,rcpTestKey,RCP_MODEL,keyFingerprint,keyShapeWarning,monthTarget,monthOptions,monthTemplateFor,ensureMonth,cardBrand,cardLast4,cardLabel,byDate,_r4SortRows,r4SortBy,R4_SORT0,_rbsPayParse,_rbsAlloc,_rbsDiscount,_rbsBands,_rbsSummary,_rbsFoots,RBS_ST,_rbsEarned,_rbsPairReturns,r4Payouts,r4AutoPay,r4Fortnight,r4Resync,r4ResyncSay,r4FillPlan,r4LastProj,R4_DAY,r4BackFor,r4PaidWhy,r4PaidNear,r4PaidFix,r4PaidWhySummary,r4MarkPaid,r4Unpay,seriesAddOpen,seriesAddSave,seriesRenOpen,seriesRenSave,r4Tie,r4TieSet,r4Untie,r4CfIndex,r4PaidIndex,r4OwnsLine,reconciledRefs,reconClaimKey,reconReceiptIndex,reconReceiptAt,reconReceiptRemoved,reconReceiptRefsHeal,reconBehindReceipts,reconBookCandidates,reconReview,reconReviewLink,workList,workEmployer,workLabel,workFind,workReceipt,workRcpIds,workLine,workAdd,workRelease,workDel,workFromLine,workUnlink,workSubmit,workPaid,workReopen,workSummary,workCsv,_reconPaidOn,_stmtYearInCycle,rcpExtract,HIDDEN_VIEWS,archHas,archPretty,archShape,archLabel,archKeys,nav,grp,aliasSet,aliasGet,dayParse,passStrength,syncPassRisk,localOnly,setLocalOnly,syncRemember,syncSetRemember,syncRulesProbe,syncAcctProbe,fsInjectAnon,_rulesAcctSay,securityPanel,rulesPanel,rulesText,syncErrText,fbConfig,fbSet,fbOwn,PF_COLL,PF_COLL_OLD,projectPanel,syncRepass,syncRepassLeft,syncRepassFinish,syncSetup,brandForLast4,parseHomeDepotEmail,parseHomeDepotReturn,parseHomeDepotStore,parseLowes,parseAmazonOrder,parseLineTableInvoice,parseLoosePdf,knownVendors,
 detectReceipt,setScreenCheck,_detIsScreen,_detTextOutside,imgToData,rcpSetCrop,rcpRedetect,_detSay,rcpAddFiles,detOverlay,catForItem,GRPCAT,rcpSplit,rcpAlloc,rcpTipParse,rcpPreTip,rcpSpreadTip,reconGap,reconFxGap,reconReceiptCand,reconAgreed,reconRefEq,reconVetoed,axisTick,axisLabelIdx,rcpFileable,rcpFileAll,
-bookShut,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,proseFit,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
+bookShut,fbPicked,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,proseFit,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
 BIO_K,bioSaved,bioHave,bioSupported,bioForget,bioEnrol,bioOpen,bioReseal,bioErr,LS_ENC,LOCK_K,mailKeyOff,mailKeyCarry,mailKeyElsewhere,mailOldScriptWords,MAIL_STMT_NOTICE_RE,mailAssistUnread,_maUnread,MAIL_ASSIST_V22,MAIL_FX_AMT,mailHasFx,mailRbsStmtSettle,mailRbsSelf,RENO_TABS,RENO_TWIN_DAYS,RENO_TWIN_FAR,renoProjectName,renoTrips,renoTwinsIn,renoTwinsAll,renoTwinWhat,renoTwinWords,renoTwinOff,renoTwinBar,NY_TABLES,NY_TABLE_SOURCE,NY_LINE_LABEL,NY_PRINT,NY_TUITION_CAP,nyCareCredit,nyTuitionCredit,nyCareFedRate,nyCareRate,nyCareApplicable,nyP,nyMarg,nySingle,nyMainTax,nySupplemental,nyRecaptureTax,nyStateTax,nycTax,nyStdDeduction,nyItemized,nyItemizedPhaseOut,nyItemizedStep,nyHouseholdCredit,nycHouseholdCredit,nyEmpireChildCredit,nycSchoolCredit,nyReturn,NY_ANSWERS,nyAnswers,nyAnswerSet,nyCityFor,nyInputs,nySecondOpinion,nyReturnHtml,nyPackBlock,nyPackCheck,nyOpenList,nyLinesShown,_inflate,inflateBudget,INFLATE_CAP,INFLATE_DOC,DEVSEAL_K,devSlots,devRead,devWrite,devOpen,devSealOn,devSealOff,devForget,devCloudSealed,devSettled,get _devOpen(){return _devOpen;},xlsxBoldMarks,zipEntries,nyItemizedLimit,nyItemizedSubtract,nyItemizedCut,nyPriorBalance,
 syncNow,syncPass,syncSetPass,syncMarkRestored,syncRestored,syncIdless,syncPayload,SYNCST,applySynced,syncConflict,sha256,fsInject,PF_CHUNK,seedHash,
 syncContain,syncTally,syncCompareRows,syncKeys,syncPeek,syncUserBusy,syncAutoHold,syncWhyBlocked,syncHeldTrack,syncHeldFor,syncHeldPending,syncHeldWords,syncHeldLoud,syncHeldBar,HELD_LOUD,syncAutoFailed,autoPull,setAutoPull,AUTO_PULL,syncPaint,syncLocalTs,syncDevId,syncDevSince,syncDevStamp,syncPeers,_syncRosterMerge,_syncRosterRead,PF_DEV_CAP,PF_DEV_QUIET,
