@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.74";
+const APP_V="v29.75";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="691180b";
+const APP_BUILD="f6fdb2a";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -27556,6 +27556,8 @@ return head('The Ledger',here
 ?'<div class="formrow" style="margin-top:11px"><button class="btn" data-act="pkin">Sign in with a passkey</button></div>':'')
 +(typeof cloudOn==='function'&&(cloudOn()||(typeof devCloudSealed==='function'&&devCloudSealed()))
 ?'<div class="formrow" style="margin-top:11px"><button class="btn ghost" data-act="recuse">Forgot it? Use the recovery key</button></div>':'')
++(SYNCST.needAuth&&!(typeof AUTH==='object'&&AUTH&&AUTH.user)
+?'<div class="formrow" style="margin-top:11px"><button class="btn" data-act="authin">'+(AUTH.busy?'Signing in\u2026':'Sign in with Google')+'</button></div>':'')
 +st
 +'</div>'
 +'<div class="sheet"><h3>'+(fresh?'Or bring one in from a file':'Or start from a backup')+'</h3>'
@@ -34194,8 +34196,8 @@ return;
 }
 SYNCST.msg='Fetching your book…'; SYNCST.ok=null; render();
 lockCloudOpen(v).then(c=>{
-if(!c.ok){ SYNCST.ok=false; SYNCST.msg=c.why; render(); return; }
-SYNCST.ok=true; SYNCST.msg=''; render();
+if(!c.ok){ SYNCST.ok=false; SYNCST.msg=c.why; SYNCST.needAuth=!!c.needAuth; render(); return; }
+SYNCST.ok=true; SYNCST.msg=''; SYNCST.needAuth=false; render();
 toast('Unlocked — '+c.months+' months','ok');
 bioAfterReseal(c.reseal);
 });
@@ -34353,7 +34355,8 @@ const lost=bioHave()&&v!==syncPass(); if(lost) bioForget();
 syncSetPass(v); closeModal(); render(); syncNow(true);
 if(lost) toast('Face ID was cleared — it held the previous passphrase. Enrol this device again from Security.','warn'); }
 else if(act==='authin'){ authSignIn().then(r=>{
-if(r&&r.ok&&!r.redirect) toast('Signed in — publish the rules below to make it count','ok');
+if(r&&r.ok&&!r.redirect&&typeof bookShut==='function'&&bookShut()){ SYNCST.needAuth=false; SYNCST.msg=''; render(); toast('Signed in. Now press Unlock to bring your book here','ok'); }
+else if(r&&r.ok&&!r.redirect) toast('Signed in — publish the rules below to make it count','ok');
 else if(r&&!r.ok) toast(r.why,'warn'); }); }
 else if(act==='authout'){ authSignOut().then(()=>toast('Signed out of this device','ok')); }
 else if(act==='syncforget'){
@@ -38302,8 +38305,12 @@ if(coll===PF_COLL&&id===docId) await syncBaseSet(id,syncPayload(),key);
 const reseal=bioReseal(syncPass()||pass).catch(e=>({forgot:true,why:bioErr(e)}));
 return {ok:true,months:DB.months.length,reseal};
 }
-if(unread) return {ok:false,why:'Could not read the cloud copy: '+((unread&&unread.message)||unread)
-+' \u2014 so this says nothing yet about the passphrase.'};
+if(unread){
+const refused=/permission|insufficient/i.test(String((unread&&unread.code)||'')+' '+String((unread&&unread.message)||unread));
+if(refused&&!(typeof AUTH==='object'&&AUTH&&AUTH.user)) return {ok:false,needAuth:true,why:'Could not read the cloud copy: your project lets only a signed-in '
++'Google account read your book, and this browser has not signed in. Sign in with the Google account your other devices use, then unlock again.'};
+return {ok:false,why:'Could not read the cloud copy: '+((unread&&unread.message)||unread)+' \u2014 so this says nothing yet about the passphrase.'};
+}
 return {ok:false,notFound:true,why:'No cloud copy exists for that passphrase.'};
 }
 async function lockSet(on,pass){
