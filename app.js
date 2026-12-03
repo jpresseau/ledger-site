@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.75";
+const APP_V="v29.76";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="f6fdb2a";
+const APP_BUILD="d2f7530";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -25020,6 +25020,7 @@ function mailMark(id,state,note){
 const it=mailItem(id); if(!it) return false;
 it.state=state; delete it.auto; if(note) it.note=String(note).slice(0,120); else delete it.note;
 if(state==='new') delete it.moved;
+if(state==='done'||state==='ignored') it.hAt=Date.now(); else delete it.hAt;
 return true;
 }
 function mailDay(it){ const d=new Date(it.at); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -25608,7 +25609,7 @@ function mailHandledSheet(){
 const L=mailHandled(); if(!L.length) return '';
 const shown=L.slice(0,80);
 return '<div class="sheet nofold mailhandled"><h3><span aria-hidden="true">📤</span> Handled — safe to move out of your inbox <span class="r">'+L.length+'</span></h3>'
-+'<div class="mut" style="font-size:12.5px;line-height:1.55;margin-bottom:6px">The Ledger is finished with these. '+(typeof mailAssistFiling==='function'&&mailAssistFiling()?'The inbox assistant files them with the rest of your inbox; one it is not sure of stays there, so move it yourself and tick it off here. '
++'<div class="mut" style="font-size:12.5px;line-height:1.55;margin-bottom:6px">The Ledger is finished with these. '+(typeof mailAssistFiling==='function'&&mailAssistFiling()?'The inbox assistant files what it is sure of as it arrives; these it left in your inbox, and each goes under its kind’s label (Gmail filing, below) at the next pass. One whose kind has no label stays: move it yourself and tick it off here. '
 :(typeof mailFileReady==='function'&&mailFileReady()&&Object.keys((mailFileBook()||{}).map||{}).length?'Those whose kind has a label under Gmail filing are filed there by themselves; for the rest, ':'')+'Find each in Gmail by when it arrived and who sent it, move it out of your inbox, and tick it off here. ')
 +(typeof mailFileOnRead==='function'&&mailFileOnRead(mailFileBook())&&Object.keys((mailFileBook()||{}).map||{}).length?'One still waiting for you may already be filed in Gmail (it is filed as soon as it is read); it stays on the Email page until you deal with it.</div>'
 :'Anything not on this list is still waiting for something, so keep it.</div>')
@@ -25651,16 +25652,24 @@ return it.glTo!==dest&&mailScriptV()>=MAIL_FILE_PREV_V;
 }
 function _mailFileSkip(it,g,T){
 if(typeof MAIL_SECURITY_RE!=='undefined'&&MAIL_SECURITY_RE.test(it.subj||'')) return true;
-if(Number(it.at)>0&&T-Number(it.at)>MAIL_FILE_DAYS*864e5) return true;
+if(Number(it.at)>0&&T-Number(it.at)>MAIL_FILE_DAYS*864e5&&!(Number(it.hAt)>0&&T-Number(it.hAt)<=MAIL_FILE_DAYS*864e5)) return true;
 if(it.state==='new'&&it.kind==='receipt'&&(g.map||{}).receipt==='__cat'
 &&!(Array.isArray(DB.receipts)&&DB.receipts.some(function(r){ return r&&r.mailId===it.id; }))) return true;
 return false;
 }
-function mailFileQueue(now){
+function _mailFileHandledOk(it,a,T){
+if(!(it.state==='done'||it.state==='ignored')||it.moved||it.glTo||(it.self&&it.self.check)||(it.rf&&it.rf.check)) return false;
+if(!a) return true;
+const r=(a.today||[]).find(function(x){ return x&&x.id===it.id; });
+return r?!r.filed&&!r.k:T-Number(it.at)>864e5;
+}
+function mailFileQueue(now,handledOnly){
 const g=mailFileBook(), T=now||Date.now(); if(!g||typeof mailHandled!=='function') return [];
-return (mailFileOnRead(g)?_mailFileStored():mailHandled().filter(function(it){ return !it.moved||it.glTo; })).filter(function(it){
+const a=handledOnly&&typeof mailAssistFiling==='function'&&mailAssistFiling()?mailAssistState():null;
+return (handledOnly?((mailBook()||{}).items||[]).filter(function(it){ return it&&_mailFileHandledOk(it,a,T); })
+:mailFileOnRead(g)?_mailFileStored():mailHandled().filter(function(it){ return !it.moved||it.glTo; })).filter(function(it){
 if(!/^[A-Za-z0-9]{6,40}$/.test(String(it.id||''))||_mailFileSkip(it,g,T)) return false;
-const d=mailFileDest(it,g); return d&&_mailFileDue(it,d)&&!((it.glTry||0)>=MAIL_FILE_TRIES)&&!(it.glNext>T); });
+const d=mailFileDest(it,g); return d&&(handledOnly||_mailFileDue(it,d))&&!((it.glTry||0)>=MAIL_FILE_TRIES)&&!(it.glNext>T); });
 }
 function _mailFileEnc(l){ return encodeURIComponent(l).replace(/~/g,'%7E'); }
 function mailFileList(items,g){ return items.map(function(it){ const d=mailFileDest(it,g);
@@ -25693,9 +25702,10 @@ return n;
 }
 async function mailFilePass(force){
 const M=typeof mailBook==='function'?mailBook():null, g=mailFileBook();
-if(_mailFileBusy||!M||!g||!mailFileReady()||(typeof mailAssistFiling==='function'&&mailAssistFiling())||(typeof bookShut==='function'&&bookShut())||(!force&&!mailIsPuller())||M.keyNext) return null;
+if(_mailFileBusy||!M||!g||!mailFileReady()||(typeof bookShut==='function'&&bookShut())||M.keyNext) return null;
+const handledOnly=(typeof mailAssistFiling==='function'&&mailAssistFiling())||(!force&&!mailIsPuller());
 if(mailOutlookGone(M)) save();
-const q=mailFileQueue().slice(0,MAIL_FILE_MAX); if(!q.length) return {n:0,bad:0};
+const q=mailFileQueue(null,handledOnly).slice(0,MAIL_FILE_MAX); if(!q.length) return {n:0,bad:0};
 _mailFileBusy=true;
 const gen=BOOKGEN, url0=M.url, key0=M.key, out={n:0,bad:0};
 const gone=function(){ return BOOKGEN!==gen||mailBook()!==M||M.url!==url0||M.key!==key0||(typeof bookShut==='function'&&bookShut()); };
@@ -26365,7 +26375,9 @@ let h='<div class="sheet mailgfile"><h3><span aria-hidden="true">🏷️</span> 
 +'<div class="mut" style="font-size:12.5px;line-height:1.55;margin-bottom:6px">Once the Ledger has read and kept an email, it puts it under the Gmail label you choose for its kind and takes it out of your inbox — '
 +'the same as moving it to a folder (other mail apps show labels as folders). Where a label has subfolders, the one matching the sender, store or category is used. One still waiting for you stays on this page.</div>';
 if(st.err) h+='<div class="neg" style="font-size:12px;margin-bottom:6px">'+esc(st.err)+'</div>';
-if(typeof mailAssistFiling==='function'&&mailAssistFiling()) return h+'<div class="mut" style="font-size:12.5px">The inbox assistant (above) is filing your whole inbox, so this stands aside.</div></div>';
+const assist=typeof mailAssistFiling==='function'&&mailAssistFiling();
+if(assist) h+='<div class="mut gfassist" style="font-size:12.5px;line-height:1.55;margin-bottom:6px">The inbox assistant (above) files what it is sure of as each email arrives. '
++'One it leaves in your inbox goes under the label below for its kind once you have handled it here.</div>';
 const v=typeof mailScriptV==='function'?mailScriptV():0;
 if(v&&v<MAIL_FILE_V) return h+'<div style="font-size:12.5px;line-height:1.55;margin-bottom:6px"><b>Your Gmail link needs its script updated once.</b> '
 +'The new one can also label and archive the emails the Ledger reads. It deletes nothing, and the only mail it sends is your morning recap, if you turn the inbox assistant on. '
@@ -26383,13 +26395,13 @@ const whenSel='<div class="formrow" style="gap:6px;margin:0 0 6px;border:none;pa
 const wait=mailFileQueue().length, stuckL=_mailFileStored().filter(function(it){ return (it.glTry||0)>=MAIL_FILE_TRIES; }), stuck=stuckL.length, L=g.last;
 if((g.lost||[]).length) h+='<div class="mailwarn" style="font-size:12.5px;margin-bottom:6px">'+g.lost.map(function(l){ return '“'+esc(l)+'”'; }).join(', ')
 +' '+(g.lost.length===1?'is':'are')+' no longer among your Gmail labels (renamed or deleted), so what went there now stays in your inbox. Choose another below.</div>';
-h+=whenSel+'<div class="tblwrap"><table class="tbl tight"><tbody>'
+h+=(assist?'':whenSel)+'<div class="tblwrap"><table class="tbl tight"><tbody>'
 +MAIL_KINDS.map(function(k){ return sel(k[0],(g.map||{})[k[0]],'<span aria-hidden="true">'+k[1]+'</span> '+esc(k[2])); }).join('')
 +sel('__ignored',g.ign,'<span aria-hidden="true">🔕</span> Ignored')
 +((g.map||{}).receipt==='__cat'?sel('__rfb',g.rfb,'<span class="mut">↳ a receipt that matches none</span>'):'')+'</tbody></table></div>'
 +'<div class="mut" style="font-size:12px;margin:6px 0">'+(L?(L.err?'Last try '+esc(mailWhen(L.at))+': '+esc(L.err):'Last pass '+esc(mailWhen(L.at))+': '+L.n+' filed'+(L.bad?', '+L.bad+' refused':'')):'Nothing filed yet.')
 +(wait?' · '+wait+' waiting to be filed':'')
-+(!mailIsPuller()?' · Filing happens on the device that checks the mail.':'')+'</div>'
++(!mailIsPuller()?' · This device files what you handle on it; the device that checks the mail files the rest.':'')+'</div>'
 +(stuck?'<div style="font-size:12.5px;margin:4px 0"><b>Gmail refused '+stuck+' email'+(stuck===1?'':'s')+' three times:</b><ul style="margin:2px 0 4px 18px;padding:0">'
 +stuckL.slice(0,8).map(function(it){ return '<li>'+esc(it.subj||'(no subject)')+' <span class="mut">— '+esc(it.glWhy||'refused')+'</span></li>'; }).join('')+'</ul>'
 +btn('gfileretry','Try them again')+'</div>':'')
@@ -36621,7 +36633,7 @@ S.gfile=Object.assign({},S.gfile,{busy:true,err:null}); render();
 (act==='gfilelabels'?mailFileLabels():mailFilePass(true))
 .then(function(r){ S.gfile=Object.assign({},S.gfile,{busy:false}); render();
 toast(act==='gfilelabels'?(r||[]).length+' label'+((r||[]).length===1?'':'s')+' read from Gmail':r&&r.n?r.n+' email'+(r.n===1?'':'s')+' filed in Gmail'
-:r?'Nothing to file right now':'Not filing just now — '+(mailBook()&&mailBook().keyNext?'a new key is waiting to be deployed':typeof mailAssistFiling==='function'&&mailAssistFiling()?'the inbox assistant is filing':'try again in a moment'),'ok'); },
+:r?'Nothing to file right now':'Not filing just now — '+(mailBook()&&mailBook().keyNext?'a new key is waiting to be deployed':'try again in a moment'),'ok'); },
 function(e){ S.gfile=Object.assign({},S.gfile,{busy:false,err:e.message||String(e)}); render(); });
 }
 else if(act==='gfileretry'){
