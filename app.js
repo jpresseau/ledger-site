@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.77";
+const APP_V="v29.78";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="842d265";
+const APP_BUILD="6aaaaf8";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -8016,6 +8016,7 @@ F.spouseEarns=F.filing==='mfj'?_ans('spouse'):'yes';
 F.stubYear=F.current&&typeof taxStubYear==='function'?taxStubYear(year):null;
 if(typeof taxFtcFacts==='function') taxFtcFacts(F,year);
 if(typeof taxRefundFacts==='function') taxRefundFacts(F,R,LV,year);
+if(typeof taxSupLive==='function') taxSupLive(F,year,now);
 F.invBack=(function(){ if(!F.current||!(F.invInt>0||F.stubLoanYtd>0||_ans('invloan')==='yes')||typeof taxInvIntBack!=='function') return null;
 const B=taxInvIntBack(year,now); return B.length?B:null; })();
 if(typeof taxFamilyFacts==='function') taxFamilyFacts(F,_ans,F.wageTotal!=null?F.wageTotal:(R.L('1040','01')||0));
@@ -12408,16 +12409,16 @@ guards:function(){ return [
 }];
 const TAX_REFUND_MIN=2000;
 function taxRefundFacts(F,R,LV,year){
-F.liveTax=null; F.liveHeld=null; F.liveOwed=null;
+F.liveTax=null; F.liveHeld=null; F.liveOwed=null; F.liveSrc=null;
 if(!F.current) return;
 const est=typeof taxEstPayFed==='function'?(taxEstPayFed(year)||0):0;
 if(LV){ if(LV.heldSrc==='none'||LV.tax==null) return;
-F.liveTax=LV.tax; F.liveHeld=LV.held; F.liveOwed=r2v(LV.tax-LV.held-(LV.actc||0)-est); return; }
+F.liveTax=LV.tax; F.liveHeld=LV.held; F.liveSrc=LV.heldSrc||null; F.liveOwed=r2v(LV.tax-LV.held-(LV.actc||0)-est); return; }
 const s=R&&R.sum; if(!s||s.fedTax==null) return;
 let pace=null; try{ pace=typeof taxWithheldPace==='function'?taxWithheldPace(String(F.year)):null; }catch(e){ pace=null; }
 const held=(pace&&pace.fedProj!=null)?pace.fedProj:s.fedHeld;
 if(held==null) return;
-F.liveTax=s.fedTax; F.liveHeld=held; F.liveOwed=r2v(s.fedTax-held-est);
+F.liveTax=s.fedTax; F.liveHeld=held; F.liveSrc=(pace&&pace.fedProj!=null)?'stub':'sheet'; F.liveOwed=r2v(s.fedTax-held-est);
 }
 function taxRefundAhead(F){
 if(!F||!F.current||F.liveOwed==null||!(F.liveTax>0)) return null;
@@ -15267,6 +15268,18 @@ if(!F||!F.open||!(F.elective>F.k401)) return false;
 const p=(typeof taxDeferPace==='function')?taxDeferPace(r2v(F.elective-F.k401),F.year):null;
 return !!(p&&p.fills);
 }
+let _supLiveBusy=false;
+function taxSupLive(F,year,now){
+F.supLeft=null; F.supClear=null;
+if(!F.current||!(F.supGap>0)||F.liveOwed==null) return;
+F.supLeft=r2v(Math.max(0,Math.min(F.supGap,F.liveOwed)));
+if(!(F.supLeft>0)||_supLiveBusy||typeof taxQuarterly!=='function') return;
+_supLiveBusy=true;
+try{ const ys=_thYears(), i=ys.indexOf(year), q=taxQuarterly(taxReturn(year),i>0?taxReturn(ys[i-1]):null,now);
+if(q) F.supClear=!(q.short>0); }
+catch(e){ F.supClear=null; }
+finally{ _supLiveBusy=false; }
+}
 const TAX_PLAYS_INCOME=[
 { id:'dcfsa', family:'payroll',
 law:'§129 (dependent-care assistance) inside a §125 plan',
@@ -15401,8 +15414,8 @@ law:'§31.3402(g)-1 (the optional flat rate on supplemental wages)',
 needs:['supWages','supGap','supRate','fedRate'],
 blind:'this sheet does not separate salary from bonus',
 hedge:'flag',
-lv:function(F){ return F.open?'act':'ok'; },
-when:function(F){ return F.supWages>0&&F.fedRate>F.supRate+1e-9; },
+lv:function(F){ return F.open?(F.supClear===true?'note':'act'):'ok'; },
+when:function(F){ return F.supWages>0&&F.fedRate>F.supRate+1e-9&&!(F.supLeft!=null&&!(F.supLeft>0)); },
 dollars:function(){ return null; },
 window:function(F){ return F.open
 ?{closes:F.year+'-12-31',why:'withholding only counts as withholding if it happens inside the year — a payment in April is a payment, and the penalty is already running'}
@@ -15410,22 +15423,30 @@ window:function(F){ return F.open
 say:function(F){
 const gapRate=F.fedRate-F.supRate;
 const share=F.wageTotal>0?F.supWages/F.wageTotal:0;
+const left=F.supLeft!=null?F.supLeft:F.supGap, made=r2v(F.supGap-left), clear=F.open&&F.supClear===true;
 return {
 what:F.open
-?'Withhold more on your bonus — '+money(F.supGap,0)+' short'
+?(clear?'Your bonus leaves '+money(left,0)+' to pay in April — no penalty'
+:'Withhold more on your bonus — '+money(left,0)+' short')
 :money(F.supGap,0)+' of the tax on your bonus was never withheld',
 why:'Of the '+money(F.wageTotal,0)+' you were paid in '+F.year+', '+money(F.supWages,0)
 +' — '+Math.round(share*100)+'% of it — is bonus or stock rather than salary. Payroll '
 +'withholds federal tax on that at a flat '+_rateLab(TAX_SUPP.rate)+', whatever bracket '
 +'you are in, and you pay '+_rateLab(F.fedRate)+'. So '+_rateLab(gapRate)+' of it — <b>'
-+money(F.supGap,0)+'</b> — is tax nobody is collecting. It is not extra tax'
-+(F.open
++money(F.supGap,0)+'</b> — is tax nobody is collecting'
++(made>0?' on the day it is paid. Your paychecks have made up '+money(made,0)+' of it: '
++(F.liveSrc==='stub'?'your pay stub has this year’s withholding on course for ':'this year’s withholding comes to ')
++money(F.liveHeld,0)+' against '+money(F.liveTax,0)+' of tax, which leaves <b>'+money(left,0)+'</b>':'')
++(clear
+?'. This year’s withholding clears the safe harbour all the same, so that arrives as a balance in April with '
++'no penalty: nothing has to change, and withholding more would only pay it sooner.'
+:'. It is not extra tax'+(F.open
 ?': it is tax that turns up in April instead of on payday, with an underpayment penalty '
 +'running behind it. Ask payroll to withhold extra on the bonus itself, or put it on '
 +'W-4 line 4c.'
-:', and it is most of why that year ended with a balance to pay.'),
+:', and it is most of why that year ended with a balance to pay.')),
 chip:'<code>'+money(F.supWages,0)+' × ('+_rateLab(F.fedRate)+' − '+_rateLab(F.supRate)
-+') = '+money(F.supGap,0)+'</code>'};
++') = '+money(F.supGap,0)+(made>0?' − '+money(made,0)+' made up = '+money(left,0):'')+'</code>'};
 },
 guards:function(F){ return [
 'This is the flat-rate method, which is what payroll uses when a bonus is paid separately and identified as one. Some employers use the aggregate method instead — the bonus is lumped with the paycheck and withheld at your real rate — and then none of this applies. Your payslip for the bonus period says which.',
