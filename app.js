@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.78";
+const APP_V="v29.79";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="6aaaaf8";
+const APP_BUILD="613b2d5";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -16530,7 +16530,7 @@ s:room>0
 }
 const left=Math.max(0,Math.round((new Date(y,11,31)-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5));
 out.plates.push({k:'Left in '+y,v:left+' day'+(left===1?'':'s'),
-s:F.dueDate?'return due '+fDlong(F.dueDate):''});
+s:F.dueDate?'return due '+fDlong(F.dueDate):'',spare:true});
 } else if(F&&F.beforeDue&&F.dueDate){
 const dd=F.dueDate.split('-').map(Number);
 const due=Math.max(0,Math.ceil((new Date(dd[0],dd[1]-1,dd[2])-now)/864e5));
@@ -16620,7 +16620,7 @@ return '<div class="tdo'+(i>=4?' xtra':'')+'"><span class="d'+(soon?' soon':'')+
 ?'<button class="tmore" data-act="taxtab" data-v="plan">'
 +'<span class="dwide">'+(D.more?D.more+' more, and':'And')+'</span>'
 +'<span class="dphone">'+(D.more+Math.max(0,D.todo.length-4))+' more, and</span>'
-+' the ones with no deadline, on Plan →</button>'
++'&nbsp;the ones with no deadline, on Plan →</button>'
 :'<div class="tmore-note">Everything without a date on it is on '+_thGo('plan','Plan')+'</div>')
 +'</div>';
 else if(h.live) todo='<div class="sheet openfirst"><h3>'+title+'</h3>'
@@ -16673,13 +16673,14 @@ const hero='<div class="taxhero">'
 +(h.note?'<div class="sub mut taxstnote">'+esc(h.note)+'</div>':'')+'</div>'
 +'<div class="side">'+side+'</div>'
 +'<div class="src">'+src+'</div></div>';
+const bp=D.plates.some(function(p){ return p.spare; })&&typeof taxBonusesPlate==='function'?taxBonusesPlate(y,today):'';
 const plates=D.plates.length?'<div class="plates">'+D.plates.map(function(p){
-return '<div class="plate'+(p.cls?' '+p.cls:'')+'"><div class="v">'+p.v+'</div><div class="k">'+p.k+'</div>'
-+(p.s?'<div class="s">'+p.s+'</div>':'')+'</div>'; }).join('')+'</div>':'';
+return '<div class="plate'+(p.cls?' '+p.cls:'')+(bp&&p.spare?' xtra':'')+'"><div class="v">'+p.v+'</div><div class="k">'+p.k+'</div>'
++(p.s?'<div class="s">'+p.s+'</div>':'')+'</div>'; }).join('')+bp+'</div>':'';
 const todo=_thTodoSheet(D,h,today);
 const split=typeof taxSplitBar==='function'?taxSplitBar(D.R):'';
 return '<div class="taxviz taxhome">'+hero+plates+todo
-+(typeof taxBonusesHtml==='function'?taxBonusesHtml(y,today):'')
++(typeof taxBonusesHtml==='function'?taxBonusesHtml(y,today,!!bp):'')
 +'<div class="two">'
 +(split?'<div class="sheet openfirst"><h3>Where it goes</h3>'+split+'</div>':'')
 +_thRecordHtml(D)
@@ -16740,7 +16741,7 @@ groups:Object.keys(by).sort().map(function(y){ return {year:y,rows:by[y],total:s
 due:rows.filter(function(b){ return b.due===now; })};
 }
 function _bonusMonth(due){ const p=due.split('-'); return MA[Number(p[1])-1]+' '+p[0]; }
-function taxBonusesHtml(year,today){
+function taxBonusesHtml(year,today,plated){
 today=_bonusDay(today);
 if(Number(String(year).slice(0,4))<Number(today.slice(0,4))-1) return '';
 const B=bonusesToCome(DB.taxes,today,DB.bonusIn);
@@ -16766,7 +16767,8 @@ return '<div class="mut">✓ '+esc(b.name)+', due '+_bonusMonth(b.due)+' · rece
 +' <button class="linkbtn" data-act="bonusout" data-k="'+esc(b.key)+'">Not yet</button></div>'; }).join('')+'</div>':'';
 const note='<div class="mut" style="font-size:11.5px;margin-top:8px">From the “(due …)” rows of your tax tabs, each payment once, from the newest tab. '
 +'A label gives the month, not the day: press Received when one lands. One due in a month gone by is taken as paid.</div>';
-return '<div class="sheet openfirst bonussheet"><h3>Bonuses still to come'+(right?' <span class="r">'+right+'</span>':'')+'</h3>'
+const shut=plated&&B.rows.length&&!(S.tax&&S.tax.bonusAll);
+return '<div class="sheet openfirst bonussheet'+(shut?' bplated':'')+'"><h3>Bonuses still to come'+(right?' <span class="r">'+right+'</span>':'')+'</h3>'
 +'<div class="bonusdesk">'+says+all
 +(B.rows.length?'<div class="tblwrap"><table class="tbl tight bonustbl"><thead><tr><th>Payment</th><th>Due</th>'
 +B.cols.map(function(n){ return '<th class="n">'+esc(n)+'</th>'; }).join('')+'</tr></thead><tbody>'+body+'</tbody>'+foot+'</table></div>'
@@ -16792,6 +16794,18 @@ return '<div class="bonusitem"><div><div title="'+esc(b.label)+'">'+esc(b.name)+
 +'<div class="r">'+fig(b.vals)+'</div></div>'; }).join('');
 }).join('');
 return '<div class="bonusphone">'+bar+'<div class="bonuslist">'+list+got+note+'</div></div>';
+}
+function taxBonusesPlate(year,today){
+today=_bonusDay(today);
+if(Number(String(year).slice(0,4))<Number(today.slice(0,4))-1) return '';
+const B=bonusesToCome(DB.taxes,today,DB.bonusIn);
+if(!B.rows.length) return '';
+const first=B.cols[0], nx=B.rows[0], due=B.due.length, n=B.rows.length, open=!!(S.tax&&S.tax.bonusAll);
+const lead=due?due+' due '+_bonusMonth(B.now):'Next: '+_bonusMonth(nx.due)+(first&&nx.vals[first]!=null?', '+money(nx.vals[first],0):'');
+return '<div class="plate bonusplate">'+(first?'<div class="v">'+money(B.total[first],0)+'</div>':'')
++'<div class="k">Bonuses still to come</div><div class="s">'+lead+'</div><div class="bonusplbtn">'
++(due?'<button class="btn sm" data-act="bonusin" data-all="1" aria-label="'+(due===1?'Received':'Received all '+due)+', due '+_bonusMonth(B.now)+'">Received</button>':'')
++'<button class="btn ghost sm" data-act="bonusshow" aria-expanded="'+open+'">'+(open?'Hide':'All '+n)+'</button></div></div>';
 }
 function taxDocNeeds(year){
 const y=Number(String(year).slice(0,4));
@@ -16973,7 +16987,7 @@ const TAX_TABS=[
 'The raw cells, exactly as kept. Nothing here is interpreted.']];
 function taxTabLede(tab){
 const t=TAX_TABS.find(function(p){ return p[0]===tab; })||TAX_TABS[0];
-return '<div class="taxwhy"><b>'+t[2]+'</b> '+t[3]+'</div>';
+return '<div class="taxwhy'+(t[0]==='home'?' twhome':'')+'"><b>'+t[2]+'</b> '+t[3]+'</div>';
 }
 function taxTabKey(t){
 if(t==='build') return 'file';

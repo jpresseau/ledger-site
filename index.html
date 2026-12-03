@@ -1291,9 +1291,14 @@ body.dark{--dp-typ:color-mix(in srgb,var(--ink) 36%,var(--card))}
 .bonusitem .r{text-align:right;white-space:nowrap}
 .bonusitem .mut{font-size:11.5px}
 .bonusitem .btn{margin-top:6px}
+
+.plate.bonusplate{display:none}
+.bonusplbtn{order:4;display:flex;gap:6px;margin-top:5px}
 @media(max-width:700px){
   .bonusdesk{display:none}
   .bonusphone{display:block}
+  .taxhome .plate.bonusplate{display:flex}
+  .taxhome .plate.xtra,.bonussheet.bplated,.taxwhy.twhome{display:none}
 }
 
 
@@ -3043,8 +3048,8 @@ setTimeout(function(){ if(!window.__PF_OK) show(lastWhy||'The app did not finish
 });
 })();
 </script>
-<!-- for a page before v29.54, which reads its build here: const APP_BUILD="6aaaaf8" -->
-<script src="app.js?v=6aaaaf8"></script>
+<!-- for a page before v29.54, which reads its build here: const APP_BUILD="613b2d5" -->
+<script src="app.js?v=613b2d5"></script>
 
 <script>
 (function(){
