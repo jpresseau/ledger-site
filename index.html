@@ -2397,6 +2397,11 @@ body.dark{--tr-line:#34A874}
 .budtbl .budin{width:84px;text-align:right}
 .budpick{display:inline-flex;align-items:center;gap:6px;min-height:24px;cursor:pointer;font-size:12.5px}
 
+.inctbl td.incyr,.inctbl .incwhen{white-space:nowrap}
+.inctbl .incwhen{font-size:11px;font-weight:400}
+.inctbl tr.incmain td{border-bottom:none}
+.inctbl tr.incsub td{font-size:11.5px;padding-top:0}
+@media(max-width:700px){ .inctbl .incoth{display:none} }
 
 
 .tg{position:fixed;inset:0;z-index:900;pointer-events:none;opacity:0;transition:opacity .28s ease}
@@ -3048,8 +3053,8 @@ setTimeout(function(){ if(!window.__PF_OK) show(lastWhy||'The app did not finish
 });
 })();
 </script>
-<!-- for a page before v29.54, which reads its build here: const APP_BUILD="be31d82" -->
-<script src="app.js?v=be31d82"></script>
+<!-- for a page before v29.54, which reads its build here: const APP_BUILD="8950bd9" -->
+<script src="app.js?v=8950bd9"></script>
 
 <script>
 (function(){

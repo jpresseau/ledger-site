@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.91";
+const APP_V="v29.92";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="be31d82";
+const APP_BUILD="8950bd9";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -517,7 +517,7 @@ tooth:'M7.5 4c1.5 0 3 1 4.5 1s3-1 4.5-1c2 0 3.5 1.8 3 4.5-.30 1.8-1.2 3-1.5 5-.3
 };
 const EMOJI={
 dash:'🏠', betsy:'🌼', advice:'🧭', today:'☀️', months:'📅', receipts:'🧾', mail:'📬', stores:'🏪', worth:'🏛️', goals:'🎯', year:'🗓️', trends:'📈', insights:'💡',
-bills:'📄', subs:'🔁', cards:'💳', charges:'💸', reconcile:'⚖️', work:'💼', rewards:'💰', close:'✅', cashflow:'💵', checking:'🏦', taxes:'🧮', taxpack:'🗂️',
+bills:'📄', subs:'🔁', cards:'💳', charges:'💸', reconcile:'⚖️', work:'💼', rewards:'💰', close:'✅', cashflow:'💵', pay:'💲', checking:'🏦', taxes:'🧮', taxpack:'🗂️',
 renos:'🔨', trains:'🚂', greenhouse:'🌱', more:'⋯',
 amortize:'🏡', archive:'📦', audit:'🔍', data:'💾',
 search:'🔍', undo:'↩', redo:'↪', backup:'📦', restore:'♻️',
@@ -3825,7 +3825,7 @@ const NAVDEF=[['grp','Overview'],['betsy','betsy','Betsy'],['dash','dash','Dashb
 ['grp','Spending'],['months','months','Months'],['charges','charges','Charges'],['stores','stores','Stores'],
 ['grp','To do'],['mail','mail','Email'],['receipts','receipts','Receipts'],['reconcile','reconcile','Reconcile'],['work','work','Work expenses'],['close','close','Month close'],
 ['grp','Bills & cards'],['bills','bills','Bills'],['subs','subs','Subscriptions'],['cards','cards','Cards'],['rewards','rewards','Cash back'],
-['grp','Planning'],['cashflow','cashflow','Cash Flow'],['worth','worth','Net worth'],['goals','goals','Goals'],['amortize','amortize','Amortize'],['taxes','taxes','Taxes'],
+['grp','Planning'],['cashflow','cashflow','Cash Flow'],['worth','worth','Net worth'],['income','pay','Income'],['goals','goals','Goals'],['amortize','amortize','Amortize'],['taxes','taxes','Taxes'],
 ['grp','Projects'],['renos','renos','Renovations'],['trains','trains','Trains'],['greenhouse','greenhouse','Greenhouse'],
 ['grp','Book'],['data','data','Data'],['audit','audit','Audit'],['archive','archive','Archive']];
 const HIDDEN_VIEWS=[['checking','Checking register'],['taxpack','Year-end tax pack'],['today','Today']];
@@ -4672,7 +4672,8 @@ return '<tr><td>'+esc(titleCase(x.name))+'</td><td class="n num">'+mcell(x.v)+'<
 +(x.chg>0?'+':'')+money(x.chg,0)+'</span>')+'</td>'
 +'<td class="n num mut">'+esc(fD(x.d))+'</td>'
 +'<td>'+spark(x.s.slice(-24).map(function(p){ return p[1]; }),96,20,chartInk().bill)+'</td></tr>'; }).join('');
-const incLast=DB.income.length?DB.income[DB.income.length-1]:null;
+const incRows=typeof incomeChartRows==='function'?incomeChartRows():(DB.income||[]);
+const incLast=incRows.length?incRows[incRows.length-1]:null;
 const incPart=incLast&&Number(incLast.year)===now.getFullYear();
 return head('Dashboard','Eighteen years, every cent, one page.', esc(MN[mo.m-1]).toUpperCase()+' '+mo.y)
 + plates
@@ -4697,7 +4698,8 @@ return head('Dashboard','Eighteen years, every cent, one page.', esc(MN[mo.m-1])
 + '<tbody>'+billsHtml+'</tbody></table></div></div>'
 + '<div class="sheet openwide"><h3>Annual income <span class="r">'+(incLast
 ? esc(String(incLast.year))+' '+money(incLast.total||0,0)+(incPart?' <span class="mut">so far</span>':'')
-: 'none recorded')+'</span></h3><div class="svgbox">'+dashIncomeChart(DB.income,{w:_dashW(),h:180,nowY:now.getFullYear()})+'</div></div>'
+: 'none recorded')+'</span></h3><div class="svgbox">'+dashIncomeChart(incRows,{w:_dashW(),h:180,nowY:now.getFullYear()})+'</div>'
++ '<div class="formrow" style="border-top:none;padding-top:6px"><button class="btn ghost sm" data-act="go" data-view="income">Salary and bonus, every year ›</button></div></div>'
 + '</div></div>'
 + '<div class="footer-note">The Ledger '+APP_V+' · build '+APP_BUILD+' · est. November 2008 · '+DB.months.length+' months on file</div>';
 };
@@ -4867,7 +4869,7 @@ if((i===top||(i===n-1&&(top<n-2||slot>=64)))&&slot>=14) g+='<text class="trlab s
 +(i===n-1&&i!==0?'end':'middle')+'">$'+axisTick(v[i],sc.step/10)+'</text>';
 const parts=[['salary','salary'],['bonus','bonus']].filter(function(k){ return Number(r[k[0]])>0; })
 .map(function(k){ return k[1]+' '+money(Number(r[k[0]]),0); });
-const tip='<div class="t">'+esc(String(r.year))+(part?' — so far':'')+'</div>Income <b>'+money(v[i],0)+'</b>'+(parts.length?'<br>'+parts.join(' · '):'');
+const tip='<div class="t">'+esc(String(r.year))+(part?' — so far':'')+'</div>Income <b>'+money(v[i],0)+'</b>'+(parts.length?'<br>'+parts.join(' · '):'')+(r.note?'<br>'+esc(r.note):'');
 g+='<rect class="dshit" x="'+(Pd.l+slot*i).toFixed(1)+'" y="'+Pd.t+'" width="'+slot.toFixed(2)+'" height="'+IH+'" data-tip="'+esc(JSON.stringify(tip))+'"/>';
 });
 const per=Math.max(1,Math.ceil(30/slot));
@@ -14474,14 +14476,14 @@ const re=new RegExp(label.replace(/ /g,'\\s+')+'[^0-9A-Za-z]{0,8}([0-9][0-9,]*\\
 const m=re.exec(String(t||''));
 return m?_stubMoney(m[1]):null;
 }
-function _stubTotalLine(lines,label){
+function _stubTotalLine(lines,label,ytd){
 const re=new RegExp('^\\s*'+label.replace(/ /g,'\\s+')
 +'[\\s:]+((?:\\$?\\s?-?[0-9][0-9,]*\\.[0-9]{2}[ \\t]*)+)','i');
 for(let i=0;i<lines.length;i++){
 const m=re.exec(lines[i]);
 if(!m) continue;
 const f=_stubFigs(m[1]);
-if(f.length>=2) return f[f.length-2];
+if(f.length>=2) return f[f.length-(ytd?1:2)];
 }
 return null;
 }
@@ -14538,7 +14540,7 @@ rows[k]=f.length>=3
 :{taxable:null,amt:f[0],ytd:f[1]};
 });
 const gross=_stubTotalLine(lines,'Gross Earnings')||_stubTile(t,'GROSS EARNINGS');
-const net=_stubTile(t,'NET EARNINGS')||_stubTile(t,'Net Pay');
+const net=_stubTile(t,'NET EARNINGS')||_stubTile(t,'Net Pay'), grossYtd=_stubTotalLine(lines,'Gross Earnings',true);
 const fedTaxableStated=_stubTile(t,'Fed Taxable Income');
 let k401=null;
 lines.forEach(function(l){
@@ -14558,7 +14560,7 @@ const commuter=_stubRun(lines,STUB_LINES.commuter);
 const loan=_stubRun(lines,STUB_LINES.loan,true);
 const erOther=_stubRun(lines,STUB_LINES.erOther,true);
 const hfsa=_stubRun(lines,STUB_LINES.hfsa);
-return {ok:true,period:period,gross:gross,net:net,rows:rows,k401:k401,hsa:hsa,dcfsa:dcfsa,match:match,commuter:commuter,hfsa:hfsa,
+return {ok:true,period:period,gross:gross,grossYtd:grossYtd,net:net,rows:rows,k401:k401,hsa:hsa,dcfsa:dcfsa,match:match,commuter:commuter,hfsa:hfsa,
 taxes:_stubTotalLine(lines,'Taxes')||_stubTile(t,'TAXES'),
 deductions:_stubTotalLine(lines,'Deductions')||_stubTile(t,'DEDUCTIONS'),
 derived:Object.assign(taxStubDerive(rows,gross,k401,fedTaxableStated,hsa,dcfsa),
@@ -14632,6 +14634,7 @@ const rec={period:p.period,gross:p.gross,net:p.net,
 taxes:p.taxes,deductions:p.deductions,rows:p.rows,derived:p.derived,
 savedAt:todayISO()};
 if(p.summary){ rec.summary=true; rec.ytd=p.ytd||null; }
+else if(typeof p.grossYtd==='number'&&p.grossYtd>0) rec.grossYtd=p.grossYtd;
 DB.meta.stubs[y]=_stubKeep(DB.meta.stubs[y]||null,rec);
 return DB.meta.stubs[y];
 }
@@ -17996,6 +17999,113 @@ const chart='<div class="sheet nofold yrmonths"><h3>Month by month</h3><div clas
 +'<div class="trleg"><span><i class="sw yr"></i>'+Y+'</span>'+(hasPrev?'<span><i class="sw prev"></i>'+(Y-1)+'</span>':'')+'</div>'+_yrReadout(D,sel)+'</div>';
 return head('Year','One year at a time: against the one before, month by month and day by day.',Y+' · '+money(total,0))
 +nav+_yrPlates(D,days)+chart+(typeof yearReviewSheet==='function'?yearReviewSheet(Y,todayISO(),D):'')+_yrCats(D)+days.html;
+};
+function _incNum(v){
+const n=typeof v==='number'?v:typeof v==='string'&&v.trim()!==''?Number(v.replace(/[$,\s]/g,'')):NaN;
+return isFinite(n)?n:null;
+}
+function _incName(k){
+if(k==='k401') return '401(k)';
+if(/^[a-z]{2,3}$/.test(k)) return k.toUpperCase();
+return typeof archPretty==='function'?archPretty(k):k;
+}
+function _incDay(iso){ const p=String(iso||'').split('-'); return p.length===3?MA[Number(p[1])-1]+' '+Number(p[2]):''; }
+function incomeYears(rows){
+const out=[], seen={};
+(Array.isArray(rows)?rows:[]).forEach(function(r){
+if(!r||typeof r!=='object') return;
+const y=Number(r.year); if(!(y>=1900&&y<=2999)||Math.floor(y)!==y||seen[y]) return;
+const sal=_incNum(r.salary), bon=_incNum(r.bonus), tot=_incNum(r.total);
+const named=Object.keys(r).filter(function(k){ return ['year','salary','bonus','total'].indexOf(k)<0; })
+.map(function(k){ return [_incName(k),_incNum(r[k])]; }).filter(function(x){ return x[1]!=null&&Math.abs(x[1])>=0.005; });
+if(sal==null&&bon==null&&tot==null&&!named.length) return;
+seen[y]=1;
+const rest=(sal!=null||bon!=null)&&tot!=null?r2v(tot-(sal||0)-(bon||0)):null, over=rest!=null&&rest<=-0.005;
+out.push({year:y,salary:sal,bonus:bon,rest:over?null:rest==null?null:Math.max(0,rest),total:tot,over:over,named:named});
+});
+return out.sort(function(a,b){ return b.year-a.year; });
+}
+function incomeSoFar(today,taxes,stub,marks){
+const T=String(today||'').slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(T)) return null;
+const Y=T.slice(0,4), now=T.slice(0,7), m=marks||{};
+let pay=null;
+if(stub&&stub.period&&typeof stub.period.to==='string'&&stub.period.to.slice(0,4)===Y){
+const g=stub.summary?(stub.ytd||{}).gross:stub.grossYtd;
+if(typeof g==='number'&&isFinite(g)&&g>0) pay={gross:r2v(g),to:stub.period.to.slice(0,10)};
+}
+const R=typeof bonusRows==='function'?bonusRows(taxes):{}, landed=[], toCome=[];
+Object.keys(R).forEach(function(k){
+const b=R[k]; if(!b||String(b.due).slice(0,4)!==Y) return;
+const amt=_incNum(b.vals[b.cols[0]]); if(amt==null||amt<=0) return;
+(b.due<now||m[b.key]?landed:toCome).push({amt:amt,due:b.due});
+});
+if(!pay&&!landed.length&&!toCome.length) return null;
+const sum=function(a){ return r2v(a.reduce(function(s,b){ return s+b.amt; },0)); };
+const by=pay?sum(landed.filter(function(b){ return b.due<=pay.to.slice(0,7); })):null;
+return {year:Number(Y),pay:pay,bonus:sum(landed),landed:landed.length,toCome:sum(toCome),toComeN:toCome.length,
+next:toCome.map(function(b){ return b.due; }).sort()[0]||'',bonusBy:by,rest:pay&&by<=pay.gross?r2v(pay.gross-by):null};
+}
+function incomeRowsWith(rows,so){
+if(!so||!so.pay) return rows;
+const book=rows.find(function(r){ return r.year===so.year; })||null;
+const row={year:so.year,salary:so.rest,bonus:so.bonusBy,rest:null,total:so.pay.gross,over:false,named:[],to:so.pay.to,
+pay:true,book:book,note:'from your pay to '+_incDay(so.pay.to)};
+return [row].concat(rows.filter(function(r){ return r.year!==so.year; })).sort(function(a,b){ return b.year-a.year; });
+}
+function _incSoFarNow(T){
+return incomeSoFar(T,DB.taxes,typeof taxStubGet==='function'?taxStubGet(T.slice(0,4)):null,DB.bonusIn);
+}
+function incomeChartRows(today){
+const T=today||todayISO();
+return incomeRowsWith(incomeYears(DB.income),_incSoFarNow(T)).slice().reverse();
+}
+function _incMon(ym){ const p=String(ym).split('-'); return p.length===2?MA[Number(p[1])-1]+' '+p[0]:''; }
+function _incPlates(so){
+if(!so) return '';
+const out=[], n=function(k,w){ return k+' '+w+(k===1?'':'s'); };
+if(so.pay){
+out.push(_trPlate(so.year+' so far',money(so.pay.gross,0),'pay before tax to '+esc(_incDay(so.pay.to))+', from your pay stub','💵'));
+if(so.rest!=null) out.push(_trPlate('Salary and other pay',money(so.rest,0),'your pay so far, less the bonus payments in it','💼'));
+}
+if(so.landed) out.push(_trPlate('Bonus paid',money(so.bonus,0),n(so.landed,'payment')+' landed in '+so.year,'🎁'));
+if(so.toComeN) out.push(_trPlate('Bonus to come',money(so.toCome,0),n(so.toComeN,'payment')+', the next in '+esc(_incMon(so.next)),'⏳'));
+return out.length?'<div class="plates trplates">'+out.join('')+'</div>':'';
+}
+function _incTable(rows,Y){
+if(!rows.length) return '';
+const td=function(v,c){ return '<td class="n num'+(c?' '+c:'')+'">'+(v==null?'<span class="mut">—</span>':money(v,0))+'</td>'; };
+let body='';
+rows.forEach(function(r){
+const when=r.pay?'to '+_incDay(r.to):r.year===Y?'so far':'';
+const cls=(r.year===Y?' incnow':'')+(r.named.length?' incmain':'');
+body+='<tr'+(cls?' class="'+cls.trim()+'"':'')+'><td class="incyr">'+r.year+(when?' <div class="mut incwhen">'+esc(when)+'</div>':'')+'</td>'
++td(r.salary)+td(r.bonus)
++(r.over?'<td class="n num mut incoth" title="Salary and bonus come to more than the total recorded">—</td>':td(r.rest,'incoth'))
++td(r.total)+'</tr>';
+if(r.named.length) body+='<tr class="incsub"><td></td><td colspan="3" class="mut">'
++r.named.map(function(x){ return esc(x[0])+' '+money(x[1],0); }).join(' · ')+'</td><td class="incoth"></td></tr>';
+});
+const notes=[], now=rows.find(function(r){ return r.pay; });
+if(now) notes.push(now.year+' is your pay to '+esc(_incDay(now.to))+', from your pay stub: the bonus is the payments on your tax tabs '
++'that had landed by then, and salary the rest of it'+(now.book&&now.book.total!=null?' (the book’s own '+now.year+' row says '+money(now.book.total,0)+')':'')+'.');
+if(rows.some(function(r){ return r.over; })) notes.push('<span class="incoth">A dash under Other: that year’s salary and bonus come to more than its total.</span>');
+return '<div class="sheet nofold inctbl"><h3>Every year <span class="r">salary, bonus and the rest</span></h3>'
++'<div class="tblwrap"><table class="tbl tight"><thead><tr><th>Year</th><th class="n">Salary</th><th class="n">Bonus</th>'
++'<th class="n incoth">Other</th><th class="n">Total</th></tr></thead><tbody>'+body+'</tbody></table></div>'
++(notes.length?'<div class="mut trhint">'+notes.join(' ')+'</div>':'')+'</div>';
+}
+Views.income=function(){
+const T=todayISO(), Y=Number(T.slice(0,4)), so=_incSoFarNow(T), rows=incomeRowsWith(incomeYears(DB.income),so);
+const lede='What you earned each year: salary, bonus and the rest.';
+if(!rows.length&&!so) return head('Income',lede,'')+emptyHero({id:'income',emo:'💵',title:'Income, once the book has it',
+text:'No income is recorded in this book yet. Each year shows here once it is, salary, bonus and the rest side by side, '
++'with this year’s pay so far from a pay stub kept on Taxes.',acts:emptyStartActs()});
+const last=rows.find(function(r){ return r.year<Y&&r.total!=null; })||rows.find(function(r){ return r.total!=null; });
+return head('Income',lede,last?last.year+' · '+money(last.total,0):'')
++_incPlates(so)
++(rows.length?'<div class="sheet nofold incchart"><h3>Year by year</h3><div class="svgbox">'
++dashIncomeChart(rows.slice().reverse(),{w:_trW(),h:vpW()<=700?190:220,nowY:Y})+'</div></div>':'')
++_incTable(rows,Y);
 };
 function _yrvSeries(st,Y,T){ let s=0, any=false; Object.keys(st||{}).forEach(function(nm){ (st[nm]||[]).forEach(function(p){ if(p&&String(p[0]).slice(0,4)===Y&&!(T&&String(p[0])>T)){ s+=Number(p[1])||0; any=true; } }); }); return any?r2v(s):null; }
 function yearReview(y,T,D){
@@ -42149,7 +42259,7 @@ if(typeof cloudLinkOnBoot==='function'){ cloudLinkOnBoot(); window.addEventListe
 if(typeof hhLinkOnBoot==='function'){ hhLinkOnBoot(); window.addEventListener('hashchange',hhLinkOnBoot); }
 setTimeout(function(){ if(!bookShut()) trialNotify(); },2600);
 weekBadgeStart();
-Object.assign(window.__PF,{ptBefore,ptDaily,ptIndex,ptSettled,ptBook,ptFail,ptCapture,tapThen,bonusRows,bonusesToCome,bonusDueOf,taxBonusesHtml,mailSenderKind,mailSenderApply,mailScore,mailScoreSheet,taxStubCadence,taxStubCadenceOf,taxStubYear,_stubKeep,taxK401Now,taxPaySeries});
+Object.assign(window.__PF,{ptBefore,ptDaily,ptIndex,ptSettled,ptBook,ptFail,ptCapture,tapThen,incomeYears,incomeSoFar,incomeRowsWith,incomeChartRows,bonusRows,bonusesToCome,bonusDueOf,taxBonusesHtml,mailSenderKind,mailSenderApply,mailScore,mailScoreSheet,taxStubCadence,taxStubCadenceOf,taxStubYear,_stubKeep,taxK401Now,taxPaySeries});
 setTimeout(function(){ ptDaily(); },3000);
 setTimeout(tapWarm,700);
 window.__PF_OK=true;
