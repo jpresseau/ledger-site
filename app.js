@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.92";
+const APP_V="v29.93";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="8950bd9";
+const APP_BUILD="288676b";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -40693,8 +40693,17 @@ if(m.length&&t.length&&_mDated(b)&&_mDated(m)&&_mDated(t))
 return _mSortLike(_mKeyed(b,m,t,x=>x[0],path,cx,(B,M,T,p,c)=>_mVal(B,M,T,p,c,true)),m,t,x=>x);
 if(/^taxes\.[^.]+$/.test(path)&&[b,m,t].every(a=>a.every(c=>Array.isArray(c)&&c.length>=2)))
 return _mKeyed(b,m,t,c=>c[0]+'|'+c[1],path,cx,_mEntry);
+if(path==='mail.items'&&_mHasIds(b)&&_mHasIds(m)&&_mHasIds(t)) return _mKeyed(b,m,t,x=>x.id,path,cx,_mMailItem);
 if(b.length+m.length+t.length&&_mHasIds(b)&&_mHasIds(m)&&_mHasIds(t)) return _mKeyed(b,m,t,x=>x.id,path,cx);
 return _mSeq(b,m,t,path,cx);
+}
+function _mMailRank(x){ return !_mIsObj(x)?-1:(x.state==='done'||x.state==='ignored'?2:0)+(x.moved||x.glTo?1:0); }
+function _mMailItem(B,M,T,p,cx){
+if(_mIsObj(M)&&_mIsObj(T)&&!_mEq(M,T)&&(!_mIsObj(B)||(!_mEq(B,M)&&!_mEq(B,T)))){
+const rm=_mMailRank(M), rt=_mMailRank(T);
+if(rm!==rt){ cx.took[rm>rt?'mine':'theirs']++; return rm>rt?M:T; }
+}
+return _mVal(B,M,T,p,cx);
 }
 const _mLow=s=>String(s==null?'':s).trim().toLowerCase();
 function _mCats(bc,mc,tc,path,cx){
@@ -41000,10 +41009,12 @@ return '<div class="recon syncdiffs" style="display:block;font-size:13px;line-he
 +list(cb.mine,'Only on this device',true)+list(cb.theirs,'Only in the cloud copy',false)
 +(cb.older?'<div class="off" style="margin-top:6px">'+esc(cb.older)+'</div>':'')
 +(addOk?'<div style="margin-top:6px">'+(cb.added?'<b>Combine both copies</b> keeps everything in the cloud copy and adds '
-+(cb.added===1?'the one':'the '+cb.added)+' only on this device'+(cb.kept?'; where both hold the same thing differently, the cloud’s is kept':'')
++(cb.added===1?'the one':'the '+cb.added)+' only on this device'+(cb.kept?'; where both hold the same thing differently, the cloud’s is kept, and '
++'<b>Combine, keeping this device’s versions</b> puts this device’s '+cb.kept+' in place of the cloud’s instead':'')
 :'Everything only on this device is another version of something the cloud copy holds. <b>Combine, keeping this device’s versions</b> '
 +'takes the cloud copy with this device’s '+cb.kept+' in place of the cloud’s')
-+'. Anything deleted on one device since the two parted comes back, so delete it again afterwards.</div>':'')+'</div>';
++'. Either way an email handled on either device stays handled. Anything deleted on one device since the two parted comes back, '
++'so delete it again afterwards.</div>':'')+'</div>';
 }
 function applySynced(txt){
 const inc=JSON.parse(txt);
