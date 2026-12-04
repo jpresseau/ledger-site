@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.85";
+const APP_V="v29.86";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="4cda0e2";
+const APP_BUILD="aeb4540";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -17530,7 +17530,7 @@ const nRec=R.rows.filter(seen).length;
 const drop='<div class="chips"><label class="chip" id="rbsdrop" style="cursor:pointer" '
 +'title="Drag the PDFs here, or click to pick them">\ud83d\udcc4 Drop supplier invoices'
 +'<input type="file" accept="application/pdf,.pdf" multiple data-act="rbsfiles" style="display:none"></label></div>'
-+rbsPanel()+rbsStmtPanel();
++rbsPanel()+rbsStmtPanel()+rbsAcctPanel();
 const add='<div class="formrow" data-form="r4add"><label>Date</label><input type="date" name="d" value="'+todayISO()+'"><label>Vendor</label><input name="v" style="width:110px"><label>Project</label><input name="p" style="width:120px"><label>Item</label><input name="i" style="width:180px"><label>Total</label><input name="t" inputmode="decimal" style="width:90px">'
 +'<label class="ckl"><input type="checkbox" name="c"> his card</label>'
 +'<button class="btn" data-act="r4add">Add</button></div>'
@@ -17708,6 +17708,24 @@ return why?'<div class="mut" style="font-size:11px;margin-top:7px;line-height:1.
 +'rather than writing a second one.</div>':''; })()
 +payAdd+'</div>'
 +'<div class="sheet"><h3>Site hours <span class="r">'+hrs+' hrs · '+R.hours.length+' days</span></h3><div style="max-height:300px;overflow:auto"><table class="tbl tight"><thead><tr><th>Month</th><th class="n">Days</th><th class="n">Hours</th></tr></thead><tbody>'+hrows+'</tbody></table></div>'+dayAdd+'</div></div>'+dayPastePanel(R);
+}
+function rbsAcctPanel(){
+const L=rbsStmts().slice().reverse(); if(!L.length) return '';
+const today=todayISO();
+const tr=L.slice(0,6).map(function(s,i){
+const p=s.paid, d=s.disc;
+const offer=d?money(d.amount)+' off if paid by '+fD(d.by):'';
+const st=p?'Paid '+fD(p.on)+' · '+money(p.amt)+(p.disc?' · the '+money(p.disc)+' discount taken'+(p.late?' after its day':''):'')
+:i>0?'<span class="mut">carried to the statement of '+fD(L[i-1].date)+'</span>'
+:'<span class="off">open</span>'+(d&&d.by>=today?' · pay '+money(r2v(s.due-d.amount))+' by '+fD(d.by)+' to take the discount':'');
+return '<tr><td class="num mut">'+fD(s.date)+'</td><td class="n num">'+money(s.due)+'</td><td class="mut">'+esc(offer)+'</td><td>'+st+'</td></tr>';
+}).join('');
+return '<div class="sheet nofold rbsacct"><h3>Riverhead account <span class="r">'+L.length+' statement'+(L.length===1?'':'s')+'</span></h3>'
++'<div class="mut" style="font-size:12.5px;line-height:1.55;margin-bottom:6px">Read from Riverhead’s emails by themselves: '
++'each invoice is added below, each statement kept with its service charges, and each payment marks the lines it paid '
++'and records a discount for paying early. Each is listed on Email to check, with its Undo.</div>'
++'<div class="tblwrap"><table class="tbl tight"><thead><tr><th>Statement</th><th class="n">Balance due</th><th>Paying early</th><th>Paid</th></tr></thead>'
++'<tbody>'+tr+'</tbody></table></div></div>';
 }
 function renoR3(){
 const R=DB.renos.r3;
@@ -24765,6 +24783,8 @@ out.kind='suppstmt'; out.amt=mailTotal(both); return out; }
 if(!bank&&/\binvoices?\b/i.test(subj)&&!/\b(past due|overdue|reminder|unpaid|statement)\b/i.test(subj)&&typeof mailSupplierOf==='function'){
 const sup=mailSupplierOf(from,subj);
 if(sup){ out.kind='receipt'; out.amt=mailTotal(both); out.who=sup; return out; } }
+if(!bank&&typeof mailRbsIs==='function'&&typeof _rbsPayParse==='function'&&mailRbsIs({from:from,subj:subj})==='pay'){
+const p=_rbsPayParse(both); if(p){ out.kind='suppstmt'; out.amt=p.amount; out.who='Riverhead Building Supply'; return out; } }
 const follow=/revision|update|delay|ready for pick ?up|picked up|feedback|review|message|question|return/i.test(subj);
 const buy=!bank&&!follow&&((paypal&&/receipt|you paid|you sent|payment to|your payment|\border\b/i.test(subj))
 ||(ebay&&/order confirmed|you bought|your order|thanks for your (order|purchase)|purchase confirm|order total/i.test(subj))
@@ -25202,6 +25222,10 @@ if(na){ save(); if(typeof _imgSyncSoon==='function') _imgSyncSoon(); }
 if(r.ok&&typeof mailSuppCheckAuto==='function'){ const ns=await mailSuppCheckAuto();
 if(typeof bookShut==='function'&&bookShut()) return r;
 if(ns){ save(); if(typeof _imgSyncSoon==='function') _imgSyncSoon(); } }
+if(r.ok&&typeof mailRbsRun==='function'){ const nr=await mailRbsRun();
+if(typeof bookShut==='function'&&bookShut()) return r;
+if(nr) save();
+if(mailRbsMore()) mailLocalSet({soon:Date.now()+MAIL_SOON}); }
 const q=mailQueueReceipts();
 const ae=document.activeElement, busy=(typeof isTextEntry==='function'&&isTextEntry(ae))||!!(ae&&ae.tagName==='SELECT');
 if(!busy&&(S.view==='mail'||S.view==='receipts')) render(); else if(typeof nav==='function') nav();
@@ -26744,6 +26768,7 @@ const rows=u.read&&(DB.cards||{})[u.card]||[], ri=rows.findIndex(function(r){ re
 if(ri>=0) rows.splice(ri,1);
 } else if(s.what==='redeem'){ if(typeof mailRedeemDrop==='function') mailRedeemDrop(it); }
 else if(s.what==='activate'){ (u.ids||[]).forEach(function(id){ const o=rwOffer(id); if(o) o.activated=false; }); }
+else if(/^rbs/.test(s.what||'')){ if(typeof mailRbsUndo==='function') mailRbsUndo(it); }
 else if(typeof mailSelfMoneyUndo==='function') mailSelfMoneyUndo(it,s,u);
 delete it.self; it.selfTried=true; it.selfNo=1;
 mailMark(it.id,'new');
@@ -27163,6 +27188,9 @@ n=RCP.queue.length-before;
 if(rbs.length){
 await rbsTakeFiles(rbs.map(file));
 if(S.reno.rbs&&!S.reno.rbs.err) S.reno.rbs.mailId=it.id; else err=(S.reno.rbs&&S.reno.rbs.err)||'';
+const st=S.reno.rbs&&S.reno.rbs.stmt;
+if(st&&!it.rbsKept&&typeof mailRbsStatement==='function'){ mailRbsStatement(it,st);
+if(it.rbsKept){ S.reno.rbs.rec=rbsReconcile(st,DB.renos.r4.rows||[]); save(); } }
 S.reno.tab='r4';
 }
 return {to:rbs.length?'renos':'receipts',rbs:rbs.length,n:n,err:err};
@@ -27220,7 +27248,8 @@ const rec=rbsReconcile(stmt,((DB.renos||{}).r4||{}).rows||[]);
 it.stmtCheck={n:rec.checks.length,missing:Number(rec.missing)||0,differs:Number(rec.differs)||0};
 if(mailByHand(it)||M.selfOff||!mailVouched(it)||(typeof mailAutoOnly==='function'&&mailAutoOnly(it,M))) return null;
 if(!rec.checks.length||rec.missing||rec.differs) return {waits:true,missing:rec.missing,differs:rec.differs};
-const n=rec.checks.length, name=typeof renoProjectName==='function'?renoProjectName('r4'):'the renovation';
+const n=rec.checks.filter(function(c){ return !(typeof _rbsSvc==='function'&&_rbsSvc(c.line)); }).length||rec.checks.length,
+name=typeof renoProjectName==='function'?renoProjectName('r4'):'the renovation';
 mailMark(it.id,'done','Riverhead statement: all '+n+' invoice'+(n===1?'':'s')+' on it '+(n===1?'is':'are')+' in '+name);
 it.selfTried=true; it.self={what:'rbsstmt',at:Date.now(),check:false};
 return it.self;
@@ -27229,8 +27258,13 @@ async function mailRbsSelf(it,f){
 if(!f||!f.bytes||!mailAttIsPdf(f)||typeof rbsIsStatement!=='function'||typeof pdfRuns!=='function') return null;
 try{
 const runs=await pdfRuns(f.bytes.buffer.slice(f.bytes.byteOffset,f.bytes.byteOffset+f.bytes.byteLength));
-if(!Array.isArray(runs)||!rbsIsStatement(runs)) return null;
-return mailRbsStmtSettle(it,parseRbsStatement(runs));
+if(!Array.isArray(runs)||!it||mailItem(it.id)!==it) return null;
+if(rbsIsStatement(runs)){ const st=parseRbsStatement(runs);
+return typeof mailRbsStatement==='function'?mailRbsStatement(it,st):mailRbsStmtSettle(it,st); }
+if(typeof mailRbsInvoices==='function'&&rbsIsInvoice(runs)) return mailRbsInvoices(it,parseRbsInvoices(runs));
+if(typeof mailRbsIs==='function'&&mailRbsIs(it)==='inv'&&it.state==='new'&&mailRbsMay(it)){
+it.rbsTried=1; it.rbsWhy='its file did not read as a Riverhead invoice: Read as receipt to look'; }
+return null;
 }catch(e){ return null; }
 }
 function mailSupplierOf(from,subj){
@@ -27243,6 +27277,7 @@ const hit=rows.find(function(r){ const v=r&&r.vendor; return v&&v!=='RBS'&&r4Ven
 return hit?String(hit.vendor):'';
 }
 function mailSuppWhy(it){
+const rw=typeof mailRbsWhy==='function'?mailRbsWhy(it):null; if(rw) return rw;
 const c=it&&it.stmtCheck, p=typeof renoProjectName==='function'?renoProjectName('r4'):'the renovation';
 if(!c){ if(!(it&&it.atts||[]).some(function(a){ return mailAttIsPdf(a); })) return 'no statement attached to check';
 if(!it.stmtTried&&typeof mailAutoOnly==='function'&&mailAutoOnly(it)) return 'Check against '+p+' to check it (its files are opened only by a press)';
@@ -27268,6 +27303,158 @@ try{ await mailRbsSelf(it,f); }catch(e){}
 }
 return n;
 }
+const MAIL_RBS_DAYS=62, MAIL_RBS_BACK=120, MAIL_RBS_FETCH=6, MAIL_RBS_TRIES=3;
+function mailRbsIs(it){
+if(!it||!/riverhead|rbscorp/i.test(String(it.from||''))) return '';
+if(typeof mailSupplierOf!=='function'||mailSupplierOf(it.from,it.subj)!=='Riverhead Building Supply') return '';
+const s=String(it.subj||'');
+if(/\bstatements?\b/i.test(s)) return 'stmt';
+if(/\binvoices?\b/i.test(s)&&!/\b(past due|overdue|reminder|unpaid)\b/i.test(s)) return 'inv';
+if(/\bpayments?\b/i.test(s)&&/\b(confirm\w*|made|received|processed|posted)\b/i.test(s)&&!/\b(fail\w*|declined|due|scheduled|reminder)\b/i.test(s)) return 'pay';
+return '';
+}
+function mailRbsMay(it,M){
+const B=M||mailBook();
+return !!it&&!!B&&!B.selfOff&&mailVouched(it)&&!mailByHand(it)&&!it.selfNo&&it.state!=='ignored'
+&&!(typeof mailAutoOnly==='function'&&mailAutoOnly(it,B))
+&&!(typeof MAIL_SECURITY_RE!=='undefined'&&MAIL_SECURITY_RE.test(String(it.subj||'')));
+}
+function _mrbsProj(){ return typeof renoProjectName==='function'?renoProjectName('r4'):'the renovation'; }
+function mailRbsFrom(kind,now){
+const T=now==null?Date.now():now, two=T-MAIL_RBS_DAYS*864e5;
+if(kind!=='inv') return two;
+const st=rbsStmts().slice(-1)[0];
+const old=st?(st.lines||[]).filter(function(l){ return l&&l.charge>0&&l.date; }).map(function(l){ return l.date; }).sort()[0]:null;
+if(!old) return two;
+return Math.max(T-MAIL_RBS_BACK*864e5,Math.min(two,new Date(old+'T00:00:00').getTime()-3*864e5));
+}
+function mailRbsInvoices(it,invs){
+const M=mailBook(); if(!M||!it||it.state!=='new'||mailItem(it.id)!==it||!mailRbsMay(it,M)||mailRbsIs(it)!=='inv') return null;
+it.rbsTried=1; delete it.rbsErr;
+const s=rbsInvSort(invs,_rbsBookRows());
+if(s.doubt.length){
+it.rbsWhy=(s.doubt.length===1?'invoice '+(s.doubt[0].v.no||'')+': ':s.doubt.length+' of its invoices: ')+s.doubt[0].why
++'. Read as receipt to check and add it'; return null; }
+if(!s.add.length){
+if(!s.have.length){ it.rbsWhy='no invoice could be read in its file: Read as receipt to look'; return null; }
+delete it.rbsWhy;
+mailMark(it.id,'done','Already in Renovations: invoice'+(s.have.length===1?' ':'s ')+s.have.map(function(v){ return v.no; }).join(', '));
+it.self={what:'rbsinv',at:Date.now(),check:false};
+return [];
+}
+const rows=rbsInvAdd(s.add,it.id), sum=r2v(rows.reduce(function(t,r){ return t+(r.total||0); },0));
+delete it.rbsWhy;
+mailMark(it.id,'done','Added to Renovations · '+rows.length+' line'+(rows.length===1?'':'s')+' · '+money(sum)
++(s.add.length===1?' · invoice '+s.add[0].no:' · '+s.add.length+' invoices'));
+it.self={what:'rbsinv',at:Date.now(),check:true};
+return rows;
+}
+function mailRbsStatement(it,stmt){
+if(!it||!stmt) return null;
+if(mailRbsMay(it)&&mailRbsIs(it)==='stmt'&&!_mrbsByPress(it)){
+const rec=rbsStmtKeep(stmt,it.id); it.rbsTried=1; delete it.rbsErr;
+if(rec){ it.rbsKept=rec.id; rbsSvcAdd(rec,it.id); }
+}
+const r=mailRbsStmtSettle(it,stmt);
+_mrbsStmtSaid(it);
+return r;
+}
+function _mrbsByPress(it){ return it.state==='done'&&!it.auto&&!it.self; }
+function _mrbsStmtSaid(it){
+if(!it||it.state!=='done'||!it.self||it.self.what!=='rbsstmt'||it.self.check) return;
+const k=_rbsBookRows().filter(function(r){ return r&&r.mid===it.id; }).length; if(!k) return;
+it.self.check=true;
+mailMark(it.id,'done',(it.note||'')+' · '+k+' service charge'+(k===1?'':'s')+' added');
+}
+function mailRbsPayment(it){
+const M=mailBook(); if(!M||!it||it.state!=='new'||!mailRbsMay(it,M)||mailRbsIs(it)!=='pay') return null;
+const pay=_rbsPayParse(it.subj+'\n'+(it.text||''));
+if(!pay){ it.rbsWhy='its payment date and amount could not be read'; return null; }
+const was=rbsPaidBy(pay);
+if(was&&was.paid.mail!==it.id){
+delete it.rbsWhy;
+mailMark(it.id,'done','Already recorded: '+money(pay.amount)+' paid '+fD(pay.date)+' for the statement of '+fD(was.date));
+it.self={what:'rbspay',at:Date.now(),check:false};
+return {dup:true};
+}
+const hit=rbsPayFind(pay);
+if(!hit){ it.rbsWhy=money(pay.amount)+' paid '+fD(pay.date)+' is no Riverhead statement’s balance, with or without its discount: tick what it paid in the statement on '+_mrbsProj(); return null; }
+delete it.rbsWhy;
+const b=rbsPayBook(pay,hit,it.id);
+mailMark(it.id,'done','Paid the statement of '+fD(hit.st.date)+(hit.took?' less its '+money(hit.took)+' discount':' in full')
++': '+b.n+' line'+(b.n===1?'':'s')+' marked paid'+(b.missing?' · '+b.missing+' of its invoices not in the project':''));
+it.self={what:'rbspay',at:Date.now(),check:true};
+return b;
+}
+function mailRbsWhy(it){
+if(!it||it.state!=='new') return null;
+if(it.rbsWhy) return it.rbsWhy;
+const k=mailRbsIs(it); if(!k||!mailRbsMay(it)) return null;
+if(it.rbsErr) return 'its PDF could not be fetched ('+it.rbsErr+')';
+if(it.at<mailRbsFrom(k)) return null;
+return k==='pay'?'recorded against its statement at the next check':k==='inv'&&!it.rbsTried?'added to '+_mrbsProj()+' at the next check':null;
+}
+function mailRbsResort(M){
+let n=0;
+((M&&M.items)||[]).forEach(function(it){
+if(!it||it.state!=='new'||it.marked||it.kind==='suppstmt'||mailRbsIs(it)!=='pay') return;
+const p=_rbsPayParse(it.subj+'\n'+(it.text||'')); if(!p) return;
+it.kind='suppstmt'; it.amt=p.amount; it.who='Riverhead Building Supply'; delete it.paid; n++;
+if(typeof RCP==='object') RCP.queue=RCP.queue.filter(function(q){ return !(q&&q.mailId===it.id&&!q.mailDoc); });
+});
+return n;
+}
+let _mailRbsBusy=false, _mailRbsLeft=false;
+function mailRbsMore(){ return _mailRbsLeft; }
+async function mailRbsRun(now){
+const M=mailBook();
+if(_mailRbsBusy||!M||M.selfOff||!DB.renos||!DB.renos.r4) return 0;
+_mailRbsBusy=true;
+try{ return await _mailRbsPass(M,now==null?Date.now():now); } finally{ _mailRbsBusy=false; }
+}
+async function _mailRbsPass(M,T){
+const gen=BOOKGEN, can=typeof mailAttCan==='function'&&mailAttCan();
+let n=mailRbsResort(M), fetched=0;
+const gone=function(){ return BOOKGEN!==gen||mailBook()!==M||(typeof LOCKED!=='undefined'&&LOCKED); };
+const mine=function(k){ const from=mailRbsFrom(k,T);
+return (M.items||[]).filter(function(it){ return it&&it.at>=from&&mailRbsIs(it)===k&&mailRbsMay(it,M); }).sort(function(a,b){ return a.at-b.at; }); };
+const pdf=function(it){ return (it.atts||[]).find(function(a){ return mailAttIsPdf(a); }); };
+const owed=function(it,k){ return k==='inv'?it.state==='new'&&!it.rbsTried
+:!it.rbsKept&&!it.rbsTried&&!_mrbsByPress(it)&&!(it.stmtTried&&(!it.stmtCheck||it.stmtErr)); };
+const left=function(it,k){ return owed(it,k)&&!!pdf(it)&&(Number(it.rbsTries)||0)<MAIL_RBS_TRIES; };
+const read=async function(it){
+fetched++; let f=null;
+try{ f=await mailAttFetch(it,pdf(it)); }catch(e){ it.rbsErr=String(e&&e.message||e).slice(0,80)||'error'; it.rbsTries=(Number(it.rbsTries)||0)+1; }
+if(gone()) return false;
+if(f){ delete it.rbsErr; delete it.rbsTries;
+try{ await mailRbsSelf(it,f); }catch(e){}
+if(!it.rbsTried&&!it.rbsKept) it.rbsTries=MAIL_RBS_TRIES; }
+n++;
+return true;
+};
+if(can){
+const sts=mine('stmt').filter(function(it){ return left(it,'stmt'); });
+if(sts.length&&!(await read(sts[sts.length-1]))) return n;
+for(const k of ['inv','stmt']){
+for(const it of mine(k)){
+if(fetched>=MAIL_RBS_FETCH) break;
+if(left(it,k)&&!(await read(it))) return n;
+}
+}
+}
+const unread=can?mine('inv').filter(function(x){ return left(x,'inv'); }).concat(mine('stmt').filter(function(x){ return left(x,'stmt'); })):[];
+mine('pay').forEach(function(it){
+if(it.state!=='new'||unread.some(function(x){ return x.at<it.at; })) return;
+const was=it.state, w0=it.rbsWhy; mailRbsPayment(it); if(it.state!==was||it.rbsWhy!==w0) n++;
+});
+_mailRbsLeft=can&&mine('inv').concat(mine('stmt')).some(function(x){ return left(x,mailRbsIs(x)); });
+rbsStmts().forEach(function(s){
+const it=s&&s.mail?mailItem(s.mail):null;
+if(it&&it.state==='new'&&mailRbsMay(it,M)&&mailRbsStmtSettle(it,s)&&it.state==='done'){ _mrbsStmtSaid(it); n++; }
+});
+return n;
+}
+function mailRbsUndo(it){ return rbsMailUndo(it&&it.id); }
 function mailWhen(ms){
 if(!ms) return 'never';
 const d=new Date(ms), h=d.getHours(), m=String(d.getMinutes()).padStart(2,'0');
@@ -27313,6 +27500,7 @@ return '<tr data-mail="'+esc(it.id)+'"><td style="white-space:nowrap">'+esc(fD(m
 +(it.why?' · <span class="mailwhy">'+esc(it.why)+'</span>':'')
 +(it.marked==='claude'?' · <span class="mailwhy mailclaude" title="The Ledger’s rules could not tell what this email is; the inbox assistant read it. It waits for your press, and Mark as corrects it.">read by Claude</span>':'')
 +(it.kind==='suppstmt'&&it.state==='new'&&typeof mailSuppWhy==='function'?' · <span class="mailwhy">'+esc(mailSuppWhy(it))+'</span>':'')
++(it.kind!=='suppstmt'&&typeof mailRbsWhy==='function'?(function(w){ return w?' · <span class="mailwhy">'+esc(w)+'</span>':''; })(mailRbsWhy(it)):'')
 +_mailGateTag(it)+'</div>'+(typeof mailAttRow==='function'?mailAttRow(it):'')+'</td>'
 +'<td class="n num">'+(it.amt!=null?money(it.amt):'')+'</td><td class="acts">'+mailRowActs(it)+'</td></tr>';
 }
@@ -32307,6 +32495,139 @@ ev.preventDefault(); ev.stopPropagation(); dz.classList.remove('over');
 const f=ev.dataTransfer&&ev.dataTransfer.files;
 if(f&&f.length) rbsTakeFiles(f);
 });
+}
+const RBS_VEND_RE=/\bRBS\b|riverhead/i;
+function _rbsVend(v){ return !v||RBS_VEND_RE.test(String(v)); }
+function _rbsDayGap(a,b){ return Math.abs(Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/864e5)); }
+function _rbsR4(){
+const R=DB.renos&&DB.renos.r4; if(!R) return null;
+if(!Array.isArray(R.rows)) R.rows=[];
+R.totals=R.totals&&typeof R.totals==='object'?R.totals:{};
+return R;
+}
+function _rbsBookRows(){ return (((DB.renos||{}).r4||{}).rows)||[]; }
+function rbsHeld(v,rows){
+const L=rows||_rbsBookRows();
+if(v&&v.no&&L.some(function(r){ return r&&r.inv&&_rbsVend(r.vendor)&&_rbsNoSame(r.inv,v.no); })) return 'number';
+if(!v||!v.date) return '';
+const near=L.filter(function(r){ return r&&!r.inv&&_rbsVend(r.vendor)&&r.date&&_rbsDayGap(r.date,v.date)<=1; });
+if(!near.length) return '';
+const g={};
+near.forEach(function(r){ const k=r.rid!=null?'r'+r.rid:'d'+r.date; g[k]=r2v((g[k]||0)+(Number(r.total)||0)); });
+if(v.total!=null&&Object.keys(g).some(function(k){ return Math.abs(g[k]-v.total)<0.02; })) return 'amount';
+const mine=rbsToRows(v,'','');
+return mine.some(function(l){ return near.some(function(r){ return Math.abs((Number(r.total)||0)-(l.total||0))<0.02; }); })?'line':'';
+}
+function rbsInvSort(invs,rows){
+const out={add:[],have:[],doubt:[]};
+(invs||[]).forEach(function(v){
+if(!v) return;
+const h=rbsHeld(v,rows);
+if(h==='number'){ out.have.push(v); return; }
+let why='';
+if(!v.date||v.total==null||!(v.lines||[]).length) why='its date, total or lines could not be read';
+else if(rbsInvoiceOff(v)||v.lines.some(rbsLineOff)) why='its figures do not add up to what it says';
+else if(h) why='the project may hold it already without its number (same day, same money)';
+if(why) out.doubt.push({v:v,why:why}); else out.add.push(v);
+});
+return out;
+}
+function rbsInvAdd(invs,mid){
+const R=_rbsR4(); if(!R) return [];
+const rows=[];
+(invs||[]).forEach(function(v){ rbsToRows(v,'','').forEach(function(r){ if(mid) r.mid=mid; rows.push(r); }); });
+rows.forEach(function(r){ R.rows.push(r); });
+R.totals.materials=r2v((R.totals.materials||0)+rows.reduce(function(s,r){ return s+(r.total||0); },0));
+return rows;
+}
+function rbsStmtId(d){ return 'rbs-st-'+d; }
+function rbsStmts(){ const R=(DB.renos||{}).r4; return R&&Array.isArray(R.stmts)?R.stmts:[]; }
+function _rbsSvc(l){ return !!l&&(/^SC$/i.test(String(l.type||''))||/-99$/.test(String(l.no||'')))&&l.charge>0; }
+function rbsStmtKeep(stmt,mid){
+const R=_rbsR4(); if(!R||!stmt||!stmt.date||!stmt.sum||stmt.sum.due==null) return null;
+R.stmts=Array.isArray(R.stmts)?R.stmts:[];
+const id=rbsStmtId(stmt.date), was=R.stmts.find(function(s){ return s&&s.id===id; });
+const n=function(x){ return x==null||isNaN(x)?null:r2v(Number(x)); }, S0=stmt.sum;
+const rec={id:id,date:stmt.date,due:n(S0.due),
+disc:stmt.disc&&stmt.disc.amount!=null&&stmt.disc.by?{amount:n(stmt.disc.amount),by:stmt.disc.by}:null,
+sum:{opening:n(S0.opening),purchases:n(S0.purchases),payments:n(S0.payments),svc:n(S0.svc),due:n(S0.due)},
+lines:(stmt.lines||[]).filter(function(l){ return l&&!/^Bal$/i.test(String(l.type||'')); })
+.map(function(l){ return {date:l.date||null,no:String(l.no||''),type:String(l.type||''),charge:n(l.charge),credit:n(l.credit)}; }),
+mail:mid||(was&&was.mail)||''};
+if(was&&was.paid) rec.paid=was.paid;
+if(was) R.stmts[R.stmts.indexOf(was)]=rec; else R.stmts.push(rec);
+R.stmts.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
+return rec;
+}
+function rbsSvcAdd(rec,mid){
+const R=_rbsR4(); if(!R||!rec) return [];
+const add=[];
+(rec.lines||[]).forEach(function(l){
+if(!_rbsSvc(l)) return;
+const had=R.rows.concat(add).some(function(r){ return r&&_rbsVend(r.vendor)&&(l.no?(r.inv&&_rbsNoSame(r.inv,l.no))
+:(r.svc&&r.date===l.date&&Math.abs((r.total||0)-l.charge)<0.005)); });
+if(had) return;
+const row={date:l.date,vendor:'RBS',project:'',item:'Service charge on the account',qty:null,unit:null,
+subtotal:l.charge,tax:null,total:l.charge,paid:'',inv:l.no||'',svc:1};
+if(mid) row.mid=mid;
+add.push(row);
+});
+add.forEach(function(r){ R.rows.push(r); });
+if(add.length) R.totals.materials=r2v((R.totals.materials||0)+add.reduce(function(s,r){ return s+r.total; },0));
+return add;
+}
+function rbsPayFind(pay,stmts){
+if(!pay||pay.amount==null||!pay.date) return null;
+const amt=r2v(pay.amount);
+const L=(stmts||rbsStmts()).filter(function(s){ return s&&s.date&&s.date<=pay.date&&s.due!=null; })
+.slice().sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; });
+for(const s of L){
+if(s.paid&&!(s.paid.on===pay.date&&Math.abs((s.paid.amt||0)-amt)<0.005)) continue;
+if(Math.abs(s.due-amt)<0.005) return {st:s,took:0,late:false};
+if(s.disc&&s.disc.amount!=null&&Math.abs(r2v(s.due-s.disc.amount)-amt)<0.005)
+return {st:s,took:r2v(s.disc.amount),late:!_rbsEarned(pay,s.disc)};
+}
+return null;
+}
+function rbsPaidBy(pay){
+return pay?rbsStmts().find(function(s){ return s&&s.paid&&s.paid.on===pay.date&&Math.abs((s.paid.amt||0)-r2v(pay.amount))<0.005; })||null:null;
+}
+function rbsPayBook(pay,hit,mid){
+const R=_rbsR4(); if(!R||!hit||!hit.st) return null;
+const st=hit.st, on=pay.date, ref=String(pay.ref||'');
+const svc=rbsSvcAdd(st,mid);
+const rec=rbsReconcile(st,R.rows), ix=[];
+rec.checks.forEach(function(c){ (c.ix||[]).forEach(function(i){ if(ix.indexOf(i)<0) ix.push(i); }); });
+(rec.loose||[]).forEach(function(c){ if(!c.no) return;
+R.rows.forEach(function(r,i){ if(r&&r.inv&&_rbsVend(r.vendor)&&_rbsNoSame(r.inv,c.no)&&ix.indexOf(i)<0) ix.push(i); }); });
+let n=0;
+ix.forEach(function(i){ const r=R.rows[i]; if(!r||(r.pay&&r.pay.on)) return; r.pay={on:on,ref:ref}; if(mid) r.pay.mid=mid; n++; });
+let disc=null;
+if(hit.took>0){
+disc={date:on,vendor:'RBS',project:'',item:'Prompt-payment discount, statement of '+fD(st.date),qty:null,unit:null,
+subtotal:-hit.took,tax:null,total:-hit.took,paid:'',inv:'',pay:{on:on,ref:ref},disc:st.id};
+if(mid){ disc.mid=mid; disc.pay.mid=mid; }
+R.rows.push(disc);
+R.totals.materials=r2v((R.totals.materials||0)-hit.took);
+}
+st.paid={on:on,amt:r2v(pay.amount),ref:ref,disc:hit.took||0,mail:mid||''};
+if(hit.late) st.paid.late=1;
+return {n:n,svc:svc,disc:disc,missing:rec.missing,rec:rec};
+}
+function rbsMailUndo(mid){
+const R=_rbsR4(); if(!R||!mid) return 0;
+let n=0, off=0;
+for(let i=R.rows.length-1;i>=0;i--){
+const r=R.rows[i]; if(!r) continue;
+if(r.mid===mid){ off+=Number(r.total)||0; R.rows.splice(i,1); n++; continue; }
+if(r.pay&&r.pay.mid===mid){ delete r.pay; n++; }
+}
+if(off) R.totals.materials=r2v((R.totals.materials||0)-off);
+if(Array.isArray(R.stmts)){
+R.stmts.forEach(function(s){ if(s&&s.paid&&s.paid.mail===mid){ delete s.paid; n++; } });
+R.stmts=R.stmts.filter(function(s){ return !(s&&s.mail===mid&&!s.paid); });
+}
+return n;
 }
 function _u16(b,o){ return b[o]|(b[o+1]<<8); }
 function _u32(b,o){ return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0; }
@@ -41626,7 +41947,7 @@ RCP,RCP_PROMPT,mailVouched,mailClaudeApply,mailClaudeSweep,mailClaudeRec,mailByH
 rcpAddText,rcpClipApply,rcpLogEdit,rcpLogSave,rcpFiledEntries,rcpEditable,_rcpApplyText,rcpLines,rcpField,vnorm,wordIn,isTender,rcpDuplicate,getKey,setKey,_keyOnDisk,rcpKeyState,rcpNoteErr,rcpKeyWall,destLabel,DESTS,destsFor,destReady,callClaude,rcpTestKey,RCP_MODEL,keyFingerprint,keyShapeWarning,monthTarget,monthOptions,monthTemplateFor,ensureMonth,cardBrand,cardLast4,cardLabel,byDate,_r4SortRows,r4SortBy,R4_SORT0,_rbsPayParse,_rbsAlloc,_rbsDiscount,_rbsBands,_rbsSummary,_rbsFoots,RBS_ST,_rbsEarned,_rbsPairReturns,r4Payouts,r4AutoPay,r4Fortnight,r4Resync,r4ResyncSay,r4FillPlan,r4LastProj,R4_DAY,r4BackFor,r4PaidWhy,r4PaidNear,r4PaidFix,r4PaidWhySummary,r4MarkPaid,r4Unpay,seriesAddOpen,seriesAddSave,seriesRenOpen,seriesRenSave,r4Tie,r4TieSet,r4Untie,r4CfIndex,r4PaidIndex,r4OwnsLine,reconciledRefs,reconClaimKey,reconReceiptIndex,reconReceiptAt,reconReceiptRemoved,reconReceiptRefsHeal,reconBehindReceipts,reconBookCandidates,reconReview,reconReviewLink,workList,workEmployer,workLabel,workFind,workReceipt,workRcpIds,workLine,workAdd,workRelease,workDel,workFromLine,workUnlink,workSubmit,workPaid,workReopen,workSummary,workCsv,_reconPaidOn,_stmtYearInCycle,rcpExtract,HIDDEN_VIEWS,archHas,archPretty,archShape,archLabel,archKeys,nav,grp,aliasSet,aliasGet,dayParse,passStrength,syncPassRisk,localOnly,setLocalOnly,syncRemember,syncSetRemember,syncRulesProbe,syncAcctProbe,fsInjectAnon,_rulesAcctSay,securityPanel,rulesPanel,rulesText,syncErrText,fbConfig,fbSet,fbOwn,PF_COLL,PF_COLL_OLD,projectPanel,syncRepass,syncRepassLeft,syncRepassFinish,syncSetup,brandForLast4,parseHomeDepotEmail,parseHomeDepotReturn,parseHomeDepotStore,parseLowes,parseAmazonOrder,parseLineTableInvoice,parseLoosePdf,knownVendors,
 detectReceipt,setScreenCheck,_detIsScreen,_detTextOutside,imgToData,rcpSetCrop,rcpRedetect,_detSay,rcpAddFiles,detOverlay,catForItem,GRPCAT,rcpSplit,rcpAlloc,rcpTipParse,rcpPreTip,rcpSpreadTip,reconGap,reconFxGap,reconReceiptCand,reconAgreed,reconRefEq,reconVetoed,axisTick,axisLabelIdx,rcpFileable,rcpFileAll,
 bookShut,fbPicked,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,proseFit,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
-BIO_K,bioSaved,bioHave,bioSupported,bioForget,bioEnrol,bioOpen,bioReseal,bioErr,LS_ENC,LOCK_K,mailKeyOff,mailKeyCarry,mailKeyElsewhere,mailOldScriptWords,MAIL_STMT_NOTICE_RE,mailAssistUnread,_maUnread,MAIL_ASSIST_V22,MAIL_FX_AMT,mailHasFx,mailRbsStmtSettle,mailRbsSelf,RENO_TABS,RENO_TWIN_DAYS,RENO_TWIN_FAR,renoProjectName,renoTrips,renoTwinsIn,renoTwinsAll,renoTwinWhat,renoTwinWords,renoTwinOff,renoTwinBar,NY_TABLES,NY_TABLE_SOURCE,NY_LINE_LABEL,NY_PRINT,NY_TUITION_CAP,nyCareCredit,nyTuitionCredit,nyCareFedRate,nyCareRate,nyCareApplicable,nyP,nyMarg,nySingle,nyMainTax,nySupplemental,nyRecaptureTax,nyStateTax,nycTax,nyStdDeduction,nyItemized,nyItemizedPhaseOut,nyItemizedStep,nyHouseholdCredit,nycHouseholdCredit,nyEmpireChildCredit,nycSchoolCredit,nyReturn,NY_ANSWERS,nyAnswers,nyAnswerSet,nyCityFor,nyInputs,nySecondOpinion,nyReturnHtml,nyPackBlock,nyPackCheck,nyOpenList,nyLinesShown,_inflate,inflateBudget,INFLATE_CAP,INFLATE_DOC,DEVSEAL_K,devSlots,devRead,devWrite,devOpen,devSealOn,devSealOff,devForget,devCloudSealed,devSettled,get _devOpen(){return _devOpen;},xlsxBoldMarks,zipEntries,nyItemizedLimit,nyItemizedSubtract,nyItemizedCut,nyPriorBalance,
+BIO_K,bioSaved,bioHave,bioSupported,bioForget,bioEnrol,bioOpen,bioReseal,bioErr,LS_ENC,LOCK_K,mailKeyOff,mailKeyCarry,mailKeyElsewhere,mailOldScriptWords,MAIL_STMT_NOTICE_RE,mailAssistUnread,_maUnread,MAIL_ASSIST_V22,MAIL_FX_AMT,mailHasFx,mailRbsStmtSettle,mailRbsSelf,mailRbsIs,mailRbsMay,mailRbsFrom,mailRbsInvoices,mailRbsStatement,mailRbsPayment,mailRbsWhy,mailRbsResort,mailRbsRun,mailRbsMore,mailRbsUndo,rbsHeld,rbsInvSort,rbsInvAdd,rbsStmtKeep,rbsStmts,rbsSvcAdd,rbsPayFind,rbsPaidBy,rbsPayBook,rbsMailUndo,rbsAcctPanel,MAIL_RBS_DAYS,MAIL_RBS_BACK,MAIL_RBS_FETCH,RENO_TABS,RENO_TWIN_DAYS,RENO_TWIN_FAR,renoProjectName,renoTrips,renoTwinsIn,renoTwinsAll,renoTwinWhat,renoTwinWords,renoTwinOff,renoTwinBar,NY_TABLES,NY_TABLE_SOURCE,NY_LINE_LABEL,NY_PRINT,NY_TUITION_CAP,nyCareCredit,nyTuitionCredit,nyCareFedRate,nyCareRate,nyCareApplicable,nyP,nyMarg,nySingle,nyMainTax,nySupplemental,nyRecaptureTax,nyStateTax,nycTax,nyStdDeduction,nyItemized,nyItemizedPhaseOut,nyItemizedStep,nyHouseholdCredit,nycHouseholdCredit,nyEmpireChildCredit,nycSchoolCredit,nyReturn,NY_ANSWERS,nyAnswers,nyAnswerSet,nyCityFor,nyInputs,nySecondOpinion,nyReturnHtml,nyPackBlock,nyPackCheck,nyOpenList,nyLinesShown,_inflate,inflateBudget,INFLATE_CAP,INFLATE_DOC,DEVSEAL_K,devSlots,devRead,devWrite,devOpen,devSealOn,devSealOff,devForget,devCloudSealed,devSettled,get _devOpen(){return _devOpen;},xlsxBoldMarks,zipEntries,nyItemizedLimit,nyItemizedSubtract,nyItemizedCut,nyPriorBalance,
 syncNow,syncPass,syncSetPass,syncMarkRestored,syncRestored,syncIdless,syncPayload,SYNCST,applySynced,syncConflict,sha256,fsInject,PF_CHUNK,seedHash,
 syncContain,syncTally,syncCompareRows,syncKeys,syncPeek,syncUserBusy,syncAutoHold,syncWhyBlocked,syncHeldTrack,syncHeldFor,syncHeldPending,syncHeldWords,syncHeldLoud,syncHeldBar,HELD_LOUD,syncAutoFailed,autoPull,setAutoPull,AUTO_PULL,syncPaint,syncLocalTs,syncDevId,syncDevSince,syncDevStamp,syncPeers,_syncRosterMerge,_syncRosterRead,PF_DEV_CAP,PF_DEV_QUIET,
 historyForget,
