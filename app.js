@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.90";
+const APP_V="v29.91";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="4d3dd2b";
+const APP_BUILD="be31d82";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -23647,7 +23647,7 @@ for(let j=0;j<32&&i+j<C.length;j++) P[i+j]=C[i+j]^ks[j];
 }
 return JSON.parse(await MAIL_DEPS.gunzip(P));
 }
-const MAIL_GAS_V=28;
+const MAIL_GAS_V=29;
 const MAIL_GAS=[
 function doGet(e){
 var p=(e&&e.parameter)||{}, out;
@@ -23661,9 +23661,15 @@ if(calls>=60) out={v:1,err:'busy'};
 else {
 cache.put('ledger_calls_'+hour,String(calls+1),3700);
 var log=ledgerLog_();
-if(!p.ping&&p.o==null&&p.f==null&&!p.a){ try{ ledgerShops_(String(p.x||'')); }catch(err){} }
+var shops=[]; if(!p.ping&&p.o==null&&p.f==null&&!p.a){ try{ shops=ledgerShops_(String(p.x||''))||[]; }catch(err){ shops=[]; } }
 var body=p.ping?{ok:true}:p.o!=null?ledgerOp_(String(p.o)):p.f!=null?ledgerFile_(String(p.f)):p.a?ledgerAttach_(String(p.a)):ledgerFind_(ledgerQuery_(String(p.x||'')),Number(p.after)||0);
-body.v=LEDGER_SCRIPT_V; body.from=LEDGER_FROM; body.auto=ledgerAuto_(); body.log=log; body.at=Date.now();
+if(shops.length&&Array.isArray(body.items)){ try{
+var back=ledgerFind_('{'+shops.map(function(a){ return 'from:'+a; }).join(' ')+'}',Date.now()-60*864e5), have={};
+body.items.forEach(function(it){ have[it.id]=1; });
+body.items=body.items.concat(((back&&back.items)||[]).filter(function(it){ return !have[it.id]; }));
+}catch(err){} }
+body.v=LEDGER_SCRIPT_V; body.from=LEDGER_FROM; body.auto=ledgerReads_(); body.log=log; body.at=Date.now();
+var shop=ledgerShopLog_(); if(shop){ shop.shops=ledgerShopAuto_().slice(0,50); body.shop=shop; }
 out=ledgerSeal_(key,JSON.stringify(body));
 }
 }
@@ -23705,7 +23711,7 @@ return seen;
 },
 function ledgerQuery_(x){
 var clean=function(s){ return String(s).toLowerCase().replace(/[^a-z0-9.@_+-]/g,''); };
-var from=LEDGER_FROM.concat(ledgerAuto_()).map(clean).filter(function(s){ return s.length>=3; });
+var from=LEDGER_FROM.concat(ledgerReads_()).map(clean).filter(function(s){ return s.length>=3; });
 if(!from.length) return null;
 var skip=x.split(',').map(clean).filter(function(s){ return s.length>=3; }).slice(0,40);
 return '{'+from.map(function(f){ return 'from:'+f; }).join(' ')+'}'
@@ -23733,7 +23739,7 @@ return 0;
 },
 function ledgerAllowed_(from){
 var a=ledgerAddr_(from), dom=a.slice(a.lastIndexOf('@')+1);
-return !!a&&LEDGER_FROM.concat(ledgerAuto_()).some(function(f){ f=String(f).toLowerCase();
+return !!a&&LEDGER_FROM.concat(ledgerReads_()).some(function(f){ f=String(f).toLowerCase();
 return f.indexOf('@')>=0?a===f:(dom===f||dom.slice(-(f.length+1))==='.'+f); });
 },
 function ledgerIds_(query,after,end,now){
@@ -23875,7 +23881,8 @@ return '/* The Ledger’s Gmail link (script version '+MAIL_GAS_V+').\n'
 +'   v18 trusts a price report only from a publisher’s own address; v19 reads at most 15 emails a\n'
 +'   day from one sender and says in the recap whose email each item came from; v20 takes your\n'
 +'   "Got it" and "Not this part" on an eBay match; v21 says which emails Gmail vouched for; v28 reads a shop you\n'
-+'   have not listed once its receipt or order confirmation is in your inbox). It sends nothing\n'
++'   have not listed once its receipt or order confirmation is in your inbox; v29 keeps those shops in a list of\n'
++'   their own and says what each look found). It sends nothing\n'
 +'   else, and deletes only those eBay alerts (Trash keeps them 30 days). It makes a label only as a company\'s\n'
 +'   folder under one of yours that already has folders, ten a day at most (v26).\n'
 +'   Keep this key private: it is what signs requests and unseals answers. */\n'
@@ -23938,7 +23945,7 @@ var now=Date.now(), labels=[]; try{ labels=ledgerUserLabels_().map(function(l){ 
 return {v:LEDGER_SCRIPT_V,mode:pr.getProperty('ledger_as_mode')||'off',model:pr.getProperty('ledger_as_model')||'claude-haiku-5-5',scope:ledgerScope_(),
 key:!!pr.getProperty('ANTHROPIC_KEY'),last:Number(pr.getProperty('ledger_as_last')||0),
 err:pr.getProperty('ledger_as_err')||pr.getProperty('ledger_as_rerr')||'',use:use,recap:recap,
-today:ledgerRecs_().filter(function(r){ return (r.pt||r.at)>since; }).slice(-80),auto:ledgerAuto_(),timers:ledgerTimers_(),
+today:ledgerRecs_().filter(function(r){ return (r.pt||r.at)>since; }).slice(-80),auto:ledgerReads_(),timers:ledgerTimers_(),
 made:ledgerMade_().slice(-20),
 reads:ledgerReadsFresh_(ledgerList_('ledger_as_reads'),now).map(function(r){ return {id:r[0],w:r[1],mer:r[2],tot:r[3]}; }),
 labels:labels,filed:ledgerRecs_().filter(function(r){ return r&&r.filed&&now-Number(r.pt||r.at)<3*864e5; }).slice(-60)
@@ -23975,7 +23982,9 @@ else if(ebm) said=ledgerEbayMute_(ebm[1],ebm[2]);
 else if(x&&x[1]==='read'){ var ra=String(x[2]).toLowerCase().trim();
 if(!/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(ra)) return {err:'That is not an email address.'};
 var al=ledgerAuto_(); if(al.indexOf(ra)<0&&!ledgerAllowed_('<'+ra+'>')){ if(al.length>=200) return {err:'The Ledger already reads 200 senders the assistant added; take one off first.'}; al.push(ra); ledgerBigSet_('ledger_as_auto',JSON.stringify(al)); } }
-else if(x&&x[1]==='unauto') ledgerBigSet_('ledger_as_auto',JSON.stringify(ledgerAuto_().filter(function(a){ return a!==String(x[2]).toLowerCase(); })));
+else if(x&&x[1]==='unauto'){ var ua=String(x[2]).toLowerCase();
+ledgerBigSet_('ledger_as_auto',JSON.stringify(ledgerAuto_().filter(function(a){ return a!==ua; })));
+if(ledgerShopAuto_().indexOf(ua)>=0) ledgerBigSet_('ledger_shop_auto',JSON.stringify(ledgerShopAuto_().filter(function(a){ return a!==ua; }))); }
 var mode=pr.getProperty('ledger_as_mode')||'off';
 if(mode!=='off'&&ledgerTimers_()>=0&&ledgerTimers_()!==2){ try{ ledgerTriggers_(true); }catch(e){ pr.setProperty('ledger_as_err',String((e&&e.message)||e).slice(0,200)); } }
 }finally{ lock.releaseLock(); }
@@ -24697,43 +24706,64 @@ muted:(function(){ var m=ledgerEbayMuted_(); return Object.keys(m).slice(0,100).
 }
 );
 MAIL_GAS.push(
+function ledgerShopAuto_(){
+var v=[]; try{ v=JSON.parse(ledgerBig_('ledger_shop_auto')||'[]'); }catch(e){ v=[]; }
+return Array.isArray(v)?v.slice(0,200):[];
+},
+function ledgerReads_(){
+var a=ledgerAuto_(), s=ledgerShopAuto_();
+return a.concat(s.filter(function(x){ return a.indexOf(x)<0; }));
+},
+function ledgerShopLog_(){
+var v=null; try{ v=JSON.parse(PropertiesService.getScriptProperties().getProperty('ledger_shop_log')||'null'); }catch(e){ v=null; }
+return v&&typeof v==='object'?v:null;
+},
 function ledgerShops_(x){
-var pr=PropertiesService.getScriptProperties(), now=Date.now(), last=Number(pr.getProperty('ledger_shop_at')||0);
-var was=pr.getProperty('ledger_shop_more')==='1', from=Number(pr.getProperty('ledger_shop_from')||0)||now-60*864e5;
+var pr=PropertiesService.getScriptProperties(), now=Date.now();
+if(pr.getProperty('ledger_shop_v')!==String(LEDGER_SCRIPT_V)){
+['ledger_shop_at','ledger_shop_from','ledger_shop_more'].forEach(function(k){ pr.deleteProperty(k); });
+pr.setProperty('ledger_shop_v',String(LEDGER_SCRIPT_V));
+}
+var last=Number(pr.getProperty('ledger_shop_at')||0), was=pr.getProperty('ledger_shop_more')==='1';
+var from=Number(pr.getProperty('ledger_shop_from')||0)||now-60*864e5;
 if(now-last<(was?3600e3:6*3600e3)) return [];
 var lock=LockService.getScriptLock(); if(!lock.tryLock(5000)) return [];
-var added=[];
+var added=[], log={at:now,looked:0,added:[],err:''};
 try{
 pr.setProperty('ledger_shop_at',String(now));
-var top=now-300000, ids=[], token=null, pages=0;
+var top=now-300000, days=Math.min(61,Math.ceil((now-from)/864e5)+1), ids=[], token=null, pages=0;
 do{
-var res=Gmail.Users.Messages.list('me',{q:'in:inbox subject:(receipt OR order OR purchase) after:'+(Math.floor(from/1000)-1)+' before:'+(Math.ceil(top/1000)+1),
-maxResults:500,pageToken:token||undefined})||{};
+var res=Gmail.Users.Messages.list('me',{q:'in:inbox subject:(receipt OR order OR purchase) newer_than:'+days+'d',maxResults:500,pageToken:token||undefined})||{};
 (res.messages||[]).forEach(function(m){ ids.push(String(m.id)); });
 token=res.nextPageToken||null; pages++;
 }while(token&&pages<2);
 ids.reverse();
 var me=String((Gmail.Users.getProfile('me')||{}).emailAddress||'').toLowerCase();
 var skip=String(x||'').toLowerCase().split(',').map(function(s){ return s.trim(); }).filter(function(s){ return s.indexOf('@')>0; });
-var auto=ledgerAuto_(), cap=ledgerDayCount_('ledger_shop_day',now), upto=from, left=!!token, n=0;
+var mine=ledgerShopAuto_(), reads=ledgerReads_(), cap=ledgerDayCount_('ledger_shop_day',now), upto=from, left=!!token, n=0;
 for(var i=0;i<ids.length;i++){
-if(n>=80||(cap.n.all||0)>=LEDGER_SHOP_DAY||auto.length>=200){ left=true; break; }
+if(n>=80||(cap.n.all||0)>=LEDGER_SHOP_DAY||mine.length>=200){ left=true; break; }
 var m=null;
-try{ m=Gmail.Users.Messages.get('me',ids[i],{format:'metadata',metadataHeaders:['From','Subject','Authentication-Results']}); }
-catch(e){ left=true; break; }
+try{ m=Gmail.Users.Messages.get('me',ids[i],{format:'metadata'}); }
+catch(e){ log.err=String((e&&e.message)||e).slice(0,160); left=true; break; }
 n++;
-var hs=(m&&m.payload&&m.payload.headers)||[], h={}, s='';
+var hs=(m&&m.payload&&m.payload.headers)||[], h={}, s='', at=Number(m&&m.internalDate)||0;
+if((at&&at<=from)||at>top) continue;
 hs.forEach(function(y){ var k=String(y.name).toLowerCase(); if(h[k]==null) h[k]=String(y.value||''); });
-upto=Math.max(upto,Number(m&&m.internalDate)||0); s=h.subject||'';
+upto=Math.max(upto,at); s=h.subject||'';
 var a=ledgerAddr_(h.from);
-if(!a||a===me||auto.indexOf(a)>=0||ledgerAllowed_(h.from)||skip.indexOf(a)>=0) continue;
+if(!a||a===me||reads.indexOf(a)>=0||ledgerAllowed_(h.from)||skip.indexOf(a)>=0) continue;
+var disp=String(h.from||'').replace(/<[^<>]*>\s*$/,'').toLowerCase();
+if((disp.indexOf('@')>=0&&disp.indexOf(a)<0)||LEDGER_FROM.concat(reads).some(function(f){ var dm=String(f).toLowerCase().replace(/^.*@/,''); return dm.length>=4&&disp.indexOf(dm)>=0; })) continue;
 if(!LEDGER_RCP_RE.test(s)||(LEDGER_PROMO_RE.test(s)&&!LEDGER_NOT_PROMO_RE.test(s))||/^\s*(re|fwd?|aw|tr)\s*:/i.test(s)
 ||/\b(read|return|delivery)\s+receipt\b/i.test(s)||ledgerAuth_(hs,h.from)!==1) continue;
-auto.push(a); added.push(a); cap.n.all=(cap.n.all||0)+1;
+mine.push(a); reads.push(a); added.push(a); cap.n.all=(cap.n.all||0)+1;
 }
+log.looked=n; log.added=added.slice(0,20); log.left=left;
 pr.setProperty('ledger_shop_from',String(left?upto:top)); pr.setProperty('ledger_shop_more',left?'1':'0');
-if(added.length){ ledgerBigSet_('ledger_as_auto',JSON.stringify(auto)); pr.setProperty('ledger_shop_day',JSON.stringify(cap)); }
-}finally{ lock.releaseLock(); }
+if(added.length){ ledgerBigSet_('ledger_shop_auto',JSON.stringify(mine)); pr.setProperty('ledger_shop_day',JSON.stringify(cap)); }
+}catch(e){ log.err=String((e&&e.message)||e).slice(0,160); try{ pr.setProperty('ledger_shop_more','1'); }catch(e2){} }
+finally{ try{ pr.setProperty('ledger_shop_log',JSON.stringify(log)); }catch(e3){} lock.releaseLock(); }
 return added;
 }
 );
@@ -24775,7 +24805,7 @@ const a=mailAmounts(t); return a.length&&a.every(function(v){ return v===a[0]; }
 }
 const MAIL_XFER_RE=/\b(transfers?|xfer|trnsfr)\b/i;
 function _mailClean(s){ return String(s||'').replace(/\s+/g,' ').replace(/[.,;:!]+$/,'').trim().slice(0,60); }
-const MAIL_RCP_SUBJ_RE=/\breceipt\b|order confirm|your order\b|thank(s| you) for your (order|purchase)|purchase confirm|\border\b[^\n]{0,30}?\b(is )?(confirmed|placed)\b|\b(received|got) your (\w+ )?order\b/i;
+const MAIL_RCP_SUBJ_RE=/\breceipt\b|order confirm|your order\b|thank(s| you) for (your )?(order|purchase)|purchase confirm|\border\b[^\n]{0,30}?\b(is )?(confirmed|placed)\b|\b(received|got) your (\w+ )?order\b/i;
 function mailRead(m){
 const ds=typeof _deSmart==='function'?_deSmart:function(x){ return x; };
 const from=String(m&&m.from||''), subj=ds(String(m&&m.subj||'')), text=ds(String(m&&m.text||''));
@@ -25119,7 +25149,7 @@ const back=!useRw&&!!cursor&&Date.now()-(Number(mailLocal().lookedBack)||0)>864e
 if(back) after-=MAIL_LOOKBACK_DAYS*864e5;
 const start=after;
 let added=[], filled=[], resorted=0, body=null, rounds=0, key=M.key, log=null, from=null, more=false, soft=null;
-const autoWas=JSON.stringify(M.scriptAuto||[]);
+const autoWas=JSON.stringify(M.scriptAuto||[]); let shopSaw=null;
 const skip0=(M.skip||[]).slice(), x=skip0.filter(function(a){ return /^[^\s@,]+@[a-z0-9.-]+$/.test(a); }).join(',');
 do{
 try{
@@ -25133,7 +25163,8 @@ if(!rounds||gone()) throw e;
 soft=e; more=true; break;
 }
 if(gone()) return {ok:false,why:'The book changed while Gmail was being read; nothing was written.',gone:true};
-if(Array.isArray(body.auto)) M.scriptAuto=body.auto.map(String).slice(0,200);
+if(Array.isArray(body.auto)) M.scriptAuto=body.auto.map(String).slice(0,400);
+if(body.shop&&typeof body.shop==='object'&&typeof mailShopLookOf==='function') shopSaw=mailShopLookOf(body.shop);
 const got=mailMerge(body.items,M); added=added.concat(got); filled=filled.concat(got.filled||[]); resorted+=got.resorted||0;
 after=Math.max(after,typeof body.upto==='number'?body.upto:after);
 log=body.log||log; if(Array.isArray(body.from)) from=body.from;
@@ -25142,6 +25173,7 @@ if(pend!=null&&!useRw&&mailCovers(from,M)){ useRw=true; if(pend<start){ after=pe
 }while(more&&rounds<(useRw?MAIL_RW_ROUNDS:5));
 const autoNew=(M.scriptAuto||[]).filter(function(a){ return JSON.parse(autoWas).indexOf(a)<0; });
 if(autoNew.length) mailRewind(MAIL_TEXT_DAYS);
+const shopMoved=!!shopSaw&&JSON.stringify(shopSaw)!==JSON.stringify(M.shopLook||null); if(shopMoved) M.shopLook=shopSaw;
 let tried=null, lookErr=null;
 if(!soft&&body&&Number(body.v)>=7&&typeof mailAttTargets==='function'){
 tried=(Array.isArray(mailLocal().attTried)?mailLocal().attTried:[]).slice(-300);
@@ -25165,7 +25197,7 @@ const noted=mailNoteRefused(M,log);
 const fresh7=!cursor&&!M.attsBack&&!!body&&Number(body.v)>=7;
 const sv=body&&Number(body.v)>0&&!(M.scriptV&&M.scriptV.url===M.url&&M.scriptV.v===Number(body.v));
 const v23=Number(body&&body.v)>=23&&!M.htmlReread;
-if(added.length||filled.length||resorted||selfDone||att7||fresh7||rolled||heard||rwMoved||noted||sv||v23||mailTwins(M)||JSON.stringify(M.scriptAuto||[])!==autoWas){
+if(added.length||filled.length||resorted||selfDone||att7||fresh7||rolled||heard||rwMoved||noted||sv||v23||mailTwins(M)||shopMoved||JSON.stringify(M.scriptAuto||[])!==autoWas){
 M.since=after; if(att7||fresh7) M.attsBack=1;
 if(rw==null) delete M.rewindTo; else M.rewindTo=rw;
 if(rolled){ mailRetire(M.key); M.key=key; delete M.keyNext; }
@@ -25190,6 +25222,22 @@ return {ok:false,why:why,gone:false};
 return {ok:false,why:e.message||String(e),gone:true};
 }
 finally{ _mailBusy=false; }
+}
+function mailShopLookOf(s){
+const addr=function(a){ return /^[^\s@<>",;]{1,64}@[a-z0-9.-]{1,120}$/i.test(a); };
+return {at:Number(s&&s.at)||0,looked:Number(s&&s.looked)||0,left:!!(s&&s.left),err:String(s&&s.err||'').slice(0,160),
+added:(Array.isArray(s&&s.added)?s.added:[]).map(String).filter(addr).slice(0,20),
+shops:(Array.isArray(s&&s.shops)?s.shops:[]).map(String).filter(addr).slice(0,50)};
+}
+function mailShopWords(M){
+const v=typeof mailScriptV==='function'?mailScriptV():0, s=M&&M.shopLook;
+if(!(v>=29)) return '';
+if(!s||!s.at) return 'Shops you have not listed: the script looks for their receipts at the next check.';
+const when=typeof mailWhen==='function'?mailWhen(s.at):'';
+if(s.err) return 'Shops you have not listed: the last look for their receipts, '+when+', stopped: '+s.err;
+return 'Shops you have not listed: last looked '+when+', at '+s.looked+' receipt email'+(s.looked===1?'':'s')+' in your inbox'
++(s.added.length?'; now reading '+s.added.join(', '):'; nothing new')+(s.left?' (more at the next look)':'')+'.'
++(s.shops.length?' Read by their receipts: '+s.shops.join(', ')+'.':'');
 }
 function mailWaiting(){
 const M=mailBook(); if(!M) return [];
@@ -26091,7 +26139,7 @@ const str=function(v,n){ return String(v==null?'':v).slice(0,n||200); };
 const st={mode:/^(on|preview|off)$/.test(a.mode)?a.mode:'off',model:str(a.model,40),key:!!a.key,last:Number(a.last)||0,err:str(a.err,240),
 scope:a.scope==='all'||a.scope==='money'?a.scope:'',
 timers:typeof a.timers==='number'?a.timers:null,use:a.use&&typeof a.use==='object'?a.use:null,recap:a.recap&&typeof a.recap==='object'?a.recap:null,
-v:Number(a.v)||0,auto:Array.isArray(a.auto)?a.auto.map(String).slice(0,200):[],
+v:Number(a.v)||0,auto:Array.isArray(a.auto)?a.auto.map(String).slice(0,400):[],
 today:(Array.isArray(a.today)?a.today:[]).slice(-80).map(function(r){ const c=mailClaudeRec(r); return {id:c.id,
 at:Number(r.at)||0,pt:Number(r.pt)||0,from:str(r.from,120),subj:str(r.subj,160),label:str(r.label,100),
 sure:!!r.sure,filed:!!r.filed,pv:!!r.pv,k:!!r.k,o:!!r.o,nl:!!r.nl,kind:str(r.kind,12),sum:str(r.sum),act:str(r.act),due:str(r.due,20),amt:str(r.amt,30),
@@ -27707,6 +27755,7 @@ let html=head('Email','Read from Gmail every time the Ledger opens, and every fi
 +'<div class="formrow" style="gap:8px;margin-bottom:10px">'+(away?'':_mailBtn('mailcheck',null,'📬 Check now',''))
 +(wait.length?_mailBtn('mailpreview',null,'🔍 What would they do?','ghost'):'')
 +(q?_mailBtn('mailgo',null,'🧾 '+q+' receipt'+(q===1?'':'s')+' to file ›','',' data-view="receipts"'):'')+'</div>'
++(typeof mailShopWords==='function'&&mailShopWords(M)?'<div class="mut mailshops" style="font-size:12px;margin:-4px 0 10px">'+esc(mailShopWords(M))+'</div>':'')
 +(L.err?'<div class="mailwarn">Last check: '+esc(L.err)+'</div>':'')
 +(M.keyNext?'<div class="mailwarn">A new key is waiting: paste the script again and deploy a new version. Until then the old key keeps working. '+_mailBtn('mailscript',null,'Show the script')+'</div>':'')
 +((function(){ const sv=typeof mailScriptV==='function'?mailScriptV():0; return sv&&sv<MAIL_GAS_V?'<div class="mailwarn">'+mailOldScriptWords(sv)+' '+_mailBtn('mailscript',null,'Show the script')+'</div>':''; })())
