@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.86";
+const APP_V="v29.87";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="aeb4540";
+const APP_BUILD="c972834";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -25747,7 +25747,7 @@ function mailHandledSheet(){
 const L=mailHandled(); if(!L.length) return '';
 const shown=L.slice(0,80);
 return '<div class="sheet nofold mailhandled"><h3><span aria-hidden="true">📤</span> Handled — safe to move out of your inbox <span class="r">'+L.length+'</span></h3>'
-+'<div class="mut" style="font-size:12.5px;line-height:1.55;margin-bottom:6px">The Ledger is finished with these. '+(typeof mailAssistFiling==='function'&&mailAssistFiling()?'The inbox assistant files what it is sure of as it arrives; these it left in your inbox, and each goes under its kind’s label (Gmail filing, below) at the next pass. One whose kind has no label stays: move it yourself and tick it off here. '
++'<div class="mut" style="font-size:12.5px;line-height:1.55;margin-bottom:6px">The Ledger is finished with these. '+(typeof mailAssistFiling==='function'&&mailAssistFiling()?'The inbox assistant files what it is sure of as it arrives; these it left in your inbox, and each goes under its kind’s label (Gmail filing, below) once the assistant has had a day with it. One whose kind has no label stays: move it yourself and tick it off here. '
 :(typeof mailFileReady==='function'&&mailFileReady()&&Object.keys((mailFileBook()||{}).map||{}).length?'Those whose kind has a label under Gmail filing are filed there by themselves; for the rest, ':'')+'Find each in Gmail by when it arrived and who sent it, move it out of your inbox, and tick it off here. ')
 +(typeof mailFileOnRead==='function'&&mailFileOnRead(mailFileBook())&&Object.keys((mailFileBook()||{}).map||{}).length?'One still waiting for you may already be filed in Gmail (it is filed as soon as it is read); it stays on the Email page until you deal with it.</div>'
 :'Anything not on this list is still waiting for something, so keep it.</div>')
@@ -25806,19 +25806,18 @@ function _mailFileRcpWait(it,g){
 return it.state==='new'&&it.kind==='receipt'&&(g.map||{}).receipt==='__cat'&&mailScriptV()<MAIL_FILE_CO_V
 &&!(Array.isArray(DB.receipts)&&DB.receipts.some(function(r){ return r&&r.mailId===it.id; }));
 }
-function _mailFileHandledOk(it,a,T){
-if(!(it.state==='done'||it.state==='ignored')||it.moved||it.glTo||(it.self&&it.self.check)||(it.rf&&it.rf.check)) return false;
-if(!a) return true;
+function _mailFileAssistLeft(it,a,T){
+if(it.moved||it.glTo) return false;
 const r=(a.today||[]).find(function(x){ return x&&x.id===it.id; });
 return r?!r.filed&&!r.k:T-Number(it.at)>864e5;
 }
-function mailFileQueue(now,handledOnly){
+function mailFileQueue(now,a){
 const g=mailFileBook(), T=now||Date.now(); if(!g||typeof mailHandled!=='function') return [];
-const a=handledOnly&&typeof mailAssistFiling==='function'&&mailAssistFiling()?mailAssistState():null;
-return (handledOnly?((mailBook()||{}).items||[]).filter(function(it){ return it&&_mailFileHandledOk(it,a,T); })
-:mailFileOnRead(g)?_mailFileStored():mailHandled().filter(function(it){ return !it.moved||it.glTo; })).filter(function(it){
+const A=a!==undefined?a:(typeof mailAssistFiling==='function'&&mailAssistFiling()?mailAssistState():null);
+return (mailFileOnRead(g)?_mailFileStored():mailHandled().filter(function(it){ return !it.moved||it.glTo; })).filter(function(it){
 if(!/^[A-Za-z0-9]{6,40}$/.test(String(it.id||''))||_mailFileSkip(it,g,T)) return false;
-const d=mailFileDest(it,g); return d&&(handledOnly||_mailFileDue(it,d))&&!((it.glTry||0)>=MAIL_FILE_TRIES)&&!(it.glNext>T); });
+if(A&&!_mailFileAssistLeft(it,A,T)) return false;
+const d=mailFileDest(it,g); return d&&_mailFileDue(it,d)&&!((it.glTry||0)>=MAIL_FILE_TRIES)&&!(it.glNext>T); });
 }
 function _mailFileEnc(l){ return encodeURIComponent(l).replace(/~/g,'%7E'); }
 function mailFileList(items,g){ const co=mailScriptV()>=MAIL_FILE_CO_V; return items.map(function(it){ const d=mailFileDest(it,g);
@@ -25853,14 +25852,14 @@ let n=0; if(M&&M.ol){ delete M.ol; n++; }
 ((M&&M.items)||[]).forEach(function(it){ ['olTo','olTry','olNext','olWhy'].forEach(function(f){ if(it&&f in it){ delete it[f]; n++; } }); });
 return n;
 }
-async function mailFilePass(force){
+async function mailFilePass(){
 const M=typeof mailBook==='function'?mailBook():null, g=mailFileBook();
 if(_mailFileBusy||!M||!g) return null;
 if(!mailFileReady()||(typeof bookShut==='function'&&bookShut())||M.keyNext){
 if(mailLinked()) _mailFileSaw({why:M.keyNext?'key':!mailFileReady()?'script':'shut'}); return null; }
-const handledOnly=(typeof mailAssistFiling==='function'&&mailAssistFiling())||(!force&&!mailIsPuller());
+const a=typeof mailAssistFiling==='function'&&mailAssistFiling()?mailAssistState():null;
 if(mailOutlookGone(M)) save();
-const q=mailFileQueue(null,handledOnly).slice(0,MAIL_FILE_MAX); if(!q.length){ _mailFileSaw({}); return {n:0,bad:0}; }
+const q=mailFileQueue(null,a).slice(0,MAIL_FILE_MAX); if(!q.length){ _mailFileSaw({}); return {n:0,bad:0}; }
 _mailFileBusy=true;
 const gen=BOOKGEN, url0=M.url, key0=M.key, out={n:0,bad:0};
 const gone=function(){ return BOOKGEN!==gen||mailBook()!==M||M.url!==url0||M.key!==key0||(typeof bookShut==='function'&&bookShut()); };
@@ -25888,23 +25887,23 @@ return out;
 const MAIL_FILE_SEEN_K='pfLedger_gfileSeen';
 function _mailFileSaw(o){ try{ localStorage.setItem(MAIL_FILE_SEEN_K,JSON.stringify({at:Date.now(),n:o.n||0,bad:o.bad||0,why:o.why||''})); }catch(e){} }
 function mailFileSeen(){ try{ const o=JSON.parse(localStorage.getItem(MAIL_FILE_SEEN_K)||'null'); return o&&typeof o.at==='number'?o:null; }catch(e){ return null; } }
-function mailFileWhy(it,g,T,handledOnly,a){
+function mailFileWhy(it,g,T,a){
 if(typeof MAIL_SECURITY_RE!=='undefined'&&MAIL_SECURITY_RE.test(it.subj||'')) return 'security';
 if(_mailFileRcpWait(it,g)) return 'rcpcat';
 if(!mailFileDest(it,g)) return 'nolabel';
 if((it.glTry||0)>=MAIL_FILE_TRIES) return 'refused';
 if(it.glNext>T) return 'resting';
-if(it.state==='new'&&!mailFileOnRead(g)) return 'handle';
-if(handledOnly&&!_mailFileHandledOk(it,a,T)) return it.state==='new'?(a?'assist':'puller'):(it.self&&it.self.check)||(it.rf&&it.rf.check)?'check':'assist';
+if(!mailFileOnRead(g)){ if(it.state==='new') return 'handle'; if((it.self&&it.self.check)||(it.rf&&it.rf.check)) return 'check'; }
+if(a&&!_mailFileAssistLeft(it,a,T)) return 'assist';
 return 'due';
 }
 function mailFileNotFiled(now){
 const g=mailFileBook(), T=now||Date.now(); if(!g||typeof mailHandled!=='function') return [];
-const assist=typeof mailAssistFiling==='function'&&mailAssistFiling(), a=assist?mailAssistState():null, handledOnly=assist||!mailIsPuller();
+const a=typeof mailAssistFiling==='function'&&mailAssistFiling()?mailAssistState():null;
 const win=function(x){ return Number(x)>0&&T-Number(x)<=MAIL_FILE_DAYS*864e5; };
 return (((mailBook()||{}).items)||[]).filter(function(it){
 return it&&!it.moved&&(it.state==='new'||it.state==='done'||it.state==='ignored')&&/^[A-Za-z0-9]{6,40}$/.test(String(it.id||''))&&(win(it.at)||win(it.hAt)); })
-.map(function(it){ return {it:it,why:mailFileWhy(it,g,T,handledOnly,a)}; });
+.map(function(it){ return {it:it,why:mailFileWhy(it,g,T,a)}; });
 }
 function mailFileAuto(){ if(typeof document!=='undefined'&&document.hidden) return null; return mailFilePass().catch(function(){ return null; }); }
 if(typeof window!=='undefined'){
@@ -26066,7 +26065,8 @@ if(M.as){ delete M.as; moved=true; }
 if(Array.isArray(a.auto)) M.scriptAuto=st.auto;
 if(st.v) M.scriptV={url:M.url,v:st.v};
 if(Array.isArray(a.made)&&a.made.length&&M.gl&&typeof _mailFileMade==='function'){ const mm=_mailFileMade(a.made); if(JSON.stringify(mm)!==JSON.stringify(M.gl.made||[])){ M.gl.made=mm; moved=true; } }
-const filedBy={}; st.today.forEach(function(r){ if(r.id&&r.filed&&r.label) filedBy[r.id]=r.label; });
+const filedBy={}; st.filed.forEach(function(r){ if(r.id&&r.label) filedBy[r.id]=r.label; });
+st.today.forEach(function(r){ if(r.id&&r.filed&&r.label) filedBy[r.id]=r.label; });
 (M.items||[]).forEach(function(it){ if(it&&filedBy[it.id]&&it.glTo!==filedBy[it.id]){ it.moved=1; it.glTo=filedBy[it.id]; moved=true; } });
 if(typeof mailClaudeSweep==='function'&&mailClaudeSweep(M,st.today.concat(st.reads))) moved=true;
 if(st.prices&&st.prices.length&&typeof betsyPricesFromMail==='function'&&betsyPricesFromMail(st.prices)) moved=true;
@@ -26578,7 +26578,7 @@ let h='<div class="sheet mailgfile"><h3><span aria-hidden="true">🏷️</span> 
 if(st.err) h+='<div class="neg" style="font-size:12px;margin-bottom:6px">'+esc(st.err)+'</div>';
 const assist=typeof mailAssistFiling==='function'&&mailAssistFiling();
 if(assist) h+='<div class="mut gfassist" style="font-size:12.5px;line-height:1.55;margin-bottom:6px">The inbox assistant (above) files what it is sure of as each email arrives. '
-+'One it leaves in your inbox goes under the label below for its kind once you have handled it here.</div>';
++'One it leaves in your inbox the Ledger files under the label below for its kind, '+(mailFileOnRead(g)?'once the assistant has had a day with it.':'once you have handled it here.')+'</div>';
 const v=typeof mailScriptV==='function'?mailScriptV():0;
 if(v&&v<MAIL_FILE_V) return h+'<div style="font-size:12.5px;line-height:1.55;margin-bottom:6px"><b>Your Gmail link needs its script updated once.</b> '
 +'The new one can also label and archive the emails the Ledger reads. It deletes nothing, and the only mail it sends is your morning recap, if you turn the inbox assistant on. '
@@ -26603,9 +26603,9 @@ h+='<div class="mut gfseen" style="font-size:12px;margin:6px 0">'+mailFileSeenWo
 +(L?(L.err?'Last try '+esc(mailWhen(L.at))+': '+esc(L.err):L.n?'Last filed '+L.n+' email'+(L.n===1?'':'s')+' '+esc(mailWhen(L.at)):'Last pass '+esc(mailWhen(L.at))+': none filed')
 +(L.bad&&!L.err?', '+L.bad+' turned down':'')+'.':'Nothing filed yet.')
 +(wait?' · '+wait+' waiting to be filed':'')
-+(!mailIsPuller()?' · This device files what you handle on it; the device that checks the mail files the rest.':'')+'</div>'
++'</div>'
 +mailFileNotHtml()
-+(assist?'':whenSel)+coSel+'<div class="tblwrap"><table class="tbl tight"><tbody>'
++whenSel+coSel+'<div class="tblwrap"><table class="tbl tight"><tbody>'
 +MAIL_KINDS.map(function(k){ return sel(k[0],(g.map||{})[k[0]],'<span aria-hidden="true">'+k[1]+'</span> '+esc(k[2])); }).join('')
 +sel('__ignored',g.ign,'<span aria-hidden="true">🔕</span> Ignored')
 +((g.map||{}).receipt==='__cat'?sel('__rfb',g.rfb,'<span class="mut">↳ a receipt that matches none</span>'):'')+'</tbody></table></div>'
@@ -26642,8 +26642,8 @@ return '<b>Checked '+_gfAgo(o.at)+': '+(o.n||o.bad?(o.n?o.n+' filed':'')+(o.n&&o
 +'It checks every two minutes while the Ledger is open on screen.';
 }
 const _GF_NOT=[['rcpcat','receipts going under what they were for: filed once you file them in Receipts'],
-['handle','waiting for you: filed once you handle them (your choice below)'],['puller','waiting for you: filed by the device that checks the mail, the next time it is open'],
-['check','done by themselves: filed once you have checked them on this page'],['assist','left to the inbox assistant'],
+['handle','waiting for you: filed once you handle them (your choice below)'],
+['check','done by themselves: filed once you have checked them on this page'],['assist','left to the inbox assistant for its first day: filed here after that'],
 ['resting','Gmail turned them down: tried again in a few hours'],['due','to be filed at the next check'],
 ['security','security or fraud warnings: left in your inbox for you to read']];
 function mailFileNotHtml(){
