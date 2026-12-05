@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.97";
+const APP_V="v29.98";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="891130f";
+const APP_BUILD="aa5ff57";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -19147,6 +19147,7 @@ const row=(l,acts)=>'<tr><td class="num mut" style="white-space:nowrap">'+fD(l.d
 +(l.note?'<div class="mut" style="font-size:10.5px">'+esc(l.note)+'</div>':'')
 +(l.taken?'<div style="font-size:10.5px;color:var(--steel)">already accounted for on '
 +esc(l.taken.by)+' — '+esc(l.taken.label)+' on '+fD(l.taken.date)
++(l.taken.line?', '+esc(reconHolderWords(l.taken)):'')
 +'. A record can only answer for one charge.</div>':'')
 +(l.near?'<div style="font-size:10.5px;color:var(--amber)">near an unclaimed record: '
 +esc(l.near.label)+' on '+fD(l.near.date)+' — '+money(l.near.off)+' apart</div>':'')+'</td>'
@@ -19198,7 +19199,7 @@ return '<div class="neg" style="margin-top:6px">'+t.length+' of these '
 +' — the record each one needs is spoken for there, so nothing here could claim it. '
 +'Filing them would write that money into the book twice.</div>'; })()
 +'</div>'
-+tbl(open.map(l=>row(l,btn('reconreview',l.id,'File it','')
++tbl(open.map(l=>row(l,(l.taken&&l.taken.line?btn('reconusehere',l.id,'Use it here'):'')+btn('reconreview',l.id,'File it','')
 +(l.kind==='purchase'?btn('reconsub',l.id,(function(n){ return n?'Subscription · '+esc(titleCase(n)):'Subscription'; })(subsLineSeries(l.desc))):'')
 +btn('reconwork',l.id,esc(workLabel()))+btn('reconskip',l.id,'Not mine / no receipt'))).join(''))+'</div>';
 if(orph.length) body+=reconSheet('orph')+'In the book, not on the statement <span class="r">'+orph.length+'</span></h3>'
@@ -30993,10 +30994,11 @@ const where=mine?null:(r.card||'')
 +(r.ym?' \u00b7 '+MA[Number(r.ym.slice(5,7))-1]+' '+r.ym.slice(0,4):'');
 (r.lines||[]).forEach(l=>{
 const agreed=reconAgreed(l);
-if(agreed){ held[agreed]=1; if(where) heldBy[agreed]=where; return; }
+const who=function(){ return {by:where,card:r.card,ym:r.ym,id:l.id,desc:l.desc||'',date:l.date,amt:l.amt,state:l.state}; };
+if(agreed){ held[agreed]=1; if(where) heldBy[agreed]=who(); return; }
 if(l.matchRef==null||l.state!=='filed') return;
 held[l.matchKind+':'+l.matchRef]=1;
-if(where) heldBy[l.matchKind+':'+l.matchRef]=where; });
+if(where) heldBy[l.matchKind+':'+l.matchRef]=who(); });
 });
 const {matches,cands,usedC}=reconMatch(open,card,ym,held);
 rec.lines.forEach(l=>{
@@ -31020,7 +31022,7 @@ if(l.taken) return;
 if((c.amt<0)!==(l.amt<0)) return;
 if(Math.abs(l.amt-c.amt)>=0.011||_days(l.date,c.date)>5) return;
 const by=heldBy[c.kind+':'+c.ref];
-if(by!=null) l.taken={label:c.label,where:c.where||'',date:c.date,by:by};
+if(by!=null) l.taken={label:c.label,where:c.where||'',date:c.date,by:by.by,key:c.kind+':'+c.ref,line:reconHolder(by)};
 });
 if(l.taken) return;
 let best=null;
@@ -31330,6 +31332,42 @@ return '<div class="sheet nofold" style="border-color:var(--amber)"><h3>Is this 
 +(there?' (replaces its '+(there.lines||[]).length+' lines)':'')+'</button>':'')
 +'<button class="btn ghost sm" data-act="reconheldas" data-card="">File it under '+esc(h.card)+' anyway</button>'
 +'<button class="btn ghost sm" data-act="reconhelddrop">Discard it</button></div></div>';
+}
+function reconHolder(h){
+return h?{card:h.card||'',ym:h.ym||'',id:h.id,desc:h.desc||'',date:h.date||'',amt:h.amt,state:h.state||''}:null;
+}
+function reconHolderWords(t){
+const h=t&&t.line; if(!h) return '';
+const how=h.state==='filed'?'filed from it':h.state==='ignored'?'set aside there':'matched there';
+return 'held by its '+(h.desc||'charge')+(h.date?' of '+fD(h.date):'')+(h.amt!=null?' for '+money(h.amt):'')+', '+how;
+}
+function _reconLetGo(h,key){
+workUnlink(h); subsLineUnlink(h);
+const own=h.matchRef!=null?h.matchKind+':'+h.matchRef:key;
+h.no=(h.no||[]).filter(function(x){ return x!==own&&x!==key; });
+h.no.push(own); if(key!==own) h.no.push(key);
+h.state='open'; h.yes=null; h.gapOk=null; h.note=null;
+h.matchKind=h.matchRef=h.matchLabel=null; h.score=null; h.mAmt=null;
+}
+function reconUseHere(card,ym,lineId){
+const rec=reconGet(card,ym), l=rec&&(rec.lines||[]).find(function(x){ return x.id===lineId; });
+const t=l&&l.taken, H=t&&t.line;
+if(!t||!H||!t.key) return {ok:false,why:'Nothing holds a record for that charge — press Match again'};
+const hrec=reconGet(H.card,H.ym), h=hrec&&(hrec.lines||[]).find(function(x){ return x.id===H.id; });
+if(!h) return {ok:false,why:'That line is gone from '+t.by+' — press Match again'};
+const i=t.key.indexOf(':'), kind=t.key.slice(0,i), ref=t.key.slice(i+1);
+snap('use a record here');
+_reconLetGo(h,t.key);
+if(Array.isArray(l.no)){ l.no=l.no.filter(function(x){ const j=String(x).indexOf(':');
+return !(j>0&&x.slice(0,j)===kind&&reconRefEq(kind,x.slice(j+1),ref)); }); if(!l.no.length) l.no=null; }
+reconRun(H.card,H.ym);
+reconRun(card,ym);
+if(!(l.matchKind===kind&&l.matchRef!=null&&reconRefEq(kind,String(l.matchRef),ref))){
+snapCancel(); return {ok:false,why:'That record no longer matches this charge — nothing was changed'};
+}
+l.state='matched'; l.yes=kind+':'+l.matchRef;
+save();
+return {ok:true,from:t.by,line:H};
 }
 const INFLATE_CAP=48*1048576, INFLATE_DOC=160*1048576, CMAP_RANGES=65536, CMAP_CODES=1048576;
 let _inflateLeft=INFLATE_DOC, _cmapRanges=CMAP_RANGES, _cmapCodes=CMAP_CODES;
@@ -35130,6 +35168,8 @@ else if(act==='reconyes'||act==='reconno'||act==='reconskip'||act==='reconreopen
 ||act==='recontip'||act==='reconfx'||act==='recongapok'){
 reconDecide(act,b.dataset.id);
 }
+else if(act==='reconusehere'){ const r=reconUseHere(S.recon.card,S.recon.ym,b.dataset.id);
+render(); r.ok?toast('Taken from '+r.from+'’s '+(r.line.desc||'charge')+' line, which is open there now · ⌘Z to undo','ok'):toast(r.why,'warn'); }
 else if(act==='reconclose'){
 const rec=reconGet(S.recon.card,S.recon.ym); if(!rec) return;
 snap('reconcile '+S.recon.card+' '+S.recon.ym);
@@ -42325,7 +42365,7 @@ pfDerive,syncFingerprint,pfEncrypt,pfDecrypt,bookEmpty,syncFetch,syncDeleteDoc,s
 taxRuns,TAX_LIMITS,taxFacts,taxPlays,taxPlaysHtml,taxPlaysRowHtml,taxPlayById,_taxPlayList,TAX_PLAYS_DEDUCT,TAX_PLAYS_INCOME,taxFilingFor,TAX_FILINGS,taxFilingKey,taxFilingLabel,taxSurtaxThreshold,taxCtcThreshold,taxSaltCap,taxStage,taxAmendBy,taxDueDate,taxFiled,taxFiledRead,taxFiledSet,TAX_INTAKE,TAX_INTAKE_GROUPS,taxIntakeRead,taxGifts,taxGiftLong,taxGiftValue,taxGiftSummary,taxGiftAdd,taxGiftDel,taxGiftAck,taxGiftsHtml,taxGiftDraftRead,taxGiftsShown,taxGiftsSheetHtml,taxGiftCandidates,taxGiftAdopt,taxGiftLetters,taxGiftLetterLink,taxGiftLetterSet,taxGiftLetterFlags,TAXDOC_LETTER,taxLogShown,taxBookCandidates,GIFT_CARRY_YEARS,taxGiftLimit,taxGiftCarry,taxGiftCarryFlags,_giftRows,_giftCats,MED_FLOOR,taxMedical,taxMedValue,taxMedSummary,taxMedAdd,taxMedDel,taxMedCandidates,taxMedAdopt,taxMedShown,taxMedicalSheetHtml,taxMedicalHtml,taxMedDraftRead,ESTPAY_TO,taxEstPays,taxEstPaySummary,taxEstPayFed,taxEstPayAdd,taxEstPayDel,taxEstPayExplains,taxEstPayShown,taxEstPaySheetHtml,taxEstPayHtml,taxEstPayDraftRead,taxIntakeSet,taxIntakeSummary,taxIntakeKey,taxDoneRead,taxDoneIs,taxDoneSet,taxPlaysSplit,taxPlaysGroups,taxAmendByFor,taxNyAmendBy,_taxRollFwd,taxPublished,taxDedWorth,taxDeferWorth,_bunchAnnual,_bunchDoubled,_bunchNp,_bunchGain,taxMedDeductible,TAX_SUPP,taxSupRate,taxSupHeld,taxSupWages,taxQualDivWorth,TAX_PLAYS_INVEST,TAX_PLAYS_BANDS,TAX_PLAYS_ACCOUNTS,TAX_PLAYS_BROKERAGE,taxDueLater,taxPlaysText,taxDeferStack,taxDeferPlan,taxDeferHtml,taxDeferYears,taxCapGains,taxPairsAll,_taxHeldFor,_taxPrevFor,_jurKey,taxBlocks,taxBlockHtml,fmtTax,taxFormLines,taxPairs,taxBrackets,taxReturn,taxChecks,taxReturnHtml,TAX_FORMS,taxBracketBar,taxSplitBar,_rateLab,taxYearLine,taxHero,taxWhyFor,taxMarginal,taxAdvice,taxAdviceHtml,taxPlanBands,_planOpenBand,taxPlanFill,taxPlanSeed,taxPlanCompute,taxPlanForget,taxPlanHtml,taxPlanPaint,taxFilePack,taxFilePackText,taxFileHtml,taxConst,TAX_CONST,taxProfile,taxProfileParse,taxProfileSave,taxDeductScan,taxQuarterly,taxHarborPct,taxCreditScan,taxAdvisorHtml,taxDocs,taxDocsFor,taxDocAdd,taxDocParse,taxDocRead,taxDocCheck,taxDocExpected,taxDocsHtml,TAXDOC_PROMPT,TAX_FED,TAX_LTCG,taxFedBrackets,taxFedEstimate,taxEstimateInputs,taxSecondOpinion,taxSecondOpinionHtml,TAX_ENERGY,taxEnergyRows,taxEnergyCredit,taxEnergyHtml,taxYoY,taxYoYHtml,taxW4,taxW4Html,taxDepCare,taxDepCareHtml,weekDoneShown,weekLeft,weekResetPrev,weekResetNext,weekLeftWords,weekBadgePaint,taxVerify,taxVerifyRows,taxVerifyHtml,taxEvidence,taxEvidenceHtml,TAX_SETTLES,taxReviewFlags,taxReviewSummary,taxReviewRank,taxSurtaxFlags,taxStaleFlags,taxStaleCells,taxNyDeductionFrozen,taxNyDeductionFlag,taxNyClock,taxCellFrozenSince,taxCellVintage,TAX_SHEET_CONSTANTS,taxMedhiBase,taxNiitBase,_taxNonWage,taxReviewHtml,TAXWORK_FIELDS,taxWork,taxWorkSet,taxWorkInputs,taxWorkEstimate,taxBuildHtml,
 stmtParse,stmtPhotoLines,_stmtIsSummary,_stmtDateParts,_stmtYearFrom,_stmtIso,_stmtDate,stmtPhotoMerge,stmtPhotoRead,STMT_PHOTO_PROMPT,_stmtLineKey,reconMatch,reconCandidates,reconScore,stmtNameScore,cardMatches,stmtCat,gridParse,gridDiff,
 returnPdfRows,returnPdfFind,_rpTokens,_rpAmt,_rpFormOf,_rpRowFigs,_rpScan,_rpLine,_rpBalance,_rpFig,RP_NY,RP_SIGNS,RP_ROW_TOL,_btFormLines,TAX_BT_FILED,BT_FORM_LINES,_btAmount,btPdfRead,btPdfBox,btPdfReportHtml,_btPdfReadFile,_pdfObjStms,_pdfPageTree,_pdfUnesc,PDF_WORK,CMAP_RANGES,CMAP_CODES,_pdfCMapParse,
-pdfRuns,pdfLines,_a85,_ahx,_stmtStripDates,stmtCycle,parseHomeDepot,pdfToReceipt,rcpAddPdf,reconImport,RECON_ISSUERS,reconIssuerOfName,reconIssuerOfText,reconGuard,reconGuardHold,reconHeldImport,reconHeldPanel,reconRun,reconDecide,reconGet,reconKey,reconOrphans,
+pdfRuns,pdfLines,_a85,_ahx,_stmtStripDates,stmtCycle,parseHomeDepot,pdfToReceipt,rcpAddPdf,reconImport,RECON_ISSUERS,reconIssuerOfName,reconIssuerOfText,reconGuard,reconGuardHold,reconHeldImport,reconHeldPanel,reconRun,reconUseHere,reconDecide,reconGet,reconKey,reconOrphans,
 SRV,srvUrl,srvSetUrl,srvOn,srvHealth,srvLoadBook,srvSaveBook,srvFlush,srvReadReceipt,srvFileReceipt,srvConnect,srvAuthPrompt,srvAdopt};
 if(typeof imgLoadAll==='function') imgLoadAll().then(function(){
 render(); return imgMigrate();
