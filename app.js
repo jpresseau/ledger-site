@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v29.98";
+const APP_V="v29.99";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="aa5ff57";
+const APP_BUILD="3ab86d7";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -3823,8 +3823,8 @@ function imgUrlCount(){ return _IMG_URL.size; }
 function imgUrlHeld(){ return {urls:_IMG_URL.size,ok:typeof _IMG_OK!=='undefined'?_IMG_OK.size:0}; }
 const NAVDEF=[['grp','Overview'],['betsy','betsy','Betsy'],['dash','dash','Dashboard'],['advice','advice','Advice'],['trends','trends','Trends'],['year','year','Year'],
 ['grp','Spending'],['months','months','Months'],['charges','charges','Charges'],['stores','stores','Stores'],
-['grp','To do'],['mail','mail','Email'],['receipts','receipts','Receipts'],['reconcile','reconcile','Reconcile'],['work','work','Work expenses'],['close','close','Month close'],
-['grp','Bills & cards'],['bills','bills','Bills'],['subs','subs','Subscriptions'],['cards','cards','Cards'],['rewards','rewards','Cash back'],
+['grp','To do'],['mail','mail','Email'],['receipts','receipts','Receipts'],['work','work','Work expenses'],['close','close','Month close'],
+['grp','Bills & Cards'],['bills','bills','Bills'],['subs','subs','Subscriptions'],['cards','cards','Cards'],['reconcile','reconcile','Reconcile'],['rewards','rewards','Cash back'],
 ['grp','Planning'],['cashflow','cashflow','Cash Flow'],['worth','worth','Net worth'],['income','pay','Income'],['goals','goals','Goals'],['amortize','amortize','Amortize'],['taxes','taxes','Taxes'],
 ['grp','Projects'],['renos','renos','Renovations'],['trains','trains','Trains'],['greenhouse','greenhouse','Greenhouse'],
 ['grp','Book'],['data','data','Data'],['audit','audit','Audit'],['archive','archive','Archive']];
@@ -17170,7 +17170,11 @@ const R4_TIE=6;
 function r4Tie(e){ return !e?null:typeof e[R4_TIE]==='string'?e[R4_TIE]:typeof e[3]==='string'?e[3]:null; }
 function r4TieSet(e,ref){ if(typeof e[3]==='string') e[3]=null;
 while(e.length<R4_TIE) e.push(e.length===4?'':null); e[R4_TIE]=ref; }
-function r4Untie(e){ if(!e) return; if(typeof e[3]==='string') e[3]=null; if(e.length>R4_TIE) e.length=R4_TIE; }
+function r4TieRefs(e){ const t=r4Tie(e); return t?t.split('+'):[]; }
+function r4TieHas(e,ref){ return !!ref&&r4TieRefs(e).indexOf(ref)>=0; }
+function r4Untie(e,ref){ if(!e) return; const rest=ref?r4TieRefs(e).filter(x=>x!==ref):[];
+if(rest.length){ r4TieSet(e,rest.join('+')); return; }
+if(typeof e[3]==='string') e[3]=null; if(e.length>R4_TIE) e.length=R4_TIE; }
 function r4PaidIndex(R){
 const pays=(R.payouts||[]), out={};
 const claimed={};
@@ -17178,7 +17182,7 @@ pays.forEach(p=>{ if(p.paidOn&&p.cfRef) claimed[p.cfRef]=1; });
 const cands=[];
 (DB.cashflow.entries||[]).forEach((e,ei)=>{
 if(!e||!(r2v(e[2])<0)) return;
-if(r4Tie(e)&&claimed[r4Tie(e)]) return;
+if(r4TieRefs(e).some(t=>claimed[t])) return;
 cands.push({ei,date:e[0],ai:e[1],amt:Math.abs(r2v(e[2]))});
 });
 const pairs=[];
@@ -17315,7 +17319,7 @@ return {rows:out,open,openHrs,openBack,openReimb,owed};
 }
 function r4CfIndex(p){
 if(!p||!p.cfRef) return -1;
-return (DB.cashflow.entries||[]).findIndex(e=>r4Tie(e)===p.cfRef);
+return (DB.cashflow.entries||[]).findIndex(e=>r4TieHas(e,p.cfRef));
 }
 function r4MarkPaid(i,when,ai,ei){
 const R=DB.renos.r4, p=(R.payouts||[])[i];
@@ -17355,7 +17359,7 @@ if(!p||!p.paidOn) return false;
 snap('unmark payout');
 const ci=r4CfIndex(p);
 if(ci>=0&&r4OwnsLine(p)) DB.cashflow.entries.splice(ci,1);
-else if(ci>=0) r4Untie(DB.cashflow.entries[ci]);
+else if(ci>=0) r4Untie(DB.cashflow.entries[ci],p.cfRef);
 delete p.paidOn; delete p.cfRef; delete p.cfAi;
 return true;
 }
@@ -17473,6 +17477,57 @@ return '<div class="sheet nofold" style="margin-top:12px"><h3>Paste a pay period
 +(p&&p.pay!=null?' and the '+money(p.pay)+' payout':'')+'</button>':'')
 +'<button class="btn ghost" data-act="dpasteclose">Close</button></div>'
 +preview+'</div>';
+}
+function _r4ocAmt(p){ return r2v(p.adj!=null?p.adj:p.amt); }
+function r4OneCheck(R){
+const pays=(R&&R.payouts)||[], ent=DB.cashflow.entries||[];
+const PX=r4PaidIndex(R);
+const free=[];
+pays.forEach(function(p,pi){
+const a=_r4ocAmt(p); if(!(a>0)) return;
+if(p.paidOn){ if(r4OwnsLine(p)) free.push({pi:pi,amt:a,p:p}); return; }
+if(!PX[pi]) free.push({pi:pi,amt:a,p:p});
+});
+if(free.length<2) return [];
+const sets=[];
+for(let i=0;i<free.length;i++) for(let j=i+1;j<free.length;j++){
+sets.push([free[i],free[j]]);
+for(let k=j+1;k<free.length;k++) sets.push([free[i],free[j],free[k]]);
+}
+const offers=[];
+ent.forEach(function(e,ei){
+if(!e||!(r2v(e[2])<0)||r4Tie(e)||typeof cfStmtBacked!=='function'||!cfStmtBacked(e)) return;
+const want=Math.abs(r2v(e[2]));
+sets.forEach(function(S){
+if(Math.abs(r2v(tot(S.map(function(x){ return x.amt; })))-want)>=0.011) return;
+let far=0;
+for(const x of S){ const g=_signedDays(x.p.date,e[0]); if(g<-4||g>45) return; far=Math.max(far,Math.abs(g)); }
+offers.push({ei:ei,e:e,date:e[0],amt:want,desc:String(e[4]||''),pis:S.map(function(x){ return x.pi; }),far:far,n:S.length});
+});
+});
+offers.sort(function(a,b){ return a.n-b.n||a.far-b.far; });
+const usedE={}, usedP={}, out=[];
+offers.forEach(function(o){
+if(usedE[o.ei]||o.pis.some(function(pi){ return usedP[pi]; })) return;
+usedE[o.ei]=1; o.pis.forEach(function(pi){ usedP[pi]=1; }); out.push(o);
+});
+return out;
+}
+function r4OneCheckTake(R,ei,pis){
+const ent=DB.cashflow.entries||[], e=ent[ei], pays=(R&&R.payouts)||[];
+const o=r4OneCheck(R).find(function(x){ return x.ei===ei&&x.pis.length===pis.length&&x.pis.every(function(pi){ return pis.indexOf(pi)>=0; }); });
+if(!e||!o) return {ok:false,why:'That check no longer adds up to those payouts — nothing was changed'};
+snap('one check, '+pis.length+' payouts');
+const gone=[], refs=[];
+pis.forEach(function(pi){ const p=pays[pi];
+if(p.paidOn&&r4OwnsLine(p)) gone.push(ent[r4CfIndex(p)]);
+p.paidOn=e[0]; p.cfAi=e[1];
+p.cfRef='pay'+p.date+'_'+Math.abs(Math.round(_r4ocAmt(p)*100));
+refs.push(p.cfRef);
+});
+gone.forEach(function(g){ const k=ent.indexOf(g); if(k>=0) ent.splice(k,1); });
+r4TieSet(e,refs.join('+'));
+return {ok:true,amt:o.amt,gone:gone.length,date:e[0],desc:o.desc,n:pis.length};
 }
 const R4_COLS=[['date','Date',''],['vendor','Vendor',''],['project','Project',''],
 ['item','Item',''],['qty','Qty','n'],['total','Total','n'],['paid','Paid via','']];
@@ -17705,6 +17760,10 @@ return '<th'+(c[2]?' class="'+c[2]+'"':'')+' data-act="r4sort" data-k="'+c[0]+'"
 +(PY.rows.some(x=>x.paidAuto)?'<div class="mut" style="font-size:11px;margin-top:7px">'
 +'An outlined \u2713 was read off Cash Flow \u2014 a payment out for that payout\u2019s money, '
 +'on or after the day the period closed. A solid one was ticked here.</div>':'')
++r4OneCheck(R).map(o=>'<div class="mut r4onecheck" style="font-size:11px;margin-top:7px;line-height:1.6">'
++'<b>'+esc(o.desc||'A payment')+'</b>, '+money(o.amt)+' on '+fD(o.date)+', is the '
++o.pis.map(pi=>fD(R.payouts[pi].date)+' '+money(R.payouts[pi].adj!=null?R.payouts[pi].adj:R.payouts[pi].amt)).join(' and the ')
++' payouts together. <button class="paid" data-act="r4onecheck" data-e="'+o.ei+'" data-p="'+o.pis.join(',')+'">One check paid these</button></div>').join('')
 +(function(){ const why=r4PaidWhySummary(R);
 return why?'<div class="mut" style="font-size:11px;margin-top:7px;line-height:1.6">'+why
 +' Mark any of them paid by hand and it will take a Cash Flow line that is already there '
@@ -19119,6 +19178,7 @@ rec?'REPLACING':'NOTHING IMPORTED')
 +'</div>'+reconHeldPanel()
 +stmtPhotoPanel()+'</div>';
 }
+if((rec.lines||[]).some(l=>l.taken&&!l.taken.line)) reconRun(card,ym);
 const L=rec.lines||[];
 const purch=L.filter(l=>l.kind==='purchase'||l.kind==='credit');
 const _RX=reconciledRefs();
@@ -35428,7 +35488,7 @@ const ci=r4CfIndex(p), owns=r4OwnsLine(p);
 if(!confirm('Delete payout through '+fD(p.date)+' — '+money(p.amt)+'?'
 +(ci>=0&&owns?'\n\nIts Cash Flow line goes too.':''))) return;
 snap('delete labor payout');
-if(ci>=0){ if(owns) DB.cashflow.entries.splice(ci,1); else r4Untie(DB.cashflow.entries[ci]); }
+if(ci>=0){ if(owns) DB.cashflow.entries.splice(ci,1); else r4Untie(DB.cashflow.entries[ci],p.cfRef); }
 DB.renos.r4.totals.labor=r2v((DB.renos.r4.totals.labor||0)-(p.amt||0));
 DB.renos.r4.payouts.splice(i,1); S.reno.pay=null; S.reno.payFor=null; }
 else if(set==='hrs'){ const h=DB.renos.r4.hours[i]; if(!h) return;
@@ -36220,6 +36280,8 @@ S.reno.payFor=null; save(); render();
 toast('Taken as this payout \u2014 the '+money(r.amt)+' already in Cash Flow on '
 +fD(r.on)+(r.acct?' \u00b7 '+r.acct:'')+' \u00b7 \u2318Z to undo','ok');
 }
+else if(act==='r4onecheck'){ const r=r4OneCheckTake(DB.renos.r4,Number(b.dataset.e),String(b.dataset.p||'').split(',').map(Number));
+if(!r.ok) return toast(r.why,'warn'); save(); render(); toast(r.n+' payouts paid by '+(r.desc||'one payment')+' on '+fD(r.date)+(r.gone?' \u2014 the '+r.gone+' line'+(r.gone===1?'':'s')+' they wrote in Cash Flow removed':'')+' \u00b7 \u2318Z to undo','ok'); }
 else if(act==='r4unpay'){
 const i=Number(b.dataset.i), p=DB.renos.r4.payouts[i];
 if(!p||!p.paidOn) return;
@@ -42353,7 +42415,7 @@ window.__PF={S,get DB(){return DB;},set DB(v){DB=v;},setBook,chargeId,chargeIdsF
 undo,undo,redo,snap,snapCancel,toast,palOpen,palClose,palSearch,palIsOpen,PAL,UNDO,REDO,
 computeInsights,bookIntegrity,taxOpenMoney,taxOpenMoneyHtml,integrityHtml,_grpMonthly,chartW,chartBand,billMonths,billPerMonth,cfCadenceFromFreq,seriesMonthsPer,seriesFreqLabel,seriesPerMonth,seriesRate,seriesFreqGet,SERIES_FREQ_OPTS,SERIES_AUTO,seriesIsAuto,seriesAutoGet,seriesAutoWindow,seriesAutoDue,seriesAutoNext,seriesAutoRun,seriesRecord,seriesAutoSet,seriesAutoTick,seriesAutoAfterSync,workOverdue,workDepositKey,workReimbMatches,workPaidBy,workFollowInsights,WORK_LATE_DAYS,subsHistory,subsHistorySheet,SUBS_HIST_MONTHS,subsMerchantKey,subsDisplayName,subsFound,subsFoundAdd,subsFoundNot,subsFoundSheet,subsLineSeries,subsFromLine,subsLineUnlink,subsLineLink,subsLinePicker,seriesPriceChange,seriesPriceWatched,seriesPriceRecent,seriesCosts,RW_ALWAYS_FROM,RW_ALWAYS_TO,rwIsAlways,rwWhen,rwOfferAlways,rwCards,rwOffers,rwCard,rwOffer,rwCardAdd,rwCardSet,rwCardDel,rwOfferAdd,rwOfferDel,rwMax,rwSpent,rwStatus,rwDaysLeft,RW_TOPICS,rwTopicsOf,rwCovers,rwBest,rwEarnedYear,RW_PRESETS,rwPresetsOpen,rwCardFind,rwMerge,rwPresetApply,rwPrompt,rwRead,rwStmtCards,rwStmtGuess,rwStmtFor,rwCardForStmt,rwLineTopics,rwExcludes,rwLineCovered,rwLines,rwOfferSpend,rwRateFor,rwMissed,rwNudges,RW_NUDGE_MAX,rwIsRedemption,rwRedemptions,rwRedeemedYear,reconRewardsSettle,FOODSPLIT_WORDS,foodSplitGuess,foodSplitPlan,foodSplitApply,foodSplitOpen,closeYm,closeLabel,closeRange,closeShift,closeDefault,closeGet,closeSet,closeItems,closeSummary,closeInsights,RW_FLAT,rwStatementFees,rwCardYear,rwWorthAll,rwWorthInsights,rwWorthSheet,RW_ICO,rwIcoFor,rwFresh,rwCardColor,rwTier,rwPill,rwBar,seriesStaleAfter,seriesIsCold,computeAudit,audStmtReceipts,audRcpCards,taxNewDed,taxNewDedHtml,TAX_PLAYS_NEWDED,taxCareRate,taxCare2441,taxCareLost,taxTrumpKids,TAX_PLAYS_KIDS,taxMortTable1,taxMortLimit,taxFilePackWorked,taxSchD,TAX_GUIDE,taxGuideCtx,taxGuideStates,taxGuideYear,taxGuideOpen,taxGuideClose,taxGuideGo,taxGuideSync,taxGuideMeta,taxGuideFinish,APP_TOUR,csv,CSVSETS,focusCell,startCellEdit,catManager,CAT_SUGGEST,aliasGet,aliasSet,aliasReset,aliasWords,ALIAS_DEFAULT,grpManager,grp,gcolor,curMonth,dashPace,dashBudgetSplit,dashCatOrder,dashDaily,dashCash,budgetTotal,budgetPrevCol,budgetCached,budgetSync,catAugustColumns,catAugustAfterBook,dayDrawer,dayDrawerSave,calMonth,calendarHtml,txAll,txFiltered,txCsv,txReceiptIndex,dayCharges,dayMerchant,dayAddRow,dayRowsNow,dayAmt,dayCountHtml,dayRecount,catDropColumns,CAT_AUG_FLAG,CAT_DROP_FLAG,modal,closeModal,modalStale,get BOOKGEN(){return BOOKGEN;},
 RCP,RCP_PROMPT,mailVouched,mailClaudeApply,mailClaudeSweep,mailClaudeRec,mailByHand,MAIL_CLAUDE_WHAT,_mailAssistTake,fxCode,fxOfText,fxMoney,fxDay,fxPending,fxRate,fxApply,fxSetCur,fxConvert,fxAfterRead,fxPanel,FX_CODES,FX_SOURCES,FX_WAIT,_fxCache,vendorIndex,matchVendor,suggestDest,commitReceipt,rcpCatIndex,rcpQueueHeal,catLand,normEx,parseJSONish,seedLines,guessCat,catForItem,
-rcpAddText,rcpClipApply,rcpLogEdit,rcpLogSave,rcpFiledEntries,rcpEditable,_rcpApplyText,rcpLines,rcpField,vnorm,wordIn,isTender,rcpDuplicate,getKey,setKey,_keyOnDisk,rcpKeyState,rcpNoteErr,rcpKeyWall,destLabel,DESTS,destsFor,destReady,callClaude,rcpTestKey,RCP_MODEL,keyFingerprint,keyShapeWarning,monthTarget,monthOptions,monthTemplateFor,ensureMonth,cardBrand,cardLast4,cardLabel,byDate,_r4SortRows,r4SortBy,R4_SORT0,_rbsPayParse,_rbsAlloc,_rbsDiscount,_rbsBands,_rbsSummary,_rbsFoots,RBS_ST,_rbsEarned,_rbsPairReturns,r4Payouts,r4AutoPay,r4Fortnight,r4Resync,r4ResyncSay,r4FillPlan,r4LastProj,R4_DAY,r4BackFor,r4PaidWhy,r4PaidNear,r4PaidFix,r4PaidWhySummary,r4MarkPaid,r4Unpay,seriesAddOpen,seriesAddSave,seriesRenOpen,seriesRenSave,r4Tie,r4TieSet,r4Untie,r4CfIndex,r4PaidIndex,r4OwnsLine,reconciledRefs,reconClaimKey,reconReceiptIndex,reconReceiptAt,reconReceiptRemoved,reconReceiptRefsHeal,reconBehindReceipts,reconBookCandidates,reconReview,reconReviewLink,workList,workEmployer,workLabel,workFind,workReceipt,workRcpIds,workLine,workAdd,workRelease,workDel,workFromLine,workUnlink,workSubmit,workPaid,workReopen,workSummary,workCsv,_reconPaidOn,_stmtYearInCycle,rcpExtract,HIDDEN_VIEWS,archHas,archPretty,archShape,archLabel,archKeys,nav,grp,aliasSet,aliasGet,dayParse,passStrength,syncPassRisk,localOnly,setLocalOnly,syncRemember,syncSetRemember,syncRulesProbe,syncAcctProbe,fsInjectAnon,_rulesAcctSay,securityPanel,rulesPanel,rulesText,syncErrText,fbConfig,fbSet,fbOwn,PF_COLL,PF_COLL_OLD,projectPanel,syncRepass,syncRepassLeft,syncRepassFinish,syncSetup,brandForLast4,parseHomeDepotEmail,parseHomeDepotReturn,parseHomeDepotStore,parseLowes,parseAmazonOrder,parseLineTableInvoice,parseLoosePdf,knownVendors,
+rcpAddText,rcpClipApply,rcpLogEdit,rcpLogSave,rcpFiledEntries,rcpEditable,_rcpApplyText,rcpLines,rcpField,vnorm,wordIn,isTender,rcpDuplicate,getKey,setKey,_keyOnDisk,rcpKeyState,rcpNoteErr,rcpKeyWall,destLabel,DESTS,destsFor,destReady,callClaude,rcpTestKey,RCP_MODEL,keyFingerprint,keyShapeWarning,monthTarget,monthOptions,monthTemplateFor,ensureMonth,cardBrand,cardLast4,cardLabel,byDate,_r4SortRows,r4SortBy,R4_SORT0,_rbsPayParse,_rbsAlloc,_rbsDiscount,_rbsBands,_rbsSummary,_rbsFoots,RBS_ST,_rbsEarned,_rbsPairReturns,r4Payouts,r4AutoPay,r4Fortnight,r4Resync,r4ResyncSay,r4FillPlan,r4LastProj,R4_DAY,r4BackFor,r4PaidWhy,r4PaidNear,r4PaidFix,r4PaidWhySummary,r4MarkPaid,r4Unpay,seriesAddOpen,seriesAddSave,seriesRenOpen,seriesRenSave,r4Tie,r4TieSet,r4Untie,r4TieRefs,r4TieHas,r4OneCheck,r4OneCheckTake,r4CfIndex,r4PaidIndex,r4OwnsLine,reconciledRefs,reconClaimKey,reconReceiptIndex,reconReceiptAt,reconReceiptRemoved,reconReceiptRefsHeal,reconBehindReceipts,reconBookCandidates,reconReview,reconReviewLink,workList,workEmployer,workLabel,workFind,workReceipt,workRcpIds,workLine,workAdd,workRelease,workDel,workFromLine,workUnlink,workSubmit,workPaid,workReopen,workSummary,workCsv,_reconPaidOn,_stmtYearInCycle,rcpExtract,HIDDEN_VIEWS,archHas,archPretty,archShape,archLabel,archKeys,nav,grp,aliasSet,aliasGet,dayParse,passStrength,syncPassRisk,localOnly,setLocalOnly,syncRemember,syncSetRemember,syncRulesProbe,syncAcctProbe,fsInjectAnon,_rulesAcctSay,securityPanel,rulesPanel,rulesText,syncErrText,fbConfig,fbSet,fbOwn,PF_COLL,PF_COLL_OLD,projectPanel,syncRepass,syncRepassLeft,syncRepassFinish,syncSetup,brandForLast4,parseHomeDepotEmail,parseHomeDepotReturn,parseHomeDepotStore,parseLowes,parseAmazonOrder,parseLineTableInvoice,parseLoosePdf,knownVendors,
 detectReceipt,setScreenCheck,_detIsScreen,_detTextOutside,imgToData,rcpSetCrop,rcpRedetect,_detSay,rcpAddFiles,detOverlay,catForItem,GRPCAT,rcpSplit,rcpAlloc,rcpTipParse,rcpPreTip,rcpSpreadTip,reconGap,reconFxGap,reconReceiptCand,reconAgreed,reconRefEq,reconVetoed,axisTick,axisLabelIdx,rcpFileable,rcpFileAll,
 bookShut,fbPicked,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,proseFit,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
 BIO_K,bioSaved,bioHave,bioSupported,bioForget,bioEnrol,bioOpen,bioReseal,bioErr,LS_ENC,LOCK_K,mailKeyOff,mailKeyCarry,mailKeyElsewhere,mailOldScriptWords,MAIL_STMT_NOTICE_RE,mailAssistUnread,_maUnread,MAIL_ASSIST_V22,MAIL_FX_AMT,mailHasFx,mailRbsStmtSettle,mailRbsSelf,mailRbsIs,mailRbsMay,mailRbsFrom,mailRbsInvoices,mailRbsStatement,mailRbsPayment,mailRbsWhy,mailRbsResort,mailRbsRun,mailRbsMore,mailRbsUndo,rbsHeld,rbsInvSort,rbsInvAdd,rbsStmtKeep,rbsStmts,rbsSvcAdd,rbsPayFind,rbsPaidBy,rbsPayBook,rbsMailUndo,rbsAcctPanel,MAIL_RBS_DAYS,MAIL_RBS_BACK,MAIL_RBS_FETCH,RENO_TABS,RENO_TWIN_DAYS,RENO_TWIN_FAR,renoProjectName,renoTrips,renoTwinsIn,renoTwinsAll,renoTwinWhat,renoTwinWords,renoTwinOff,renoTwinBar,NY_TABLES,NY_TABLE_SOURCE,NY_LINE_LABEL,NY_PRINT,NY_TUITION_CAP,nyCareCredit,nyTuitionCredit,nyCareFedRate,nyCareRate,nyCareApplicable,nyP,nyMarg,nySingle,nyMainTax,nySupplemental,nyRecaptureTax,nyStateTax,nycTax,nyStdDeduction,nyItemized,nyItemizedPhaseOut,nyItemizedStep,nyHouseholdCredit,nycHouseholdCredit,nyEmpireChildCredit,nycSchoolCredit,nyReturn,NY_ANSWERS,nyAnswers,nyAnswerSet,nyCityFor,nyInputs,nySecondOpinion,nyReturnHtml,nyPackBlock,nyPackCheck,nyOpenList,nyLinesShown,_inflate,inflateBudget,INFLATE_CAP,INFLATE_DOC,DEVSEAL_K,devSlots,devRead,devWrite,devOpen,devSealOn,devSealOff,devForget,devCloudSealed,devSettled,get _devOpen(){return _devOpen;},xlsxBoldMarks,zipEntries,nyItemizedLimit,nyItemizedSubtract,nyItemizedCut,nyPriorBalance,
