@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.00";
+const APP_V="v30.01";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="9579e5e";
+const APP_BUILD="8f5d99c";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -1348,7 +1348,7 @@ const fresh=[], dupe=[];
 const k=r.date+'|'+r2v(r.amount), ix=have[k];
 if(ix&&ix.length) dupe.push({row:r,ei:ix.shift()}); else fresh.push(r);
 });
-return typeof cfAggNear==='function'?cfAggNear(fresh,dupe,entries):{fresh:fresh,dupe:dupe};
+const ag=typeof cfAggNear==='function'?cfAggNear(fresh,dupe,entries):{fresh:fresh,dupe:dupe}; return typeof cfAlertNear==='function'?cfAlertNear(ag.fresh,ag.dupe,entries):ag;
 }
 function cfBackfill(dupe,entries){
 const out=[];
@@ -1359,7 +1359,7 @@ const f={ei:d.ei,date:e[0],amount:r2v(e[2])};
 let any=false;
 if(typeof r.balance==='number'&&isFinite(r.balance)&&!d.near
 &&!(e.length>3&&typeof e[3]==='number'&&isFinite(e[3]))){ f.balance=r.balance; any=true; }
-if(r.desc&&!(e.length>4&&e[4])){ f.desc=String(r.desc); any=true; }
+if(r.desc&&(!(e.length>4&&e[4])||d.alert)){ f.desc=String(r.desc); any=true; } if(d.alert&&isRealDay(String(r.date||''))&&r.date!==e[0]){ f.redate=r.date; any=true; }
 if(!(e.length>5&&e[5])||cfIsAssumed(e)||e[5]==='ALERT'){
 f.type=String(r.type||'').trim()||'STATEMENT'; any=true; }
 if(any) out.push(f);
@@ -1429,6 +1429,40 @@ unassigned:cnt(function(p){ return p.ai==null; }),
 guessedRows:cnt(function(p){ return p.guessed; }),
 held:cnt(function(p){ return p.ai==null||p.guessed; }),
 learnedRows:cnt(function(p){ return p.learned; })};
+}
+function cfAlertNear(fresh,dupe,entries){
+const near=typeof CF_SELF_NEAR==='number'?CF_SELF_NEAR:3;
+const used=new Set(dupe.map(function(d){ return d.ei; })), left=[];
+fresh.forEach(function(r){
+if(String(r.type||'')==='ALERT'){ left.push(r); return; }
+const a=r2v(r.amount); let best=-1, gap=99;
+(entries||[]).forEach(function(e,i){
+if(used.has(i)||!e||e[5]!=='ALERT'||r2v(e[2])!==a||String(r.date)<String(e[0])) return;
+const g=Math.abs(cfDaysBetween(String(e[0]),String(r.date)));
+if(g<=near&&g<gap){ gap=g; best=i; } });
+if(best>=0){ used.add(best); dupe.push({row:r,ei:best,near:gap,alert:true}); } else left.push(r);
+});
+return {fresh:left,dupe:dupe};
+}
+function cfAlertHeal(entries){
+const es=entries||[], near=typeof CF_SELF_NEAR==='number'?CF_SELF_NEAR:3;
+const banked=es.map(function(e,i){ return {e:e,i:i}; }).filter(function(x){
+return x.e&&x.e.length>5&&x.e[5]&&x.e[5]!=='ALERT'&&!(typeof cfIsAssumed==='function'&&cfIsAssumed(x.e)); });
+const taken=new Set(), drop=[];
+es.forEach(function(e,i){
+if(!e||e[5]!=='ALERT') return;
+let best=null, gap=99;
+banked.forEach(function(x){ if(taken.has(x.i)||r2v(x.e[2])!==r2v(e[2])||String(x.e[0])<String(e[0])) return;
+const g=Math.abs(cfDaysBetween(String(x.e[0]),String(e[0]))); if(g<=near&&g<gap){ gap=g; best=x; } });
+if(best&&gap>0){ taken.add(best.i); drop.push(i); }
+});
+for(let k=drop.length-1;k>=0;k--) es.splice(drop[k],1);
+return drop.length;
+}
+function cfAlertHealAll(){
+let n=0;
+(typeof cfBanks==='function'?cfBanks():[]).forEach(function(b){ const bk=cfBook(b.id); if(bk&&Array.isArray(bk.entries)) n+=cfAlertHeal(bk.entries); });
+return n;
 }
 function _bankOfxVal(block,tag){
 const m=new RegExp('<'+tag+'>([^<\\r\\n]*)','i').exec(block);
@@ -6029,7 +6063,8 @@ const pts=s.map(p=>({x:p[0].slice(2,7),y:p[1]}));
 let rows=''; for(let i=s.length-1;i>=0;i--){ const p=s[i];
 rows+='<tr><td class="num">'+fDlong(p[0])+(seriesIsAuto(p)?' <span class="mut" style="font-size:10.5px" '
 +'title="Recorded by itself. Record the real charge and it takes this one\u2019s place.">auto</span>'
-:seriesIsEmail(p)?' <span class="mut" style="font-size:10.5px" title="Read from its statement email. Record the statement and it takes this one\u2019s place.">email</span>':'')+'</td><td class="n num">'+mcell(p[1])+'</td><td style="width:22px"><button class="rowdel" data-act="delrow" data-set="'+SERIES_SET[kind]+'" data-nm="'+esc(open)+'" data-i="'+i+'" title="Delete reading">×</button></td></tr>'; }
+:seriesIsEmail(p)?' <span class="mut" style="font-size:10.5px" title="Read from its statement email. Record the statement and it takes this one\u2019s place.">email</span>'
+:(typeof seriesIsStmt==='function'&&seriesIsStmt(p))?' <span class="mut" style="font-size:10.5px" title="From the statement imported on Reconcile. A figure typed for these days takes its place.">statement</span>':'')+'</td><td class="n num">'+mcell(p[1])+'</td><td style="width:22px"><button class="rowdel" data-act="delrow" data-set="'+SERIES_SET[kind]+'" data-nm="'+esc(open)+'" data-i="'+i+'" title="Delete reading">×</button></td></tr>'; }
 const nextAuto=seriesAutoGet(kind,open)?seriesAutoNext(kind,open):'';
 detail='<div class="sheet nofold"><h3 class="subhead">'+(kind==='cards'?cardMini(open,true):subAvatar(open,true,kind))+esc(titleCase(open))+' <span class="r">'+s.length+' entries since '+fDlong(s[0]&&s[0][0])
 +(nextAuto?' · recurring, next '+fDlong(nextAuto):'')+(kind==='cards'&&cardIsClosed(open)?' · closed '+fDlong(cardClosedOn(open)):'')+'</span></h3>'
@@ -6119,6 +6154,7 @@ return '<div class="plates">'
 +C.rows.map(row).join('')+'</tbody></table></div>');
 }
 Views.cards=function(){
+if(typeof reconCardReadAll==='function'&&reconCardReadAll()) save();
 return '<div class="cardpage'+(cardFresh()?' cardin':'')+'">'+head('Cards','Credit-card statement history — the monthly damage, card by card.','')
 +((DB.cardOrder||[]).length?'<div class="chips"><button class="chip" data-act="seradd" data-kind="cards">+ <span class="subqi" aria-hidden="true">💳</span>Add a card</button></div>'
 :emptyHero({id:'cards',emo:'💳',title:'No cards yet',
@@ -6876,7 +6912,7 @@ const rows=(DB[kind]=DB[kind]||{})[nm]=(DB[kind][nm]||[]);
 const f=seriesFreqGet(kind,nm)||{n:1,u:'m'}, w=seriesAutoWindow(f);
 let gone=null;
 for(let i=rows.length-1;i>=0;i--){
-if((seriesIsAuto(rows[i])||seriesIsEmail(rows[i]))&&_serNear(rows[i][0],d,w)){ gone=rows[i]; rows.splice(i,1); break; } }
+if((seriesIsAuto(rows[i])||seriesIsEmail(rows[i])||(typeof seriesIsStmt==='function'&&seriesIsStmt(rows[i])))&&_serNear(rows[i][0],d,w)){ gone=rows[i]; rows.splice(i,1); break; } }
 rows.push([d,r2v(a)]);
 rows.sort(function(x,y){ return x[0]<y[0]?-1:x[0]>y[0]?1:0; });
 return gone;
@@ -31023,6 +31059,7 @@ if(typed){ now.typed=typed; ['balance','min','dueDate','total'].forEach(function
 if(typeof stmtSummaryApply==='function') stmtSummaryApply(now,text);
 if(!typed) ['balance','min','dueDate','total'].forEach(function(f){ if(now[f]==null&&had(f)) now[f]=was[f]; });
 reconRun(S.recon.card,S.recon.ym);
+if(typeof reconCardReading==='function') reconCardReading(now);
 S.recon.reimport=false;
 save(); render();
 const rec=reconGet(S.recon.card,S.recon.ym);
@@ -31468,6 +31505,45 @@ if(!r.lines.some(function(l){ return l&&(l.state==='open'||l.state==='look'); })
 reconRun(r.card,r.ym); n++; });
 DB.meta=DB.meta||{}; DB.meta.rematched=1;
 return n;
+}
+const SERIES_STMT='stmt';
+function seriesIsStmt(p){ return !!(p&&p[2]===SERIES_STMT); }
+function reconStmtFigure(r){
+if(!r||r.agg||!Array.isArray(r.lines)||!r.lines.length) return null;
+const on=r.lines.reduce(function(m,l){ const d=String(l&&l.date||''); return isRealDay(d)&&d>m?d:m; },'');
+if(!on) return null;
+const num=function(x){ return typeof x==='number'&&isFinite(x)&&x>0; };
+let v=num(r.balance)?r2v(r.balance):num(r.total)?r2v(r.total):null;
+if(v==null){
+const prev=typeof _cbPrevClose==='function'?_cbPrevClose(r.card,on):'', from=prev||cfAddDays(on,-35);
+v=r2v(r.lines.reduce(function(s,l){ return l&&isFinite(Number(l.amt))&&!(typeof _cbIsPayment==='function'&&_cbIsPayment(l))
+&&String(l.date)>from&&String(l.date)<=on?s+Number(l.amt):s; },0));
+}
+return v>0?{on:on,v:v}:null;
+}
+const _rsSort=function(rows){ rows.sort(function(x,y){ return x[0]<y[0]?-1:x[0]>y[0]?1:0; }); };
+function reconCardReading(r){
+if(!r||r.noReading||!r.card||(DB.cardOrder||[]).indexOf(r.card)<0) return 0;
+const f=reconStmtFigure(r); if(!f) return 0;
+DB.cards=DB.cards||{}; const rows=DB.cards[r.card]=DB.cards[r.card]||[];
+const mine=rows.find(function(p){ return seriesIsStmt(p)&&p[3]===r.ym; });
+if(mine){ if(mine[0]===f.on&&r2v(mine[1])===f.v) return 0; mine[0]=f.on; mine[1]=f.v; _rsSort(rows); return 1; }
+const near=function(p){ return p&&isRealDay(String(p[0]))&&Math.abs(cfDaysBetween(String(p[0]),f.on))<=15; };
+if(rows.some(function(p){ return near(p)&&!seriesIsEmail(p)&&!seriesIsAuto(p); })) return 0;
+for(let i=rows.length-1;i>=0;i--) if(near(rows[i])) rows.splice(i,1);
+rows.push([f.on,f.v,SERIES_STMT,r.ym]); _rsSort(rows);
+return 1;
+}
+function reconCardReadAll(){
+let n=0; Object.keys(DB.recon||{}).forEach(function(k){ n+=reconCardReading(DB.recon[k]); }); return n;
+}
+function reconCardReadingGone(card,p){
+if(!seriesIsStmt(p)) return;
+const r=(DB.recon||{})[reconKey(card,p[3])]; if(r) r.noReading=1;
+}
+function reconCardReadingDrop(card,ym){
+const rows=(DB.cards||{})[card]; if(!Array.isArray(rows)) return;
+for(let i=rows.length-1;i>=0;i--) if(seriesIsStmt(rows[i])&&rows[i][3]===ym) rows.splice(i,1);
 }
 const INFLATE_CAP=48*1048576, INFLATE_DOC=160*1048576, CMAP_RANGES=65536, CMAP_CODES=1048576;
 let _inflateLeft=INFLATE_DOC, _cmapRanges=CMAP_RANGES, _cmapCodes=CMAP_CODES;
@@ -34782,6 +34858,7 @@ if(!DB.meta.entryRefsNamed&&typeof entryRefMigrate==='function'&&DB.recon){
 entryRefMigrate(); DB.meta.entryRefsNamed=1; save();
 }
 if(typeof reconRematchOnce==='function'&&reconRematchOnce()) save();
+if((typeof cfAlertHealAll==='function'?cfAlertHealAll():0)+(typeof reconCardReadAll==='function'?reconCardReadAll():0)) save();
 if(!DB.meta.cardDueRead&&typeof mailCardStmtReadAll==='function'&&Object.keys(cardDueGet()).length){ const n=mailCardStmtReadAll(); DB.meta.cardDueRead=1; save(); }
 }catch(e){}
 let r=null, d=null;
@@ -35339,6 +35416,7 @@ if(rec.closedAt) toast('Marked reconciled — ⌘Z to undo','ok');
 else if(act==='recondrop'){
 if(!confirm('Discard this imported statement? Anything you filed from it stays in the book.')) return;
 snap('discard statement');
+if(typeof reconCardReadingDrop==='function') reconCardReadingDrop(S.recon.card,S.recon.ym);
 delete DB.recon[reconKey(S.recon.card,S.recon.ym)];
 save(); render();
 }
@@ -35602,7 +35680,7 @@ snap('delete greenhouse item'); s.items.splice(i,1); }
 else if(set==='bill'||set==='card'||set==='sub'){ const nm=b.dataset.nm;
 const arr=(DB[set==='bill'?'bills':set==='card'?'cards':'subs']||{})[nm]; if(!arr||!arr[i]) return;
 if(!confirm('Delete '+titleCase(nm)+' reading '+fD(arr[i][0])+'?')) return;
-snap('delete '+nm+' reading'); arr.splice(i,1); }
+snap('delete '+nm+' reading'); if(set==='card'&&typeof reconCardReadingGone==='function') reconCardReadingGone(nm,arr[i]); arr.splice(i,1); }
 save(); render(); toast('Deleted — ⌘Z to undo','ok'); }
 else if(act==='go'){ navSet(false); tapThen(ev,b,function(){ S.view=b.dataset.view; render(); window.scrollTo(0,0); }); }
 else if(act==='dashinsall'){ S.dashInsAll=!S.dashInsAll; render(); }
@@ -36530,7 +36608,7 @@ while(e.length<3) e.push(null);
 if(b.balance!=null&&typeof e[3]==='string') r4TieSet(e,e[3]);
 if(b.balance!=null){ while(e.length<4) e.push(null); e[3]=b.balance; }
 if(b.desc){ while(e.length<5) e.push(e.length===3?null:''); e[4]=b.desc; }
-if(b.type){ while(e.length<6) e.push(e.length===3?null:''); e[5]=b.type; }
+if(b.type){ while(e.length<6) e.push(e.length===3?null:''); e[5]=b.type; } if(b.redate) e[0]=b.redate;
 });
 if(spent.length){ const drop=Object.create(null);
 spent.forEach(function(i){ drop[i]=1; });
@@ -42526,7 +42604,7 @@ pfDerive,syncFingerprint,pfEncrypt,pfDecrypt,bookEmpty,syncFetch,syncDeleteDoc,s
 taxRuns,TAX_LIMITS,taxFacts,taxPlays,taxPlaysHtml,taxPlaysRowHtml,taxPlayById,_taxPlayList,TAX_PLAYS_DEDUCT,TAX_PLAYS_INCOME,taxFilingFor,TAX_FILINGS,taxFilingKey,taxFilingLabel,taxSurtaxThreshold,taxCtcThreshold,taxSaltCap,taxStage,taxAmendBy,taxDueDate,taxFiled,taxFiledRead,taxFiledSet,TAX_INTAKE,TAX_INTAKE_GROUPS,taxIntakeRead,taxGifts,taxGiftLong,taxGiftValue,taxGiftSummary,taxGiftAdd,taxGiftDel,taxGiftAck,taxGiftsHtml,taxGiftDraftRead,taxGiftsShown,taxGiftsSheetHtml,taxGiftCandidates,taxGiftAdopt,taxGiftLetters,taxGiftLetterLink,taxGiftLetterSet,taxGiftLetterFlags,TAXDOC_LETTER,taxLogShown,taxBookCandidates,GIFT_CARRY_YEARS,taxGiftLimit,taxGiftCarry,taxGiftCarryFlags,_giftRows,_giftCats,MED_FLOOR,taxMedical,taxMedValue,taxMedSummary,taxMedAdd,taxMedDel,taxMedCandidates,taxMedAdopt,taxMedShown,taxMedicalSheetHtml,taxMedicalHtml,taxMedDraftRead,ESTPAY_TO,taxEstPays,taxEstPaySummary,taxEstPayFed,taxEstPayAdd,taxEstPayDel,taxEstPayExplains,taxEstPayShown,taxEstPaySheetHtml,taxEstPayHtml,taxEstPayDraftRead,taxIntakeSet,taxIntakeSummary,taxIntakeKey,taxDoneRead,taxDoneIs,taxDoneSet,taxPlaysSplit,taxPlaysGroups,taxAmendByFor,taxNyAmendBy,_taxRollFwd,taxPublished,taxDedWorth,taxDeferWorth,_bunchAnnual,_bunchDoubled,_bunchNp,_bunchGain,taxMedDeductible,TAX_SUPP,taxSupRate,taxSupHeld,taxSupWages,taxQualDivWorth,TAX_PLAYS_INVEST,TAX_PLAYS_BANDS,TAX_PLAYS_ACCOUNTS,TAX_PLAYS_BROKERAGE,taxDueLater,taxPlaysText,taxDeferStack,taxDeferPlan,taxDeferHtml,taxDeferYears,taxCapGains,taxPairsAll,_taxHeldFor,_taxPrevFor,_jurKey,taxBlocks,taxBlockHtml,fmtTax,taxFormLines,taxPairs,taxBrackets,taxReturn,taxChecks,taxReturnHtml,TAX_FORMS,taxBracketBar,taxSplitBar,_rateLab,taxYearLine,taxHero,taxWhyFor,taxMarginal,taxAdvice,taxAdviceHtml,taxPlanBands,_planOpenBand,taxPlanFill,taxPlanSeed,taxPlanCompute,taxPlanForget,taxPlanHtml,taxPlanPaint,taxFilePack,taxFilePackText,taxFileHtml,taxConst,TAX_CONST,taxProfile,taxProfileParse,taxProfileSave,taxDeductScan,taxQuarterly,taxHarborPct,taxCreditScan,taxAdvisorHtml,taxDocs,taxDocsFor,taxDocAdd,taxDocParse,taxDocRead,taxDocCheck,taxDocExpected,taxDocsHtml,TAXDOC_PROMPT,TAX_FED,TAX_LTCG,taxFedBrackets,taxFedEstimate,taxEstimateInputs,taxSecondOpinion,taxSecondOpinionHtml,TAX_ENERGY,taxEnergyRows,taxEnergyCredit,taxEnergyHtml,taxYoY,taxYoYHtml,taxW4,taxW4Html,taxDepCare,taxDepCareHtml,weekDoneShown,weekLeft,weekResetPrev,weekResetNext,weekLeftWords,weekBadgePaint,taxVerify,taxVerifyRows,taxVerifyHtml,taxEvidence,taxEvidenceHtml,TAX_SETTLES,taxReviewFlags,taxReviewSummary,taxReviewRank,taxSurtaxFlags,taxStaleFlags,taxStaleCells,taxNyDeductionFrozen,taxNyDeductionFlag,taxNyClock,taxCellFrozenSince,taxCellVintage,TAX_SHEET_CONSTANTS,taxMedhiBase,taxNiitBase,_taxNonWage,taxReviewHtml,TAXWORK_FIELDS,taxWork,taxWorkSet,taxWorkInputs,taxWorkEstimate,taxBuildHtml,
 stmtParse,stmtPhotoLines,_stmtIsSummary,_stmtDateParts,_stmtYearFrom,_stmtIso,_stmtDate,stmtPhotoMerge,stmtPhotoRead,STMT_PHOTO_PROMPT,_stmtLineKey,reconMatch,reconCandidates,reconScore,stmtNameScore,cardMatches,stmtCat,gridParse,gridDiff,
 returnPdfRows,returnPdfFind,_rpTokens,_rpAmt,_rpFormOf,_rpRowFigs,_rpScan,_rpLine,_rpBalance,_rpFig,RP_NY,RP_SIGNS,RP_ROW_TOL,_btFormLines,TAX_BT_FILED,BT_FORM_LINES,_btAmount,btPdfRead,btPdfBox,btPdfReportHtml,_btPdfReadFile,_pdfObjStms,_pdfPageTree,_pdfUnesc,PDF_WORK,CMAP_RANGES,CMAP_CODES,_pdfCMapParse,
-pdfRuns,pdfLines,_a85,_ahx,_stmtStripDates,stmtCycle,parseHomeDepot,pdfToReceipt,rcpAddPdf,reconImport,RECON_ISSUERS,reconIssuerOfName,reconIssuerOfText,reconGuard,reconGuardHold,reconHeldImport,reconHeldPanel,reconRun,reconUseHere,reconUnrefuse,reconRematchNear,reconRematchOnce,rcpTwice,rcpTwiceKeep,reconDecide,reconGet,reconKey,reconOrphans,
+pdfRuns,pdfLines,_a85,_ahx,_stmtStripDates,stmtCycle,parseHomeDepot,pdfToReceipt,rcpAddPdf,reconImport,RECON_ISSUERS,reconIssuerOfName,reconIssuerOfText,reconGuard,reconGuardHold,reconHeldImport,reconHeldPanel,reconRun,reconUseHere,reconUnrefuse,reconRematchNear,reconRematchOnce,rcpTwice,rcpTwiceKeep,reconCardReading,reconCardReadAll,reconStmtFigure,seriesIsStmt,cfAlertNear,cfAlertHeal,cfAlertHealAll,seriesRecord,reconDecide,reconGet,reconKey,reconOrphans,
 SRV,srvUrl,srvSetUrl,srvOn,srvHealth,srvLoadBook,srvSaveBook,srvFlush,srvReadReceipt,srvFileReceipt,srvConnect,srvAuthPrompt,srvAdopt};
 if(typeof imgLoadAll==='function') imgLoadAll().then(function(){
 render(); return imgMigrate();
