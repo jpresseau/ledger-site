@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.01";
+const APP_V="v30.02";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="8f5d99c";
+const APP_BUILD="805208e";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -28888,15 +28888,13 @@ dfields='<div class="fgrid"><div class="fld"><label>'+(D.kind==='bill'?'Bill':'C
 const multi=D.kind!=='month'&&D.kind!=='cashback'&&D.kind!=='work';
 let lines='';
 if(D.kind==='month'&&sel.split){
-const sp=rcpSplit(sel,mo.cats);
-const cats=mo.cats||[];
+const sp=rcpSplit(sel,rcpCatsAll(mo,D.y||mo.y,D.m||mo.m));
 lines='<table class="lines split"><thead><tr><th class="c">✓</th><th>Item</th><th>On the receipt</th>'
 +'<th>Category</th><th class="w">Amount</th></tr></thead><tbody>'
 +(sel.lines||[]).map((l,i)=>'<tr><td class="c"><input type="checkbox" data-rl="on" data-i="'+i+'"'+(l.on?' checked':'')+'></td>'
 +'<td><input data-rl="desc" data-i="'+i+'" value="'+esc(l.desc||'')+'"></td>'
 +'<td class="g">'+(l.group?'<span class="gchip">'+esc(l.group)+'</span>':'<span class="mut">—</span>')+'</td>'
-+'<td><select data-rl="cat" data-i="'+i+'">'
-+cats.map(c=>'<option'+(c===l.cat?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></td>'
++'<td><select data-rl="cat" data-i="'+i+'">'+rcpCatOptions(mo,D.y||mo.y,D.m||mo.m,l.cat,true)+'</select></td>'
 +'<td class="w"><input type="number" step="0.01" data-rl="amt" data-i="'+i+'" value="'+(l.amt!=null?l.amt:'')+'"></td></tr>').join('')
 +'</tbody></table>'
 +'<div class="recon">'+sp.groups.map(g=>'<span><b style="color:'+gcolor(grp(g.cat))+'">'+esc(g.cat)+'</b> '
@@ -30392,15 +30390,16 @@ if(!isFinite(k)||Math.abs(o.y*12+o.m-k)>RCP_OTHER_MONTHS) return;
 return out;
 }
 function rcpCatOk(mo,y,m,cat){ return !!cat&&(((mo&&mo.cats)||[]).indexOf(cat)>=0||rcpOtherCats(mo,y,m).indexOf(cat)>=0); }
+function rcpCatsAll(mo,y,m){ return ((mo&&mo.cats)||[]).concat(rcpOtherCats(mo,y,m)); }
 function rcpCatEnsure(mo,cat){
 if(!mo||!cat||(mo.cats||[]).indexOf(cat)>=0) return false;
 if(rcpOtherCats(mo,mo.y,mo.m).indexOf(cat)<0) return false;
 mo.cats.push(cat); return true;
 }
-function rcpCatOptions(mo,y,m,sel){
+function rcpCatOptions(mo,y,m,sel,noCb){
 const opt=function(c){ return '<option value="'+esc(c)+'"'+(c===sel?' selected':'')+'>'+esc(c)+'</option>'; };
 const own=(mo.cats||[]).map(opt).join(''), other=rcpOtherCats(mo,y,m);
-const cb=typeof RCP_CASHBACK==='string'?'<optgroup label="Not spending"><option value="'+RCP_CASHBACK+'"'+(sel===RCP_CASHBACK?' selected':'')+'>Cash back (to the Cash back page)</option></optgroup>':'';
+const cb=!noCb&&typeof RCP_CASHBACK==='string'?'<optgroup label="Not spending"><option value="'+RCP_CASHBACK+'"'+(sel===RCP_CASHBACK?' selected':'')+'>Cash back (to the Cash back page)</option></optgroup>':'';
 return (other.length?'<optgroup label="'+esc(MA[m-1]+' '+y)+'">'+own+'</optgroup>'
 +'<optgroup label="From your other months (added to '+esc(MA[m-1]+' '+y)+' when filed)">'+other.map(opt).join('')+'</optgroup>'
 :cb?'<optgroup label="'+esc(MA[m-1]+' '+y)+'">'+own+'</optgroup>':own)+cb;
@@ -34208,6 +34207,7 @@ const mo=ensureMonth(mkey(D.y,D.m));
 const day=Math.min(Math.max(1,D.day||1),daysIn(mo.y,mo.m));
 onDay=mkey(mo.y,mo.m)+'-'+String(day).padStart(2,'0');
 if(it.split&&lines.length>1){
+lines.forEach(l=>{ if(l.cat) rcpCatEnsure(mo,l.cat); });
 const sp=rcpSplit(it,mo.cats);
 if(!sp.groups.length){ toast('No line items ticked','warn'); if(!quiet) snapCancel(); return false; }
 sp.groups.forEach(g=>{
@@ -34418,13 +34418,13 @@ if(split){
 body+='<div class="mut" style="font-size:12px;margin:6px 0 4px">Split across categories — the parts add up to the total.</div>';
 split.forEach((g,gi)=>{
 body+='<div class="formrow"><label>Part '+(gi+1)+'</label>'
-+'<select data-recat="'+gi+'">'+cats.map(c=>'<option'+(c===g.cat?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select>'
++'<select data-recat="'+gi+'">'+(link&&link.mo?rcpCatOptions(link.mo,link.mo.y,link.mo.m,g.cat,true):cats.map(c=>'<option'+(c===g.cat?' selected':'')+'>'+esc(c)+'</option>').join(''))+'</select>'
 +'<input data-reamt="'+gi+'" inputmode="decimal" value="'+g.amt+'" style="width:110px"></div>';
 });
 } else {
 const cur=String(r.where||'').split(' · ')[0];
 body+='<div class="formrow"><label>Category</label>'
-+'<select id="reCat">'+cats.map(c=>'<option'+(c===cur?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>';
++'<select id="reCat">'+(link&&link.mo?rcpCatOptions(link.mo,link.mo.y,link.mo.m,cur,true):cats.map(c=>'<option'+(c===cur?' selected':'')+'>'+esc(c)+'</option>').join(''))+'</select></div>';
 }
 }
 if(typeof returnsFields==='function') body+=returnsFields(r);
@@ -34492,6 +34492,7 @@ const sameMonth=link.mo.y===+place.slice(0,4)&&link.mo.m===+place.slice(5,7);
 const target=sameMonth?link.mo:ensureMonth(mkey(+place.slice(0,4),+place.slice(5,7)));
 const cat1=quiet?(o.cat||null):(g('reCat')||{}).value;
 const dayT=Math.min(Math.max(1,day),daysIn(target.y,target.m));
+(parts?parts.map(p=>p.cat):[cat1]).forEach(c=>{ if(c) rcpCatEnsure(target,c); });
 const wantOf=pi=>{
 const w=parts?parts[pi]:{cat:cat1||link.parts[0].cat,amt:total};
 const p=rcpCatIndex(r,target.cats,w.cat);
