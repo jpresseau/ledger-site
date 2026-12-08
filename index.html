@@ -2227,37 +2227,19 @@ details.masec>summary.mash{cursor:pointer}
 }
 
 
-body.olfull{overflow:hidden}
-body.olfull #rail,body.olfull #nav,body.olfull #tabbar,body.olfull #syncHeld{display:none!important}
-body.olfull #page{animation:none!important;transform:none!important}
 .olapp{--olt:color-mix(in srgb,var(--accent) 13%,var(--card));--olsel:color-mix(in srgb,var(--accent) 10%,var(--card));
-  position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--page);color:var(--ink);
-  font-family:var(--sans);font-size:14px;letter-spacing:-.006em}
+  display:grid;grid-template-columns:200px minmax(300px,380px) minmax(0,1fr);gap:12px;
+  height:clamp(520px,calc(100dvh - 250px),1000px);margin-top:4px;font-family:var(--sans);font-size:14px;letter-spacing:-.006em;color:var(--ink)}
 .olico{flex:none;display:block}
-
-.oltop{display:flex;align-items:center;gap:12px;min-height:60px;padding:var(--sat) 16px 0 10px;flex:none}
-.olexit{display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 12px 0 8px;border:0;border-radius:var(--rc);background:none;
-  color:var(--sub);font:inherit;font-size:13.5px;cursor:pointer}
-.olexit:focus-visible{background:var(--shelf);color:var(--ink)}@media (hover:hover){.olexit:hover{background:var(--shelf);color:var(--ink)}}
-.olbrand{display:inline-flex;align-items:center;gap:10px;font-size:18px;font-weight:650;letter-spacing:-.02em;width:176px;flex:none}
-.olmark{width:30px;height:30px;border-radius:9px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
-.olsearch{flex:1 1 auto;min-width:0;max-width:620px;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;
-  background:var(--card);border:1px solid var(--hair);box-shadow:var(--sh1);color:var(--sub2);cursor:text}
+.olsearch{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;margin-top:10px;border-radius:var(--rc);
+  background:var(--shelf);border:1px solid var(--hair);color:var(--sub2);cursor:text}
 .olsearch:focus-within{border-color:var(--accent);box-shadow:var(--ring)}
 .olsearch input{flex:1;min-width:0;width:100%;border:0;background:none;padding:0;font:inherit;font-size:14px;color:var(--ink);box-shadow:none;outline:none}
 .olsearch input:focus{box-shadow:none}
-.olstate{margin-left:auto;color:var(--sub2);font-size:12.5px;white-space:nowrap}
-.olicon{width:36px;height:36px;border:0;border-radius:var(--rc);background:none;color:var(--sub);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
-@media (hover:hover){.olicon:hover{background:var(--shelf);color:var(--accent-deep)}}
-.olseg{display:flex;padding:3px;border-radius:10px;background:var(--shelf);border:1px solid var(--hair);flex:none}
-.olseg button{border:0;background:none;font:inherit;font-size:12.5px;font-weight:550;color:var(--sub);padding:5px 12px;border-radius:7px;cursor:pointer}
-.olseg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh1);cursor:default}
-@media (hover:hover){.olseg button:not(.on):hover{color:var(--ink)}}
 
-.olpanes{flex:1 1 auto;display:grid;grid-template-columns:212px minmax(320px,420px) minmax(0,1fr);gap:12px;padding:4px 14px 14px 10px;min-height:0}
 .olfolders,.ollist,.olread{min-width:0;min-height:0}
-.olfolders{overflow:auto;padding:4px 0}
-.olfhead{font-size:11px;font-weight:650;color:var(--sub2);text-transform:uppercase;letter-spacing:.07em;padding:8px 14px 6px}
+.olfolders{overflow:auto;padding:8px;background:var(--card);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--sh1)}
+.olfhead{font-size:11px;font-weight:650;color:var(--sub2);text-transform:uppercase;letter-spacing:.07em;padding:6px 10px 6px}
 .olfolder{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:var(--rc);
   padding:8px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;min-height:38px;margin:1px 0}
 .olfolder .olico{color:var(--sub)}
@@ -2271,8 +2253,9 @@ body.olfull #page{animation:none!important;transform:none!important}
   display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 .olfolder.sub .olfc{background:var(--shelf);color:var(--sub);border:1px solid var(--hair)}
 .ollist,.olread{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--sh1);overflow:hidden}
-.olhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:16px 18px 12px;border-bottom:1px solid var(--hair);flex:none}
-.olhead h2{margin:0;font-size:18px;font-weight:650;letter-spacing:-.02em}
+.olhead{padding:14px 14px 12px;border-bottom:1px solid var(--hair);flex:none}
+.olhrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px}
+.olhead h3{margin:0;font-size:17px;font-weight:650;letter-spacing:-.02em}
 .olmut{color:var(--sub);font-weight:400;font-size:12.5px}
 .olrows{overflow:auto;flex:1;padding:6px}
 .olrow{display:flex;gap:12px;padding:12px;border-radius:var(--rc);cursor:pointer;position:relative}
@@ -2324,24 +2307,24 @@ body.olfull #page{animation:none!important;transform:none!important}
 .olempty .olico{color:var(--sub2);margin-bottom:6px}
 .olempty b{color:var(--ink);font-size:15px;font-weight:600}
 
-@media(max-width:1180px){ .olpanes{grid-template-columns:172px minmax(270px,340px) minmax(0,1fr)} .olbrand{width:auto} .olstate{display:none} .olicon{margin-left:auto} .olfolder .olfc{min-width:20px} }
+@media(max-width:1280px){
+  .olapp{grid-template-columns:minmax(280px,360px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .olfolders{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:0;background:none;border:0;box-shadow:none}
+  .olfhead{display:none}
+  .olfolder,.olfolder.sub{width:auto;flex:none;padding:6px 12px;min-height:38px;margin:0;border:1px solid var(--hair);border-radius:999px;background:var(--card);font-size:13.5px}
+  .olfolder.on{background:var(--olt);border-color:color-mix(in srgb,var(--accent) 35%,var(--hair))}
+}
 
 @media(max-width:900px){
-  .oltop{gap:8px;padding:var(--sat) 10px 0 4px;min-height:56px}
-  .olexit span,.olstate,.olbrand{display:none}
-  .olseg button{padding:5px 10px}
-  .olpanes{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:8px;padding:2px 8px calc(8px + var(--sab))}
-  .olfolders{display:flex;gap:6px;overflow-x:auto;padding:2px 0}
-  .olfhead{display:none}
-  .olfolder,.olfolder.sub{width:auto;flex:none;padding:6px 12px;min-height:40px;margin:0;border:1px solid var(--hair);border-radius:999px;background:var(--card);font-size:13.5px}
-  .olfolder.on{background:var(--olt);border-color:color-mix(in srgb,var(--accent) 35%,var(--hair))}
+  .olapp{grid-template-columns:1fr;grid-template-rows:auto auto;height:auto;gap:8px}
+  .olfolder,.olfolder.sub{min-height:40px}
+  .olrows,.olart{overflow:visible}
   .olapp:not([data-open]) .olread{display:none}
   .olapp[data-open] .olfolders,.olapp[data-open] .ollist{display:none}
-  .olapp[data-open] .olpanes{grid-template-rows:minmax(0,1fr)}
   .olclose{display:inline-flex}
   .olbar{flex-wrap:wrap}
   .olacts{overflow-x:auto;flex-wrap:nowrap;width:100%}
-  .olart{padding:18px 18px 32px}
+  .olart{padding:18px 18px 28px}
   .olrsubj{font-size:21px}
 }
 
@@ -3170,8 +3153,8 @@ setTimeout(function(){ if(!window.__PF_OK) show(lastWhy||'The app did not finish
 });
 })();
 </script>
-<!-- for a page before v29.54, which reads its build here: const APP_BUILD="647aedf" -->
-<script src="app.js?v=647aedf"></script>
+<!-- for a page before v29.54, which reads its build here: const APP_BUILD="52089b6" -->
+<script src="app.js?v=52089b6"></script>
 
 <script>
 (function(){
