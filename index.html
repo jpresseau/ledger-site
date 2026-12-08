@@ -2227,6 +2227,58 @@ details.masec>summary.mash{cursor:pointer}
 }
 
 
+.olwrap{--olblue:#0072C6;--olbar:#0063B1;--olbg:#F3F3F3;--olpane:#FFFFFF;--olline:#E1E1E1;--olsel:#CDE6F7;--olhov:#E6F2FA;
+  --olink:#252525;--olsub:#666666;--olfsel:#C8E0F4;
+  font-family:'Segoe UI','Segoe UI Web (West European)',-apple-system,BlinkMacSystemFont,Roboto,'Helvetica Neue',sans-serif;
+  border:1px solid var(--olline);border-radius:4px;overflow:hidden;background:var(--olbg);color:var(--olink);margin:0 0 14px;width:100%}
+body.dark .olwrap{--olblue:#479EF5;--olbar:#1F3A5C;--olbg:#1F1F1F;--olpane:#292929;--olline:#3B3B3B;--olsel:#1E3A57;--olhov:#2F3B47;
+  --olink:#ECECEC;--olsub:#ABABAB;--olfsel:#264B70}
+.olbar{display:flex;align-items:center;gap:12px;background:var(--olbar);color:#fff;padding:7px 12px;font-size:13px}
+.olbar .olapp{font-weight:600}.olbar .olcount{margin-left:auto;opacity:.85;font-size:12px}
+.olpanes{display:grid;grid-template-columns:200px minmax(260px,1fr) minmax(320px,1.45fr);height:max(460px,calc(100vh - 260px))}
+.olfolders,.ollist,.olread{overflow:auto;min-width:0}
+.olfolders{background:var(--olbg);border-right:1px solid var(--olline);padding:8px 0}
+.olfhead{font-size:11.5px;font-weight:600;color:var(--olsub);padding:4px 14px 6px;text-transform:none}
+.olfolder{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:0;
+  padding:6px 14px;font:inherit;font-size:13px;color:var(--olink);cursor:pointer;min-height:30px}
+.olfolder.sub{padding-left:28px}
+@media (hover:hover){.olfolder:hover{background:var(--olhov)}}
+.olfolder.on{background:var(--olfsel);font-weight:600}
+.olfolder .olfn{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.olfolder .olfc{color:var(--olblue);font-weight:600;font-size:12.5px}
+.ollist{background:var(--olpane);border-right:1px solid var(--olline)}
+.olhead{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--olline);font-size:12.5px;color:var(--olblue);font-weight:600;position:sticky;top:0;background:var(--olpane)}
+.oltbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.oltbl td{padding:7px 10px 7px 12px;border-bottom:1px solid var(--olline);vertical-align:top;font-size:13px;cursor:pointer}
+.olrow{border-left:3px solid transparent}
+@media (hover:hover){.olrow:hover td{background:var(--olhov)}}
+.olrow.sel td{background:var(--olsel)}
+.olrow.unread td:first-child{box-shadow:inset 3px 0 0 var(--olblue)}
+.olrow.unread .olfrom{font-weight:600}.olrow.unread .olsubj{color:var(--olblue);font-weight:600}
+.olfrom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.olsubj{font-size:12.5px;color:var(--olink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.olwhen{width:86px;text-align:right;font-size:12px;color:var(--olsub);white-space:nowrap}
+.olamt{color:var(--olink);margin-top:2px}
+.olread{background:var(--olpane);padding:12px 18px 18px}
+.olacts{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:0 0 10px;margin-bottom:12px;border-bottom:1px solid var(--olline)}
+.olrsubj{font-size:20px;font-weight:300;margin:0 0 12px;color:var(--olink);line-height:1.3}
+.olmeta{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.olav{width:40px;height:40px;border-radius:50%;background:var(--olblue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.olsender{font-size:14px}.olwhenfull{font-size:12px;color:var(--olsub);margin-top:2px}
+.olnote{font-size:12px;color:var(--olsub);background:var(--olbg);border:1px solid var(--olline);padding:6px 10px;margin-bottom:12px}
+.olbody{white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.5;color:var(--olink)}
+.olempty{color:var(--olsub);font-size:13px;padding:24px;text-align:center}
+
+@media(max-width:900px){
+  .olpanes{grid-template-columns:1fr;height:auto}
+  .olfolders{display:flex;overflow-x:auto;padding:4px;border-right:0;border-bottom:1px solid var(--olline)}
+  .olfhead{display:none}
+  .olfolder,.olfolder.sub{width:auto;flex:none;padding:6px 10px;border-radius:4px;min-height:44px}
+  .ollist{max-height:45vh;border-right:0;border-bottom:1px solid var(--olline)}
+  .olread{padding:12px}
+}
+
+
 .recapcard{padding:14px 16px 10px}
 .recapcard .rcHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .recapcard .rcBadge{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;font-size:18px;font-family:var(--emoji,system-ui);
@@ -3051,8 +3103,8 @@ setTimeout(function(){ if(!window.__PF_OK) show(lastWhy||'The app did not finish
 });
 })();
 </script>
-<!-- for a page before v29.54, which reads its build here: const APP_BUILD="77d7294" -->
-<script src="app.js?v=77d7294"></script>
+<!-- for a page before v29.54, which reads its build here: const APP_BUILD="351f27a" -->
+<script src="app.js?v=351f27a"></script>
 
 <script>
 (function(){
