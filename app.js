@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.06";
+const APP_V="v30.07";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="31a90b5";
+const APP_BUILD="647aedf";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -28055,7 +28055,7 @@ function mailLook(){ let v=null; try{ v=devRead(MAIL_LOOK_K); }catch(e){} return
 function mailLookSet(v){ try{ devWrite(MAIL_LOOK_K,v==='outlook'?'outlook':null); }catch(e){} }
 function mailLookPick(){
 const L=mailLook(), b=function(v,txt){ return '<button class="chip sm'+(L===v?' on':'')+'" data-act="maillook" data-look="'+v+'" aria-pressed="'+(L===v)+'">'+txt+'</button>'; };
-return '<span class="mut maillookl" style="font-size:12px;margin-left:auto">Look</span>'+b('ledger','Ledger')+b('outlook','Outlook');
+return '<span class="mut maillookl" style="font-size:12px;margin-left:auto">Look</span>'+b('ledger','Sheets')+b('outlook','Mail');
 }
 function mailOlFull(){ return S.view==='mail'&&mailLook()==='outlook'&&typeof mailLinked==='function'&&mailLinked()&&!S.mailSetup; }
 function mailOlFolders(items){
@@ -28067,53 +28067,60 @@ out.push({id:'done',name:'Handled',ico:'✅',rows:by(function(x){ return x.state
 out.push({id:'ignored',name:'Ignored',ico:'🔕',rows:by(function(x){ return x.state==='ignored'; }).slice(0,300)});
 return out;
 }
-const _OL_WAFFLE='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">'+[2,7,12].map(function(y){ return [2,7,12].map(function(x){ return '<rect x="'+x+'" y="'+y+'" width="2.4" height="2.4" fill="currentColor"/>'; }).join(''); }).join('')+'</svg>';
+const _OL_I={back:'M10 3 5 8l5 5',mail:'M2 4h12v8H2zM2 4l6 5 6-5',find:'M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM11 11l3.5 3.5',
+sync:'M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3',inbox:'M2 9h3.5l1 2h3l1-2H14M2 9l2-6h8l2 6v4H2z',kind:'M2 2h6l6 6-6 6-6-6zM5 5h.01',
+done:'M3 8.5 6.5 12 13 4',ignored:'M3 3l10 10M5 6.5V11h6M8 2.5a3.5 3.5 0 0 1 3.5 3.5V8',none:'M4 8.5 7 11.5 12 5'};
+function _olIco(k,n){ return '<svg class="olico" viewBox="0 0 16 16" width="'+(n||16)+'" height="'+(n||16)+'" aria-hidden="true"><path d="'+_OL_I[k]+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+function _olKind(k){ const m=(typeof MAIL_MARKS!=='undefined'?MAIL_MARKS:[]).find(function(x){ return x[0]===k; }); return m?m[1].replace(/ \(.*\)$/,''):''; }
 function mailOutlookHtml(items){
 const O=S.mailOl=S.mailOl||{folder:'inbox',sel:null};
 const F=mailOlFolders(items), cur=F.find(function(f){ return f.id===O.folder; })||F[0];
 const rows=cur.rows, sel=rows.find(function(x){ return x.id===O.sel; })||rows[0]||null;
 if(sel) O.sel=sel.id;
 const who=function(it){ return mailName(it.from)||it.who||it.from||'—'; };
+const ini=function(it){ return esc((who(it)||'?').trim().charAt(0).toUpperCase()); };
 const when=function(it){ const d=new Date(it.at), t=mailDay(it)===todayISO();
 return t?((d.getHours()%12)||12)+':'+String(d.getMinutes()).padStart(2,'0')+(d.getHours()<12?' AM':' PM'):fD(mailDay(it)); };
-const folders=F.map(function(f){ const n=f.rows.length;
+const snip=function(it){ return String(it.text||'').replace(/\s+/g,' ').trim().slice(0,140); };
+const folders=F.map(function(f){ const n=f.rows.length, ic=f.id==='inbox'?'inbox':f.id==='done'?'done':f.id==='ignored'?'ignored':'kind';
 return '<button class="olfolder'+(f===cur?' on':'')+(f.sub?' sub':'')+'" data-act="olfolder" data-f="'+esc(f.id)+'">'
-+'<span class="olfi" aria-hidden="true">'+f.ico+'</span><span class="olfn">'+esc(f.name)+'</span>'
-+(f.count&&n?'<span class="olfc">'+n+'</span>':'')+'</button>'; }).join('');
++_olIco(ic)+'<span class="olfn">'+esc(f.name)+'</span>'+(f.count&&n?'<span class="olfc">'+n+'</span>':'')+'</button>'; }).join('');
 const list=rows.length?rows.map(function(it){
-const q=(who(it)+' '+(it.subj||'')+' '+(it.text||'').slice(0,400)).toLowerCase();
-return '<tr class="olrow'+(it.state==='new'?' unread':'')+(sel&&it.id===sel.id?' sel':'')+'" data-act="olsel" data-id="'+esc(it.id)+'"'
+const q=(who(it)+' '+(it.subj||'')+' '+(it.text||'').slice(0,400)).toLowerCase(), k=_olKind(it.kind);
+return '<div class="olrow'+(it.state==='new'?' unread':'')+(sel&&it.id===sel.id?' sel':'')+'" role="button" tabindex="0" data-act="olsel" data-id="'+esc(it.id)+'"'
 +' data-q="'+esc(q)+'"'+(O.q&&q.indexOf(O.q)<0?' style="display:none"':'')+'>'
-+'<td class="olfrom">'+esc(who(it))+'<div class="olsubj">'+esc(it.subj||'(no subject)')+'</div></td>'
-+'<td class="olwhen">'+esc(when(it))+(it.amt!=null?'<div class="olamt">'+money(it.amt)+'</div>':'')+'</td></tr>'; }).join('')
-:'<tr><td class="olempty" colspan="2">We didn’t find anything to show here.</td></tr>';
-let read='<div class="olempty">Select an item to read</div>';
++'<span class="olav" aria-hidden="true">'+ini(it)+'</span><div class="olrm">'
++'<div class="olr1"><span class="olfrom">'+esc(who(it))+'</span><span class="olwhen">'+esc(when(it))+'</span></div>'
++'<div class="olr2"><span class="olsubj">'+esc(it.subj||'(no subject)')+'</span>'+(it.amt!=null?'<span class="olamt">'+money(it.amt)+'</span>':'')+'</div>'
++'<div class="olr3"><span class="olsnip">'+esc(snip(it))+'</span>'+(k&&it.kind!=='other'?'<span class="oltag">'+esc(k)+'</span>':'')+'</div></div></div>'; }).join('')
+:'<div class="olempty">'+_olIco('none',28)+'<b>'+(cur.id==='inbox'?'All caught up':'Nothing here')+'</b><span>'+(cur.id==='inbox'?'No email is waiting for you.':'No email in '+esc(cur.name)+'.')+'</span></div>';
+let read='<div class="olempty">'+_olIco('mail',28)+'<b>Nothing open</b><span>Choose an email to read it.</span></div>';
 if(sel){
-const addr=typeof mailAddr==='function'?mailAddr(sel.from):'', nm=who(sel);
-read='<h2 class="olrsubj">'+esc(sel.subj||'(no subject)')+'</h2>'
-+'<div class="olmeta"><span class="olav" aria-hidden="true">'+esc((nm||'?').trim().charAt(0).toUpperCase())+'</span>'
-+'<div><div class="olsender"><b>'+esc(nm)+'</b>'+(addr&&addr!==nm?' &lt;'+esc(addr)+'&gt;':'')+'</div>'
-+'<div class="olwhenfull">'+esc(mailWhen(sel.at))+(sel.amt!=null?' · '+money(sel.amt):'')+(sel.card?' · card ••'+esc(sel.card):'')+'</div></div></div>'
+const addr=typeof mailAddr==='function'?mailAddr(sel.from):'', nm=who(sel), k=_olKind(sel.kind);
+read='<div class="olbar"><button class="olclose" data-act="olclose">'+_olIco('back')+esc(cur.name)+'</button><div class="olacts">'+mailRowActs(sel)+'</div></div>'
++'<article class="olart"><h1 class="olrsubj">'+esc(sel.subj||'(no subject)')+'</h1>'
++'<div class="olmeta"><span class="olav lg" aria-hidden="true">'+ini(sel)+'</span>'
++'<div class="olmw"><div class="olsender"><b>'+esc(nm)+'</b>'+(addr&&addr!==nm?' <span class="olmut">'+esc(addr)+'</span>':'')+'</div>'
++'<div class="olwhenfull">'+esc(mailWhen(sel.at))+'</div></div></div>'
++(sel.amt!=null?'<div class="olsum"><span class="olsumk">'+esc(k||'Amount')+'</span><span class="olsumv">'+money(sel.amt)+'</span>'
++(sel.card?'<span class="olsumx">card ••'+esc(sel.card)+'</span>':'')+'</div>':'')
 +(sel.note||sel.why?'<div class="olnote">'+esc([sel.note,sel.why].filter(Boolean).join(' · '))+'</div>':'')
 +(typeof mailAttRow==='function'?mailAttRow(sel):'')
-+'<div class="olbody">'+(sel.text?esc(sel.text):'<span class="olmut">The text of this email is no longer kept.</span>')+'</div>';
++'<div class="olbody">'+(sel.text?esc(sel.text):'<span class="olmut">The text of this email is no longer kept.</span>')+'</div></article>';
 }
-const unread=F[0].rows.length, L=typeof mailLocal==='function'?mailLocal():{};
-return '<div class="olapp" role="application" aria-label="Outlook">'
-+'<header class="oltop"><button class="olwaffle" data-act="olexit" title="Back to the Ledger (Esc)" aria-label="Back to the Ledger">'+_OL_WAFFLE+'</button>'
-+'<span class="olbrand">Outlook</span>'
-+'<div class="olsearch"><input id="olQ" type="search" placeholder="Search" aria-label="Search the mail" autocomplete="off" spellcheck="false" value="'+esc(O.q||'')+'"></div>'
-+'<span class="olme" title="The Ledger" aria-hidden="true">L</span></header>'
-+'<div class="olribbon"><div class="oltabs"><button class="oltab olfile" data-act="olexit">File</button><span class="oltab on">Home</span></div>'
-+'<div class="olcmds"><div class="olgrp"><button class="btn ghost sm" data-act="mailcheck">⟳ Send/Receive</button></div>'
-+(sel?'<div class="olgrp olselacts">'+mailRowActs(sel)+'</div>':'')
-+'<div class="olgrp olend"><button class="btn ghost sm" data-act="maillook" data-look="ledger" title="The Email page as the Ledger draws it: the inbox assistant, Gmail filing and the settings">Ledger look</button></div></div></div>'
-+'<div class="olpanes"><nav class="olfolders" aria-label="Folders"><div class="olfhead">The Ledger</div>'+folders+'</nav>'
-+'<div class="ollist"><div class="olhead"><span>'+esc(cur.name)+'</span><span class="olmut">By Date ↓</span></div>'
-+'<table class="oltbl"><tbody>'+list+'</tbody></table></div>'
-+'<div class="olread" aria-live="polite">'+read+'</div></div>'
-+'<footer class="olstatus"><span>Items: '+rows.length+'</span><span>Unread: '+unread+'</span>'
-+'<span class="olsync">'+(L.last?'Last checked '+esc(mailWhen(L.last)):'Connected to Gmail')+'</span></footer></div>';
+const L=typeof mailLocal==='function'?mailLocal():{}, n=rows.length;
+return '<div class="olapp" role="application" aria-label="Mail"'+(O.open&&sel?' data-open="1"':'')+'>'
++'<header class="oltop"><button class="olexit" data-act="olexit" title="Back to the Ledger (Esc)">'+_olIco('back')+'<span>Ledger</span></button>'
++'<span class="olbrand"><span class="olmark">'+_olIco('mail',15)+'</span>Mail</span>'
++'<label class="olsearch">'+_olIco('find')+'<input id="olQ" type="search" placeholder="Search mail" aria-label="Search the mail" autocomplete="off" spellcheck="false" value="'+esc(O.q||'')+'"></label>'
++'<span class="olstate">'+(L.last?'Checked '+esc(mailWhen(L.last)):'Connected to Gmail')+'</span>'
++'<button class="olicon" data-act="mailcheck" title="Check for new mail" aria-label="Check for new mail">'+_olIco('sync')+'</button>'
++'<div class="olseg" role="group" aria-label="Look"><button data-act="maillook" data-look="ledger" title="The Email page as sheets: the inbox assistant, Gmail filing and the settings">Sheets</button>'
++'<button class="on" aria-pressed="true" disabled>Mail</button></div></header>'
++'<div class="olpanes"><nav class="olfolders" aria-label="Mailboxes"><div class="olfhead">Mailboxes</div>'+folders+'</nav>'
++'<section class="ollist" aria-label="'+esc(cur.name)+'"><div class="olhead"><h2>'+esc(cur.name)+'</h2><span class="olmut">'
++n+' '+(cur.id==='inbox'||cur.sub?'waiting':'email'+(n===1?'':'s'))+'</span></div><div class="olrows">'+list+'</div></section>'
++'<section class="olread" aria-live="polite">'+read+'</section></div></div>';
 }
 function mailOlExit(){ if(!(typeof macBack==='function'&&macBack())){ S.view='dash'; render(); } }
 function mailOlFilter(q){
@@ -28123,7 +28130,9 @@ document.querySelectorAll('.olapp .olrow').forEach(function(r){ r.style.display=
 function mailOlKey(ev){
 if(!document.body.classList.contains('olfull')||ev.metaKey||ev.ctrlKey||ev.altKey) return false;
 const t=ev.target, typing=t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName);
-if(ev.key==='Escape'&&!document.getElementById('modalWrap')){ if(typing&&t.id==='olQ'&&t.value){ t.value=''; mailOlFilter(''); return true; } mailOlExit(); return true; }
+if(ev.key==='Escape'&&!document.getElementById('modalWrap')){ if(typing&&t.id==='olQ'&&t.value){ t.value=''; mailOlFilter(''); return true; }
+if(S.mailOl&&S.mailOl.open&&window.innerWidth<=900){ S.mailOl.open=0; render(); return true; } mailOlExit(); return true; }
+if(ev.key==='Enter'&&t&&t.classList&&t.classList.contains('olrow')){ t.click(); return true; }
 if(typing||(ev.key!=='ArrowDown'&&ev.key!=='ArrowUp')) return false;
 const rs=[...document.querySelectorAll('.olapp .olrow')].filter(function(r){ return r.style.display!=='none'; });
 const i=rs.findIndex(function(r){ return r.classList.contains('sel'); }), j=Math.max(0,Math.min(rs.length-1,i+(ev.key==='ArrowDown'?1:-1)));
@@ -37909,9 +37918,10 @@ toast(many?(act==='assistback'?'Put '+ids.length+' emails back in your inbox':'K
 function(e){ S.assist=Object.assign({},S.assist,{busy:false,err:e.message||String(e)}); render(); });
 }
 if(act==='maillook'){ mailLookSet(b.dataset.look); render(); return; }
-if(act==='olfolder'){ S.mailOl=Object.assign({},S.mailOl,{folder:b.dataset.f,sel:null}); render(); return; }
+if(act==='olfolder'){ S.mailOl=Object.assign({},S.mailOl,{folder:b.dataset.f,sel:null,open:0}); render(); return; }
+if(act==='olclose'){ S.mailOl=Object.assign({},S.mailOl,{open:0}); render(); return; }
 if(act==='olexit'){ tapThen(ev,b,mailOlExit); return; }
-if(act==='olsel'){ S.mailOl=Object.assign({folder:'inbox'},S.mailOl,{sel:b.dataset.id}); render(); return; }
+if(act==='olsel'){ S.mailOl=Object.assign({folder:'inbox'},S.mailOl,{sel:b.dataset.id,open:1}); render(); return; }
 if(act==='mailkey'){
 const M=mailEnsure(); if(M.key) return;
 M.key=mailKeyNew(); M.scriptFrom=null; save(); render();
