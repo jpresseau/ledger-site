@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.04";
+const APP_V="v30.05";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="351f27a";
+const APP_BUILD="7b093d6";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -3934,6 +3934,7 @@ return p?{mk:p.dataset.mk,top:p.scrollTop,left:p.scrollLeft}:null; })();
 let body; try{ body=v(); }catch(e){ const r=errNote(e,'draw '+(shut?'locked':S.view)); body=errCardHtml(r,shut); }
 if(!shut&&typeof navSections==='function') body=navSections(S.view,body);
 document.getElementById('page').innerHTML=(typeof ledgerMovedHtml==='function'?ledgerMovedHtml():'')+body;
+document.body.classList.toggle('olfull',!shut&&typeof mailOlFull==='function'&&mailOlFull());
 try{
 _chartBand=chartBand();
 tilesWire(shut);
@@ -27989,6 +27990,7 @@ if((!on&&!away)||S.mailSetup) return head('Email','Chase, PayPal, eBay and Amazo
 +(on?'<div class="formrow" style="margin-bottom:8px">'+_mailBtn('mailsetupclose',null,'‹ Back to Email')+'</div>':'')
 +mailSetupSheet(M||{})+(mailLocal().err?'<div class="mailwarn">'+esc(mailLocal().err)+'</div>':'');
 const items=(M.items||[]).slice().sort(function(a,b){ return b.at-a.at; }), L=mailLocal();
+if(typeof mailOlFull==='function'&&mailOlFull()) return mailOutlookHtml(items);
 const wait=mailWaiting(), q=items.filter(function(x){ return x.kind==='receipt'&&x.state==='new'; }).length;
 const plate=function(k,v,s,alert){ return '<div class="plate'+(alert?' alert':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'; };
 let html=head('Email','Read from Gmail every time the Ledger opens, and every fifteen minutes while it is open.','')
@@ -28011,9 +28013,7 @@ let html=head('Email','Read from Gmail every time the Ledger opens, and every fi
 +plate('Refused',String(mailRefusedNew()),'since you last looked',mailRefusedNew()>0)+'</div>'+mailDeployLine();
 if(typeof mailPreviewSheet==='function') html+=mailPreviewSheet();
 if(typeof mailSelfSheet==='function') html+=mailSelfSheet();
-const ol=typeof mailLook==='function'&&mailLook()==='outlook';
-if(ol) html+=mailOutlookHtml(items);
-if(!ol) MAIL_KINDS.forEach(function(k){
+MAIL_KINDS.forEach(function(k){
 const rows=items.filter(function(x){ return x.kind===k[0]&&x.state==='new'; });
 if(!rows.length) return;
 const quiet=!MAIL_ACT[k[0]];
@@ -28025,10 +28025,10 @@ html+='<div class="sheet'+(quiet?' mailquiet':' nofold')+'"><h3><span aria-hidde
 if(typeof mailAssistSheet==='function') html+=mailAssistSheet();
 if(typeof mailFileSheet==='function') html+=mailFileSheet();
 if(typeof mailHandledSheet==='function') html+=mailHandledSheet();
-const done=ol?[]:items.filter(function(x){ return x.moved&&x.state!=='new'&&x.state!=='ignored'; }).slice(0,40);
+const done=items.filter(function(x){ return x.moved&&x.state!=='new'&&x.state!=='ignored'; }).slice(0,40);
 if(done.length) html+='<div class="sheet"><h3>Moved out lately <span class="r">'+done.length+'</span></h3>'+_mailTbl(done)+'</div>';
-if(!ol&&!wait.length&&!items.some(function(x){ return x.state==='new'; })) html+='<div class="sheet nofold"><div class="mut" style="font-size:13px">Nothing waiting. New mail from '+esc((M.from||[]).join(', '))+' will show here.</div></div>';
-const ign=ol?[]:items.filter(function(x){ return x.state==='ignored'; });
+if(!wait.length&&!items.some(function(x){ return x.state==='new'; })) html+='<div class="sheet nofold"><div class="mut" style="font-size:13px">Nothing waiting. New mail from '+esc((M.from||[]).join(', '))+' will show here.</div></div>';
+const ign=items.filter(function(x){ return x.state==='ignored'; });
 if(ign.length) html+='<div class="sheet mailquiet"><h3><span aria-hidden="true">🔕</span> Ignored <span class="r">'+ign.length+'</span></h3>'
 +'<div class="formrow" style="gap:6px;border:none;padding:0 0 6px">'+_mailBtn('mailigntoggle',null,S.mailIgn?'Hide them':'Show them')
 +'<span class="mut" style="font-size:12px">Emails you said have nothing to do with your money, and the ones like them since.</span></div>'
@@ -28057,6 +28057,7 @@ function mailLookPick(){
 const L=mailLook(), b=function(v,txt){ return '<button class="chip sm'+(L===v?' on':'')+'" data-act="maillook" data-look="'+v+'" aria-pressed="'+(L===v)+'">'+txt+'</button>'; };
 return '<span class="mut maillookl" style="font-size:12px;margin-left:auto">Look</span>'+b('ledger','Ledger')+b('outlook','Outlook');
 }
+function mailOlFull(){ return S.view==='mail'&&mailLook()==='outlook'&&typeof mailLinked==='function'&&mailLinked()&&!S.mailSetup; }
 function mailOlFolders(items){
 const by=function(f){ return items.filter(f).sort(function(a,b){ return b.at-a.at; }); };
 const out=[{id:'inbox',name:'Inbox',ico:'📥',rows:by(function(x){ return x.state==='new'; }),count:1}];
@@ -28066,10 +28067,12 @@ out.push({id:'done',name:'Handled',ico:'✅',rows:by(function(x){ return x.state
 out.push({id:'ignored',name:'Ignored',ico:'🔕',rows:by(function(x){ return x.state==='ignored'; }).slice(0,300)});
 return out;
 }
+const _OL_WAFFLE='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">'+[2,7,12].map(function(y){ return [2,7,12].map(function(x){ return '<rect x="'+x+'" y="'+y+'" width="2.4" height="2.4" fill="currentColor"/>'; }).join(''); }).join('')+'</svg>';
 function mailOutlookHtml(items){
 const O=S.mailOl=S.mailOl||{folder:'inbox',sel:null};
 const F=mailOlFolders(items), cur=F.find(function(f){ return f.id===O.folder; })||F[0];
 const rows=cur.rows, sel=rows.find(function(x){ return x.id===O.sel; })||rows[0]||null;
+if(sel) O.sel=sel.id;
 const who=function(it){ return mailName(it.from)||it.who||it.from||'—'; };
 const when=function(it){ const d=new Date(it.at), t=mailDay(it)===todayISO();
 return t?((d.getHours()%12)||12)+':'+String(d.getMinutes()).padStart(2,'0')+(d.getHours()<12?' AM':' PM'):fD(mailDay(it)); };
@@ -28078,29 +28081,59 @@ return '<button class="olfolder'+(f===cur?' on':'')+(f.sub?' sub':'')+'" data-ac
 +'<span class="olfi" aria-hidden="true">'+f.ico+'</span><span class="olfn">'+esc(f.name)+'</span>'
 +(f.count&&n?'<span class="olfc">'+n+'</span>':'')+'</button>'; }).join('');
 const list=rows.length?rows.map(function(it){
-return '<tr class="olrow'+(it.state==='new'?' unread':'')+(sel&&it.id===sel.id?' sel':'')+'" data-act="olsel" data-id="'+esc(it.id)+'">'
+const q=(who(it)+' '+(it.subj||'')+' '+(it.text||'').slice(0,400)).toLowerCase();
+return '<tr class="olrow'+(it.state==='new'?' unread':'')+(sel&&it.id===sel.id?' sel':'')+'" data-act="olsel" data-id="'+esc(it.id)+'"'
++' data-q="'+esc(q)+'"'+(O.q&&q.indexOf(O.q)<0?' style="display:none"':'')+'>'
 +'<td class="olfrom">'+esc(who(it))+'<div class="olsubj">'+esc(it.subj||'(no subject)')+'</div></td>'
 +'<td class="olwhen">'+esc(when(it))+(it.amt!=null?'<div class="olamt">'+money(it.amt)+'</div>':'')+'</td></tr>'; }).join('')
 :'<tr><td class="olempty" colspan="2">We didn’t find anything to show here.</td></tr>';
 let read='<div class="olempty">Select an item to read</div>';
 if(sel){
 const addr=typeof mailAddr==='function'?mailAddr(sel.from):'', nm=who(sel);
-read='<div class="olacts">'+mailRowActs(sel)+'</div>'
-+'<h2 class="olrsubj">'+esc(sel.subj||'(no subject)')+'</h2>'
+read='<h2 class="olrsubj">'+esc(sel.subj||'(no subject)')+'</h2>'
 +'<div class="olmeta"><span class="olav" aria-hidden="true">'+esc((nm||'?').trim().charAt(0).toUpperCase())+'</span>'
 +'<div><div class="olsender"><b>'+esc(nm)+'</b>'+(addr&&addr!==nm?' &lt;'+esc(addr)+'&gt;':'')+'</div>'
 +'<div class="olwhenfull">'+esc(mailWhen(sel.at))+(sel.amt!=null?' · '+money(sel.amt):'')+(sel.card?' · card ••'+esc(sel.card):'')+'</div></div></div>'
 +(sel.note||sel.why?'<div class="olnote">'+esc([sel.note,sel.why].filter(Boolean).join(' · '))+'</div>':'')
 +(typeof mailAttRow==='function'?mailAttRow(sel):'')
-+'<div class="olbody">'+(sel.text?esc(sel.text):'<span class="mut">The text of this email is no longer kept.</span>')+'</div>';
++'<div class="olbody">'+(sel.text?esc(sel.text):'<span class="olmut">The text of this email is no longer kept.</span>')+'</div>';
 }
-return '<div class="olwrap"><div class="olbar"><span class="olapp">'+esc(cur.name)+' – The Ledger</span>'
-+'<span class="olcount">'+rows.length+' item'+(rows.length===1?'':'s')+'</span></div>'
-+'<div class="olpanes"><nav class="olfolders" aria-label="Folders"><div class="olfhead">Favorites</div>'+folders+'</nav>'
-+'<div class="ollist"><div class="olhead"><span>All</span><span class="mut">By Date ↓</span></div>'
+const unread=F[0].rows.length, L=typeof mailLocal==='function'?mailLocal():{};
+return '<div class="olapp" role="application" aria-label="Outlook">'
++'<header class="oltop"><button class="olwaffle" data-act="olexit" title="Back to the Ledger (Esc)" aria-label="Back to the Ledger">'+_OL_WAFFLE+'</button>'
++'<span class="olbrand">Outlook</span>'
++'<div class="olsearch"><input id="olQ" type="search" placeholder="Search" aria-label="Search the mail" autocomplete="off" spellcheck="false" value="'+esc(O.q||'')+'"></div>'
++'<span class="olme" title="The Ledger" aria-hidden="true">L</span></header>'
++'<div class="olribbon"><div class="oltabs"><button class="oltab olfile" data-act="olexit">File</button><span class="oltab on">Home</span></div>'
++'<div class="olcmds"><div class="olgrp"><button class="btn ghost sm" data-act="mailcheck">⟳ Send/Receive</button></div>'
++(sel?'<div class="olgrp olselacts">'+mailRowActs(sel)+'</div>':'')
++'<div class="olgrp olend"><button class="btn ghost sm" data-act="maillook" data-look="ledger" title="The Email page as the Ledger draws it: the inbox assistant, Gmail filing and the settings">Ledger look</button></div></div></div>'
++'<div class="olpanes"><nav class="olfolders" aria-label="Folders"><div class="olfhead">The Ledger</div>'+folders+'</nav>'
++'<div class="ollist"><div class="olhead"><span>'+esc(cur.name)+'</span><span class="olmut">By Date ↓</span></div>'
 +'<table class="oltbl"><tbody>'+list+'</tbody></table></div>'
-+'<div class="olread" aria-live="polite">'+read+'</div></div></div>';
++'<div class="olread" aria-live="polite">'+read+'</div></div>'
++'<footer class="olstatus"><span>Items: '+rows.length+'</span><span>Unread: '+unread+'</span>'
++'<span class="olsync">'+(L.last?'Last checked '+esc(mailWhen(L.last)):'Connected to Gmail')+'</span></footer></div>';
 }
+function mailOlExit(){ if(!(typeof macBack==='function'&&macBack())){ S.view='dash'; render(); } }
+function mailOlFilter(q){
+const s=String(q||'').trim().toLowerCase(); if(S.mailOl) S.mailOl.q=s;
+document.querySelectorAll('.olapp .olrow').forEach(function(r){ r.style.display=!s||String(r.dataset.q||'').indexOf(s)>=0?'':'none'; });
+}
+function mailOlKey(ev){
+if(!document.body.classList.contains('olfull')||ev.metaKey||ev.ctrlKey||ev.altKey) return false;
+const t=ev.target, typing=t&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName);
+if(ev.key==='Escape'&&!document.getElementById('modalWrap')){ if(typing&&t.id==='olQ'&&t.value){ t.value=''; mailOlFilter(''); return true; } mailOlExit(); return true; }
+if(typing||(ev.key!=='ArrowDown'&&ev.key!=='ArrowUp')) return false;
+const rs=[...document.querySelectorAll('.olapp .olrow')].filter(function(r){ return r.style.display!=='none'; });
+const i=rs.findIndex(function(r){ return r.classList.contains('sel'); }), j=Math.max(0,Math.min(rs.length-1,i+(ev.key==='ArrowDown'?1:-1)));
+if(!rs[j]||j===i) return true;
+S.mailOl=Object.assign({folder:'inbox'},S.mailOl,{sel:rs[j].dataset.id}); render();
+const n=document.querySelector('.olapp .olrow.sel'); if(n&&n.scrollIntoView) n.scrollIntoView({block:'nearest'});
+return true;
+}
+document.addEventListener('input',function(ev){ if(ev.target&&ev.target.id==='olQ') mailOlFilter(ev.target.value); });
+document.addEventListener('keydown',function(ev){ if(mailOlKey(ev)) ev.preventDefault(); });
 function txAll(){
 const out=[];
 const _RX=reconciledRefs(), RXM=new Set(Object.keys(_RX.entry||{}).map(k=>k.slice(0,k.indexOf('|'))));
@@ -37877,6 +37910,7 @@ function(e){ S.assist=Object.assign({},S.assist,{busy:false,err:e.message||Strin
 }
 if(act==='maillook'){ mailLookSet(b.dataset.look); render(); return; }
 if(act==='olfolder'){ S.mailOl=Object.assign({},S.mailOl,{folder:b.dataset.f,sel:null}); render(); return; }
+if(act==='olexit'){ tapThen(ev,b,mailOlExit); return; }
 if(act==='olsel'){ S.mailOl=Object.assign({folder:'inbox'},S.mailOl,{sel:b.dataset.id}); render(); return; }
 if(act==='mailkey'){
 const M=mailEnsure(); if(M.key) return;
@@ -42631,7 +42665,7 @@ computeInsights,bookIntegrity,taxOpenMoney,taxOpenMoneyHtml,integrityHtml,_grpMo
 RCP,RCP_PROMPT,mailVouched,mailClaudeApply,mailClaudeSweep,mailClaudeRec,mailByHand,MAIL_CLAUDE_WHAT,_mailAssistTake,fxCode,fxOfText,fxMoney,fxDay,fxPending,fxRate,fxApply,fxSetCur,fxConvert,fxAfterRead,fxPanel,FX_CODES,FX_SOURCES,FX_WAIT,_fxCache,vendorIndex,matchVendor,suggestDest,commitReceipt,rcpCatIndex,rcpQueueHeal,catLand,normEx,parseJSONish,seedLines,guessCat,catForItem,
 rcpAddText,rcpClipApply,rcpLogEdit,rcpLogSave,rcpFiledEntries,rcpEditable,_rcpApplyText,rcpLines,rcpField,vnorm,wordIn,isTender,rcpDuplicate,getKey,setKey,_keyOnDisk,rcpKeyState,rcpNoteErr,rcpKeyWall,destLabel,DESTS,destsFor,destReady,callClaude,rcpTestKey,RCP_MODEL,keyFingerprint,keyShapeWarning,monthTarget,monthOptions,monthTemplateFor,ensureMonth,cardBrand,cardLast4,cardLabel,byDate,_r4SortRows,r4SortBy,R4_SORT0,_rbsPayParse,_rbsAlloc,_rbsDiscount,_rbsBands,_rbsSummary,_rbsFoots,RBS_ST,_rbsEarned,_rbsPairReturns,r4Payouts,r4AutoPay,r4Fortnight,r4Resync,r4ResyncSay,r4FillPlan,r4LastProj,R4_DAY,r4BackFor,r4PaidWhy,r4PaidNear,r4PaidFix,r4PaidWhySummary,r4MarkPaid,r4Unpay,seriesAddOpen,seriesAddSave,seriesRenOpen,seriesRenSave,r4Tie,r4TieSet,r4Untie,r4TieRefs,r4TieHas,r4OneCheck,r4OneCheckTake,r4CfIndex,r4PaidIndex,r4OwnsLine,reconciledRefs,reconClaimKey,reconReceiptIndex,reconReceiptAt,reconReceiptRemoved,reconReceiptRefsHeal,reconBehindReceipts,reconBookCandidates,reconReview,reconReviewLink,workList,workEmployer,workLabel,workFind,workReceipt,workRcpIds,workLine,workAdd,workRelease,workDel,workFromLine,workUnlink,workSubmit,workPaid,workReopen,workSummary,workCsv,_reconPaidOn,_stmtYearInCycle,rcpExtract,HIDDEN_VIEWS,archHas,archPretty,archShape,archLabel,archKeys,nav,grp,aliasSet,aliasGet,dayParse,passStrength,syncPassRisk,localOnly,setLocalOnly,syncRemember,syncSetRemember,syncRulesProbe,syncAcctProbe,fsInjectAnon,_rulesAcctSay,securityPanel,rulesPanel,rulesText,syncErrText,fbConfig,fbSet,fbOwn,PF_COLL,PF_COLL_OLD,projectPanel,syncRepass,syncRepassLeft,syncRepassFinish,syncSetup,brandForLast4,parseHomeDepotEmail,parseHomeDepotReturn,parseHomeDepotStore,parseLowes,parseAmazonOrder,parseLineTableInvoice,parseLoosePdf,knownVendors,
 detectReceipt,setScreenCheck,_detIsScreen,_detTextOutside,imgToData,rcpSetCrop,rcpRedetect,_detSay,rcpAddFiles,detOverlay,catForItem,GRPCAT,rcpSplit,rcpAlloc,rcpTipParse,rcpPreTip,rcpSpreadTip,reconGap,reconFxGap,reconReceiptCand,reconAgreed,reconRefEq,reconVetoed,axisTick,axisLabelIdx,rcpFileable,rcpFileAll,
-bookShut,fbPicked,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,mailLook,mailLookSet,mailOlFolders,mailOutlookHtml,MAIL_LOOK_K,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
+bookShut,fbPicked,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,mailLook,mailLookSet,mailOlFolders,mailOutlookHtml,MAIL_LOOK_K,mailOlFull,mailOlExit,mailOlFilter,mailOlKey,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
 BIO_K,bioSaved,bioHave,bioSupported,bioForget,bioEnrol,bioOpen,bioReseal,bioErr,LS_ENC,LOCK_K,mailKeyOff,mailKeyCarry,mailKeyElsewhere,mailOldScriptWords,MAIL_STMT_NOTICE_RE,mailAssistUnread,_maUnread,MAIL_ASSIST_V22,MAIL_FX_AMT,mailHasFx,mailRbsStmtSettle,mailRbsSelf,mailRbsIs,mailRbsMay,mailRbsFrom,mailRbsInvoices,mailRbsStatement,mailRbsPayment,mailRbsWhy,mailRbsResort,mailRbsRun,mailRbsMore,mailRbsUndo,rbsHeld,rbsInvSort,rbsInvAdd,rbsStmtKeep,rbsStmts,rbsSvcAdd,rbsPayFind,rbsPaidBy,rbsPayBook,rbsMailUndo,rbsAcctPanel,MAIL_RBS_DAYS,MAIL_RBS_BACK,MAIL_RBS_FETCH,RENO_TABS,RENO_TWIN_DAYS,RENO_TWIN_FAR,renoProjectName,renoTrips,renoTwinsIn,renoTwinsAll,renoTwinWhat,renoTwinWords,renoTwinOff,renoTwinBar,NY_TABLES,NY_TABLE_SOURCE,NY_LINE_LABEL,NY_PRINT,NY_TUITION_CAP,nyCareCredit,nyTuitionCredit,nyCareFedRate,nyCareRate,nyCareApplicable,nyP,nyMarg,nySingle,nyMainTax,nySupplemental,nyRecaptureTax,nyStateTax,nycTax,nyStdDeduction,nyItemized,nyItemizedPhaseOut,nyItemizedStep,nyHouseholdCredit,nycHouseholdCredit,nyEmpireChildCredit,nycSchoolCredit,nyReturn,NY_ANSWERS,nyAnswers,nyAnswerSet,nyCityFor,nyInputs,nySecondOpinion,nyReturnHtml,nyPackBlock,nyPackCheck,nyOpenList,nyLinesShown,_inflate,inflateBudget,INFLATE_CAP,INFLATE_DOC,DEVSEAL_K,devSlots,devRead,devWrite,devOpen,devSealOn,devSealOff,devForget,devCloudSealed,devSettled,get _devOpen(){return _devOpen;},xlsxBoldMarks,zipEntries,nyItemizedLimit,nyItemizedSubtract,nyItemizedCut,nyPriorBalance,
 syncNow,syncPass,syncSetPass,syncMarkRestored,syncRestored,syncIdless,syncPayload,SYNCST,applySynced,syncConflict,sha256,fsInject,PF_CHUNK,seedHash,
 syncContain,syncTally,syncCompareRows,syncKeys,syncPeek,syncUserBusy,syncAutoHold,syncWhyBlocked,syncHeldTrack,syncHeldFor,syncHeldPending,syncHeldWords,syncHeldLoud,syncHeldBar,HELD_LOUD,syncAutoFailed,autoPull,setAutoPull,AUTO_PULL,syncPaint,syncLocalTs,syncDevId,syncDevSince,syncDevStamp,syncPeers,_syncRosterMerge,_syncRosterRead,PF_DEV_CAP,PF_DEV_QUIET,
