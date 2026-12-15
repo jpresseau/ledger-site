@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.10";
+const APP_V="v30.11";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="f2e3661";
+const APP_BUILD="30043cb";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -29095,7 +29095,7 @@ return b!=null?' <span class="mut" style="font-weight:400">on '+money(b)+'</span
 .map(function(b){ return '<option value="'+b+'"'+(b===(ex.cardBrand||'')?' selected':'')+'>'+(b||'—')+'</option>'; }).join('')
 +'</select></div>'
 +'<div class="fld"><label>Last 4</label><input data-rf="cardlast4" inputmode="numeric" maxlength="4" '
-+'placeholder="7839" value="'+esc(ex.cardLast4||'')+'"></div>'
++'placeholder="5207" value="'+esc(ex.cardLast4||'')+'"></div>'
 +'</div>'
 +'<div class="fld" style="margin-bottom:10px"><label>File into<span class="conf '+cc+'">'+cf+'% match</span></label>'
 +'<select data-rf="kind">'+destsFor(D.kind).map(([k,l])=>'<option value="'+k+'"'+(k===D.kind?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'
@@ -33874,7 +33874,7 @@ const RCP_PROMPT='You are reading a photograph of a purchase receipt. Return ONL
 +'"delivery" is any delivery, shipping or freight charge shown as its own line, else null \u2014 it is part of what was charged and naming it stops it looking unexplained.\n'
 +'"tip" is a gratuity written on or printed on the slip \u2014 a restaurant or bar tab usually has one, handwritten on the customer copy. Read the amount, not the percentage, and null if there is none. Same reason as delivery: it is on the document, so it is not unexplained.\n'
 +'Card: receipts mask the number. "card_brand" is Visa, Mastercard, Amex, Discover, Debit, Cash or Checking. '
-+'"card_last4" is EXACTLY the last four digits printed (e.g. "7839") — never more than four, and null if none are shown.\n'
++'"card_last4" is EXACTLY the last four digits printed (e.g. "5207") — never more than four, and null if none are shown.\n'
 +'"group": many stores print department headings above blocks of items (GROCERY, PRODUCE, HOME, TOYS, '
 +'BEAUTY, PETS, HARDWARE, ELECTRONICS…). Give each item the heading printed above it, verbatim. '
 +'If the receipt prints no headings, infer a short one-or-two-word department for the item instead.\n'
@@ -34504,7 +34504,7 @@ let body='<div class="formrow"><label>Date</label>'
 +'<input type="date" id="reDate" value="'+esc(r.date||'')+'">'
 +'<label>Merchant</label><input id="reMerch" value="'+esc(r.merchant||'')+'" style="flex:1;min-width:150px"></div>'
 +'<div class="formrow"><label>Paid with</label>'
-+'<input id="reCard" value="'+esc(r.card||'')+'" placeholder="Mastercard ••7839" style="min-width:170px">'
++'<input id="reCard" value="'+esc(r.card||'')+'" placeholder="Mastercard ••5207" style="min-width:170px">'
 +'<label>Total'+(r.tip?' <span class="mut" style="font-weight:400">tip included</span>':'')+'</label>'
 +'<input id="reTotal" inputmode="decimal" value="'+(r.total!=null?r.total:'')+'"'
 +(split?' disabled title="Split receipts total their parts"':'')+' style="width:110px"></div>'
