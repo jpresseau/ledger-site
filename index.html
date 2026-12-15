@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-f/WcRs+VygfAVva9nCS7zfRfRu9+Ti3Q6KQ7zAQpFlE=' 'sha256-nAwfMcvkZjX6vgNfZBht6alaNqjlmpMoGSf8GNfhJPQ=' https://www.gstatic.com/firebasejs/ https://apis.google.com/ https://cdn.plaid.com/link/v2/stable/link-initialize.js; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://*.firebaseapp.com https://*.web.app https://cdn.plaid.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MocPgmguYx0YghrdDynSe+OQqStDeegFkpTXgGC0KhQ=' 'sha256-f/WcRs+VygfAVva9nCS7zfRfRu9+Ti3Q6KQ7zAQpFlE=' 'sha256-nAwfMcvkZjX6vgNfZBht6alaNqjlmpMoGSf8GNfhJPQ=' https://www.gstatic.com/firebasejs/ https://apis.google.com/ https://cdn.plaid.com/link/v2/stable/link-initialize.js; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://*.firebaseapp.com https://*.web.app https://cdn.plaid.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <!-- minimum-scale=1 is what makes "zoomed all the way out" mean "filling the
      screen". Without it iOS lets a pinch take the page BELOW 100%, and there is
      nothing under a page narrower than the screen — the rail's own border stops
@@ -11,6 +11,16 @@
      viewport-fit=cover stays; see the status-bar note below for why the pair of
      them is delicate on iOS. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<script>
+(function(){
+var h=location.hostname, srv='';
+if(location.protocol!=='https:'||h==='localhost'||h==='127.0.0.1'||h==='[::1]') return;
+try{ srv=localStorage.getItem('pfLedger_serverUrl')||''; }catch(e){}
+if(/^http:\/\/(localhost|127\.0\.0\.1)([:/]|$)/i.test(srv)) return;
+var m=document.createElement('meta'); m.httpEquiv='Content-Security-Policy'; m.content="connect-src 'self' https:";
+document.head.appendChild(m);
+})();
+</script>
 <title>The Ledger</title>
 <meta name="description" content="Eighteen years of personal finance, and a camera that files receipts.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3153,8 +3163,8 @@ setTimeout(function(){ if(!window.__PF_OK) show(lastWhy||'The app did not finish
 });
 })();
 </script>
-<!-- for a page before v29.54, which reads its build here: const APP_BUILD="52089b6" -->
-<script src="app.js?v=52089b6"></script>
+<!-- for a page before v29.54, which reads its build here: const APP_BUILD="92fe2ad" -->
+<script src="app.js?v=92fe2ad"></script>
 
 <script>
 (function(){
