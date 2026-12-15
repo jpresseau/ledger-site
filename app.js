@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.11";
+const APP_V="v30.12";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="30043cb";
+const APP_BUILD="e7dadce";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -29103,6 +29103,7 @@ return b!=null?' <span class="mut" style="font-weight:400">on '+money(b)+'</span
 +dfields+lines
 +'<div class="formrow"><button class="btn" data-act="rcpfile" data-id="'+sel.id+'">File it</button>'
 +'<button class="btn ghost" data-act="rcpretry" data-id="'+sel.id+'">Re-read photo</button>'
++(typeof rcgOrderFits==='function'&&rcgOrderFits(sel)?'<button class="btn ghost" data-act="rcpgarage" data-id="'+sel.id+'">Copy for RC Garage</button>':'')
 +'<label style="font-size:11.5px;color:var(--sub);display:flex;align-items:center;gap:5px"><input type="checkbox" data-act="rcpkeep"'+(S.rcp.keepImg?' checked':'')+'> keep a thumbnail</label></div>'
 +'</div></div></div>';
 }
@@ -34713,6 +34714,51 @@ return '<div class="sheet rcptwice"><h3>Filed twice? <span class="r">'+T.length+
 +(p.month?' <button class="btn sm" data-act="rcptwice" data-k="'+p.keep+'" data-d="'+p.dup+'">Keep mine</button>'
 :' <span class="mut">filed elsewhere: remove it from the log by hand</span>')+'</div>'; }).join('')+'</div>';
 }
+const RCG_ORDER_V=1, RCG_ORDER_MAX=60;
+function _rgNorm(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+function _rgWords(s){ return String(s||'').toLowerCase().split(/[^a-z0-9]+/).filter(function(w){ return w.length>=4; }); }
+function rcgWantFor(desc,sku,want){
+const hay=(' '+String(desc||'')+' '+String(sku||'')+' ').toLowerCase(), hayN=_rgNorm(hay), list=Array.isArray(want)?want:[];
+for(let i=0;i<list.length;i++){ const n=_rgNorm(list[i]&&list[i].num); if(n.length>=4&&hayN.indexOf(n)>=0) return list[i]; }
+for(let i=0;i<list.length;i++){ const ws=_rgWords(list[i]&&list[i].what); if(ws.length>=2&&ws.every(function(w){ return hay.indexOf(w)>=0; })) return list[i]; }
+return null;
+}
+function rcgOrderOf(it,want){
+const ex=(it&&it.ex)||{}, items=(ex.items||[]).slice(0,RCG_ORDER_MAX);
+return {shop:String(ex.merchant||'').slice(0,80),date:ex.date||'',total:ex.total!=null?ex.total:null,cur:ex.cur||'USD',
+lines:items.map(function(i){ const w=rcgWantFor(i.description,i.sku,want);
+return {what:String(i.description||'').slice(0,120),sku:i.sku!=null?String(i.sku).slice(0,40):'',qty:i.qty!=null?i.qty:1,
+price:i.unit_price!=null?i.unit_price:(i.total!=null?i.total:null),
+want:w?{num:String(w.num||''),brand:String(w.brand||''),what:String(w.what||''),car:String(w.car||'')}:null}; })};
+}
+function rcgOrderText(order,at){
+return 'LEDGERORDER1:'+btoa(unescape(encodeURIComponent(JSON.stringify({v:RCG_ORDER_V,at:at||Date.now(),order:order}))));
+}
+function _rgWanted(){ try{ return typeof wantedFromGarage==='function'?(wantedFromGarage()||[]):[]; }catch(e){ return []; } }
+function rcgOrderFits(it){
+const ex=it&&it.ex; if(!ex||!(ex.items||[]).length) return false;
+const hay=((ex.merchant||'')+' '+(ex.category_guess||'')+' '+ex.items.map(function(i){ return i.description||''; }).join(' ')).toLowerCase();
+if(((typeof KWCAT!=='undefined'&&KWCAT.Hobbies)||[]).some(function(w){ return hay.indexOf(w)>=0; })) return true;
+const want=_rgWanted();
+return !!want.length&&ex.items.some(function(i){ return !!rcgWantFor(i.description,i.sku,want); });
+}
+function rcgOrderCopy(id){
+const it=RCP.queue.find(function(q){ return String(q.id)===String(id); }); if(!it) return null;
+const order=rcgOrderOf(it,_rgWanted()), txt=rcgOrderText(order), n=order.lines.length, k=order.lines.filter(function(l){ return l.want; }).length;
+const said='Copied for RC Garage: '+n+' line'+(n===1?'':'s')+(k?', '+k+' it is looking for':'')+'. Paste it in RC Garage.';
+const show=function(){
+modal('Copy for RC Garage','<p style="margin:0 0 10px">'+esc(order.shop||'This order')+', '+n+' line'+(n===1?'':'s')+(k?', '+k+' RC Garage is looking for':'')
++'. Copy this text and paste it in RC Garage.</p><textarea id="rcgOrderText" readonly spellcheck="false" aria-label="The order for RC Garage" '
++'style="width:100%;height:110px;font-family:ui-monospace,monospace;font-size:11px">'+esc(txt)+'</textarea>',
+'<button class="btn" data-act="mclose">Done</button>');
+const ta=document.getElementById('rcgOrderText'); if(ta){ ta.focus(); ta.select(); }
+};
+try{
+if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ toast(said,'ok'); },show);
+else show();
+}catch(e){ show(); }
+return txt;
+}
 const FOODSPLIT_WORDS={
 Restaurants:['restaurant','pizza','pizzeria','cafe','café','coffee','diner','sushi','grill','kitchen','bagel','deli','bistro',
 'taqueria','taco','burger','bbq','tavern','steakhouse','ramen','thai','noodle','trattoria','cantina','bar & grill','tst*',
@@ -35355,6 +35401,7 @@ toast(r.parsed?('Read on this device — '+(r.merchant?r.merchant+' — ':'')+(r
 :'Nothing read as a receipt — enter it against the paste','ok');
 }
 else if(act==='rcpretry'){ rcpRedetect(Number(b.dataset.id)); }
+else if(act==='rcpgarage'){ rcgOrderCopy(b.dataset.id); }
 else if(act==='fxretry'){ const it=RCP.queue.find(x=>x.id===Number(b.dataset.id)); if(it) fxConvert(it); render(); }
 else if(act==='rcplocalfix'){ setLocalOnly(false); rcpRedetect(Number(b.dataset.id)); }
 else if(act==='rcpmanual'){ try{ rcpManual(Number(b.dataset.id)); }
@@ -42699,7 +42746,7 @@ computeInsights,bookIntegrity,taxOpenMoney,taxOpenMoneyHtml,integrityHtml,_grpMo
 RCP,RCP_PROMPT,mailVouched,mailClaudeApply,mailClaudeSweep,mailClaudeRec,mailByHand,MAIL_CLAUDE_WHAT,_mailAssistTake,fxCode,fxOfText,fxMoney,fxDay,fxPending,fxRate,fxApply,fxSetCur,fxConvert,fxAfterRead,fxPanel,FX_CODES,FX_SOURCES,FX_WAIT,_fxCache,vendorIndex,matchVendor,suggestDest,commitReceipt,rcpCatIndex,rcpQueueHeal,catLand,normEx,parseJSONish,seedLines,guessCat,catForItem,
 rcpAddText,rcpClipApply,rcpLogEdit,rcpLogSave,rcpFiledEntries,rcpEditable,_rcpApplyText,rcpLines,rcpField,vnorm,wordIn,isTender,rcpDuplicate,getKey,setKey,_keyOnDisk,rcpKeyState,rcpNoteErr,rcpKeyWall,destLabel,DESTS,destsFor,destReady,callClaude,rcpTestKey,RCP_MODEL,keyFingerprint,keyShapeWarning,monthTarget,monthOptions,monthTemplateFor,ensureMonth,cardBrand,cardLast4,cardLabel,byDate,_r4SortRows,r4SortBy,R4_SORT0,_rbsPayParse,_rbsAlloc,_rbsDiscount,_rbsBands,_rbsSummary,_rbsFoots,RBS_ST,_rbsEarned,_rbsPairReturns,r4Payouts,r4AutoPay,r4Fortnight,r4Resync,r4ResyncSay,r4FillPlan,r4LastProj,R4_DAY,r4BackFor,r4PaidWhy,r4PaidNear,r4PaidFix,r4PaidWhySummary,r4MarkPaid,r4Unpay,seriesAddOpen,seriesAddSave,seriesRenOpen,seriesRenSave,r4Tie,r4TieSet,r4Untie,r4TieRefs,r4TieHas,r4OneCheck,r4OneCheckTake,r4CfIndex,r4PaidIndex,r4OwnsLine,reconciledRefs,reconClaimKey,reconReceiptIndex,reconReceiptAt,reconReceiptRemoved,reconReceiptRefsHeal,reconBehindReceipts,reconBookCandidates,reconReview,reconReviewLink,workList,workEmployer,workLabel,workFind,workReceipt,workRcpIds,workLine,workAdd,workRelease,workDel,workFromLine,workUnlink,workSubmit,workPaid,workReopen,workSummary,workCsv,_reconPaidOn,_stmtYearInCycle,rcpExtract,HIDDEN_VIEWS,archHas,archPretty,archShape,archLabel,archKeys,nav,grp,aliasSet,aliasGet,dayParse,passStrength,syncPassRisk,localOnly,setLocalOnly,syncRemember,syncSetRemember,syncRulesProbe,syncAcctProbe,fsInjectAnon,_rulesAcctSay,securityPanel,rulesPanel,rulesText,syncErrText,fbConfig,fbSet,fbOwn,PF_COLL,PF_COLL_OLD,projectPanel,syncRepass,syncRepassLeft,syncRepassFinish,syncSetup,brandForLast4,parseHomeDepotEmail,parseHomeDepotReturn,parseHomeDepotStore,parseLowes,parseAmazonOrder,parseLineTableInvoice,parseLoosePdf,knownVendors,
 detectReceipt,setScreenCheck,_detIsScreen,_detTextOutside,imgToData,rcpSetCrop,rcpRedetect,_detSay,rcpAddFiles,detOverlay,catForItem,GRPCAT,rcpSplit,rcpAlloc,rcpTipParse,rcpPreTip,rcpSpreadTip,reconGap,reconFxGap,reconReceiptCand,reconAgreed,reconRefEq,reconVetoed,axisTick,axisLabelIdx,rcpFileable,rcpFileAll,
-bookShut,fbPicked,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,mailLook,mailLookSet,mailOlFolders,mailOutlookHtml,MAIL_LOOK_K,mailOlFilter,mailOlKey,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
+bookShut,fbPicked,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,mailLook,mailLookSet,mailOlFolders,mailOutlookHtml,MAIL_LOOK_K,mailOlFilter,mailOlKey,rcgWantFor,rcgOrderOf,rcgOrderText,rcgOrderFits,rcgOrderCopy,RCG_ORDER_V,wantedFromGarage,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
 BIO_K,bioSaved,bioHave,bioSupported,bioForget,bioEnrol,bioOpen,bioReseal,bioErr,LS_ENC,LOCK_K,mailKeyOff,mailKeyCarry,mailKeyElsewhere,mailOldScriptWords,MAIL_STMT_NOTICE_RE,mailAssistUnread,_maUnread,MAIL_ASSIST_V22,MAIL_FX_AMT,mailHasFx,mailRbsStmtSettle,mailRbsSelf,mailRbsIs,mailRbsMay,mailRbsFrom,mailRbsInvoices,mailRbsStatement,mailRbsPayment,mailRbsWhy,mailRbsResort,mailRbsRun,mailRbsMore,mailRbsUndo,rbsHeld,rbsInvSort,rbsInvAdd,rbsStmtKeep,rbsStmts,rbsSvcAdd,rbsPayFind,rbsPaidBy,rbsPayBook,rbsMailUndo,rbsAcctPanel,MAIL_RBS_DAYS,MAIL_RBS_BACK,MAIL_RBS_FETCH,RENO_TABS,RENO_TWIN_DAYS,RENO_TWIN_FAR,renoProjectName,renoTrips,renoTwinsIn,renoTwinsAll,renoTwinWhat,renoTwinWords,renoTwinOff,renoTwinBar,NY_TABLES,NY_TABLE_SOURCE,NY_LINE_LABEL,NY_PRINT,NY_TUITION_CAP,nyCareCredit,nyTuitionCredit,nyCareFedRate,nyCareRate,nyCareApplicable,nyP,nyMarg,nySingle,nyMainTax,nySupplemental,nyRecaptureTax,nyStateTax,nycTax,nyStdDeduction,nyItemized,nyItemizedPhaseOut,nyItemizedStep,nyHouseholdCredit,nycHouseholdCredit,nyEmpireChildCredit,nycSchoolCredit,nyReturn,NY_ANSWERS,nyAnswers,nyAnswerSet,nyCityFor,nyInputs,nySecondOpinion,nyReturnHtml,nyPackBlock,nyPackCheck,nyOpenList,nyLinesShown,_inflate,inflateBudget,INFLATE_CAP,INFLATE_DOC,DEVSEAL_K,devSlots,devRead,devWrite,devOpen,devSealOn,devSealOff,devForget,devCloudSealed,devSettled,get _devOpen(){return _devOpen;},xlsxBoldMarks,zipEntries,nyItemizedLimit,nyItemizedSubtract,nyItemizedCut,nyPriorBalance,
 syncNow,syncPass,syncSetPass,syncMarkRestored,syncRestored,syncIdless,syncPayload,SYNCST,applySynced,syncConflict,sha256,fsInject,PF_CHUNK,seedHash,
 syncContain,syncTally,syncCompareRows,syncKeys,syncPeek,syncUserBusy,syncAutoHold,syncWhyBlocked,syncHeldTrack,syncHeldFor,syncHeldPending,syncHeldWords,syncHeldLoud,syncHeldBar,HELD_LOUD,syncAutoFailed,autoPull,setAutoPull,AUTO_PULL,syncPaint,syncLocalTs,syncDevId,syncDevSince,syncDevStamp,syncPeers,_syncRosterMerge,_syncRosterRead,PF_DEV_CAP,PF_DEV_QUIET,
