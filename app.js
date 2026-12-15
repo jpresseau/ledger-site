@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.12";
+const APP_V="v30.13";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="e7dadce";
+const APP_BUILD="54faa38";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -23836,7 +23836,7 @@ for(let j=0;j<32&&i+j<C.length;j++) P[i+j]=C[i+j]^ks[j];
 }
 return JSON.parse(await MAIL_DEPS.gunzip(P));
 }
-const MAIL_GAS_V=30;
+const MAIL_GAS_V=31;
 const MAIL_GAS=[
 function doGet(e){
 var p=(e&&e.parameter)||{}, out;
@@ -24078,6 +24078,8 @@ return '/* The Ledger’s Gmail link (script version '+MAIL_GAS_V+').\n'
 +'   else, and deletes only those eBay alerts (Trash keeps them 30 days). It makes a label only as a company\'s\n'
 +'   folder under one of yours that already has folders, ten a day at most (v26), and three of its own, once:\n'
 +'   Ledger, with Ledger/Read on each email it reads for the Ledger and Ledger/Filed on each it files (v30).\n'
++'   Once you turn it on in the Ledger, it keeps the bills the Ledger sees coming in a Google Tasks list of its own,\n'
++'   “Ledger bills”, ticking each off once the Ledger sees it paid, and touches no other list or task (v31).\n'
 +'   Keep this key private: it is what signs requests and unseals answers. */\n'
 +'var LEDGER_KEY = '+JSON.stringify(String(keyB64||''))+';\n'
 +'var LEDGER_FROM = '+JSON.stringify(from||[])+';\n'
@@ -24089,7 +24091,8 @@ return '/* The Ledger’s Gmail link (script version '+MAIL_GAS_V+').\n'
 +'var LEDGER_PROMO_RE = '+String(MAIL_PROMO_RE)+';\n'
 +'var LEDGER_NOT_PROMO_RE = '+String(MAIL_NOT_PROMO_RE)+';\n'
 +'var LEDGER_SHOP_DAY = 10;\n'
-+'var LEDGER_MARK_ROOT = '+JSON.stringify(MAIL_MARK_GMAIL.root)+', LEDGER_MARK_READ = '+JSON.stringify(MAIL_MARK_GMAIL.read)+', LEDGER_MARK_FILED = '+JSON.stringify(MAIL_MARK_GMAIL.filed)+';\n\n'
++'var LEDGER_MARK_ROOT = '+JSON.stringify(MAIL_MARK_GMAIL.root)+', LEDGER_MARK_READ = '+JSON.stringify(MAIL_MARK_GMAIL.read)+', LEDGER_MARK_FILED = '+JSON.stringify(MAIL_MARK_GMAIL.filed)+';\n'
++'var LEDGER_TASKS_LIST = '+JSON.stringify(MAIL_TASKS_LIST)+';\n\n'
 +MAIL_GAS.map(function(f){ return f.toString(); }).join('\n\n')+'\n';
 }
 const MAIL_GAS_MANIFEST='{\n  "timeZone": "America/New_York",\n  "exceptionLogging": "STACKDRIVER",\n  "runtimeVersion": "V8",\n'
@@ -24148,14 +24151,16 @@ needs:ledgerNeedsOpen_().slice(0,40),dates:ledgerDatesAhead_(now).slice(0,40),
 pvAt:Number(pr.getProperty('ledger_as_pv_at')||0),headV:Number(pr.getProperty('ledger_as_head_v')||0),
 remind:(function(){ var r=ledgerRemind_(now); return {at:r.at,n:r.list.length}; })(),
 prices:ledgerPrices_(),products:ledgerProducts_(),
-ebay:ledgerEbayState_()};
+ebay:ledgerEbayState_(),
+tasks:ledgerTasksState_()};
 },
 function ledgerOp_(o){
 var pr=PropertiesService.getScriptProperties(), m=/^(mode|model|scope):([a-z0-9-]+)$/.exec(o), x=/^(move|keep|unauto|back|done|read):([\s\S]{1,300})$/.exec(o);
 var rm=/^remind:([\s\S]{0,1600})$/.exec(o), pd=/^products:([\s\S]{0,400})$/.exec(o);
 var wd=/^wanted:([a-z0-9]{1,12}):(\d{1,2})\/(\d{1,2}):([\s\S]{0,1700})$/.exec(o), ebk=/^ebayback:([A-Za-z0-9]{6,40})$/.exec(o), ebm=/^ebay(got|unmute|not):([\s\S]{1,120})$/.exec(o);
 if(wd&&(Number(wd[2])<1||Number(wd[2])>Number(wd[3])||Number(wd[3])>20)) return {err:'no such operation'};
-if(!m&&!x&&!rm&&!pd&&!wd&&!ebk&&!ebm&&o!=='run'&&o!=='ebayscan'&&o!=='recap'&&o!=='state'&&o!=='backall') return {err:'no such operation'};
+var bl=/^bills:([\s\S]{0,1800})$/.exec(o);
+if(!m&&!x&&!rm&&!pd&&!wd&&!bl&&!ebk&&!ebm&&o!=='run'&&o!=='ebayscan'&&o!=='recap'&&o!=='state'&&o!=='backall') return {err:'no such operation'};
 var lock=LockService.getScriptLock(); if(!lock.tryLock(20000)) return {err:'The Gmail link is busy reading your mail; try again in a minute.'};
 var said='', note='';
 try{
@@ -24171,6 +24176,7 @@ else if(o==='backall'){ var b=ledgerBackAll_(); note=b.n?'Put back '+b.n+' email
 else if(rm) ledgerRemindSet_(rm[1]);
 else if(pd) ledgerProductsSet_(pd[1]);
 else if(wd) note=ledgerWantedPiece_(wd[1],Number(wd[2]),Number(wd[3]),wd[4]);
+else if(bl){ var br=ledgerBillsSet_(bl[1]); note=br.err==='notasks'?'Google Tasks is not turned on for the script yet.':br.err?'Google Tasks said: '+br.err:''; }
 else if(ebk) said=ledgerEbayBack_(ebk[1]);
 else if(ebm) said=ledgerEbayMute_(ebm[1],ebm[2]);
 else if(x&&x[1]==='read'){ var ra=String(x[2]).toLowerCase().trim();
@@ -24705,6 +24711,55 @@ function ledgerRemindWeek_(now){
 var today=ledgerDay_(now||Date.now()), end=ledgerDay_((now||Date.now())+7*864e5);
 return ledgerRemind_(now).list.filter(function(x){ return x.d<=end; }).sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:0; })
 .map(function(x){ var n=ledgerDayDiff_(x.d,today); return {d:x.d,t:x.t,when:n===0?'today':n===1?'tomorrow':'in '+n+' days'}; });
+}
+);
+MAIL_GAS.push(
+function ledgerBillsParse_(s){
+return String(s||'').split('\n').map(function(l){
+var m=/^(\d{4}-\d{2}-\d{2})\|([A-Za-z0-9_-]{1,40})\|([^|\n]{1,80})\|(\d{1,9}(?:\.\d{1,2})?)$/.exec(l.trim());
+return m?{d:m[1],k:m[2],t:m[3].trim(),a:Number(m[4])}:null; }).filter(Boolean).slice(0,40);
+},
+function ledgerTaskTitle_(b){ return 'Pay '+b.t+' · $'+b.a.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); },
+function ledgerTaskList_(){
+var pr=PropertiesService.getScriptProperties(), id=pr.getProperty('ledger_tasks_list')||'';
+var lists=((Tasks.Tasklists.list({maxResults:100})||{}).items)||[];
+if(id&&lists.some(function(l){ return l&&l.id===id; })) return id;
+var l=lists.filter(function(x){ return x&&x.title===LEDGER_TASKS_LIST; })[0]||Tasks.Tasklists.insert({title:LEDGER_TASKS_LIST});
+pr.setProperty('ledger_tasks_list',String(l.id)); return String(l.id);
+},
+function ledgerTasksSync_(list){
+var out={at:Date.now(),n:list.length,made:0,changed:0,done:0,err:''};
+if(typeof Tasks==='undefined'){ out.err='notasks'; return out; }
+var pr=PropertiesService.getScriptProperties(), map={};
+try{ map=JSON.parse(pr.getProperty('ledger_tasks_map')||'{}')||{}; }catch(e){ map={}; }
+try{
+var tl=ledgerTaskList_(), mine={}, tok=null, pages=0;
+do{ var r=Tasks.Tasks.list(tl,{showCompleted:true,showHidden:true,maxResults:100,pageToken:tok||undefined})||{};
+(r.items||[]).forEach(function(t){ if(t&&t.id) mine[String(t.id)]=t; }); tok=r.nextPageToken||null; pages++; }while(tok&&pages<5);
+var keep={};
+list.forEach(function(b){
+var id=map[b.k], t=id?mine[id]:null, title=ledgerTaskTitle_(b), due=b.d+'T00:00:00.000Z';
+keep[b.k]=1;
+if(!t){ var n=Tasks.Tasks.insert({title:title,due:due,notes:'From the Ledger: '+b.t+', due '+b.d+'.'},tl); if(n&&n.id){ map[b.k]=String(n.id); out.made++; } return; }
+if(t.title!==title||String(t.due||'').slice(0,10)!==b.d){ Tasks.Tasks.patch({title:title,due:due},tl,id); out.changed++; }
+});
+Object.keys(map).forEach(function(k){
+if(keep[k]) return;
+var t=mine[map[k]]; if(t&&t.status!=='completed'){ Tasks.Tasks.patch({status:'completed'},tl,map[k]); out.done++; }
+delete map[k];
+});
+}catch(e){ out.err=String((e&&e.message)||e).slice(0,160); }
+pr.setProperty('ledger_tasks_map',JSON.stringify(map));
+return out;
+},
+function ledgerBillsSet_(s){
+var list=ledgerBillsParse_(s), r=ledgerTasksSync_(list);
+PropertiesService.getScriptProperties().setProperty('ledger_tasks_last',JSON.stringify(r));
+return r;
+},
+function ledgerTasksState_(){
+var o=null; try{ o=JSON.parse(PropertiesService.getScriptProperties().getProperty('ledger_tasks_last')||'null'); }catch(e){ o=null; }
+return o?{at:Number(o.at)||0,n:Number(o.n)||0,made:Number(o.made)||0,changed:Number(o.changed)||0,done:Number(o.done)||0,err:String(o.err||'')}:null;
 }
 );
 MAIL_GAS.push(
@@ -26434,7 +26489,9 @@ ebay:a.ebay&&typeof a.ebay==='object'?{n:Number(a.ebay.n)||0,at:Number(a.ebay.at
 muted:(Array.isArray(a.ebay.muted)?a.ebay.muted:[]).slice(0,100).map(function(m){ return {k:str(m&&m.k,120),until:Number(m&&m.until)||0}; }).filter(function(m){ return m.k; }),log:(Array.isArray(a.ebay.log)?a.ebay.log:[]).slice(-40).map(function(r){ return {
 id:/^[A-Za-z0-9]{6,40}$/.test(String(r.id||''))?String(r.id):'',at:Number(r.at)||0,subj:str(r.subj,120),n:Number(r.n)||0,did:/^(kept|trashed|back)$/.test(r.did)?r.did:'kept',why:str(r.why,160),mailErr:str(r.mailErr,160),told:Number(r.told)||0,
 hits:(Array.isArray(r.hits)?r.hits:[]).slice(0,12).map(function(x){ return {item:String(x.item||'').replace(/\D/g,'').slice(0,15),title:str(x.title,200),price:str(x.price,20),what:str(x.what,80),car:str(x.car,50),num:str(x.num,30),why:x.why==='needed'?'needed':'missing',sure:!!x.sure,pk:str(x.pk,120)}; })}; })
-.filter(function(r){ return r.id; })}:null};
+.filter(function(r){ return r.id; })}:null,
+tasks:a.tasks&&typeof a.tasks==='object'?{at:Number(a.tasks.at)||0,n:Number(a.tasks.n)||0,made:Number(a.tasks.made)||0,changed:Number(a.tasks.changed)||0,
+done:Number(a.tasks.done)||0,err:str(a.tasks.err,160)}:null};
 devWrite(MAIL_ASSIST_LOCAL,JSON.stringify({url:M.url,as:st}));
 let moved=false;
 if(M.as){ delete M.as; moved=true; }
@@ -26492,7 +26549,8 @@ const a=mailAssistState(); if(a&&Date.now()-(a.heard||0)<9*60000) return null;
 _mailAssistBusy=true;
 return mailAssistOp('state').then(function(){ if(typeof S!=='undefined'&&(S.view==='mail'||S.view==='today')) render(); },function(){ return null; })
 .then(function(){ return typeof betsyRemindPush==='function'?betsyRemindPush():null; })
-.then(function(){ return typeof wantedPush==='function'?wantedPush():null; },function(){ return typeof wantedPush==='function'?wantedPush():null; }).then(function(){ _mailAssistBusy=false; },function(){ _mailAssistBusy=false; });
+.then(function(){ return typeof wantedPush==='function'?wantedPush():null; },function(){ return typeof wantedPush==='function'?wantedPush():null; })
+.then(function(){ return typeof billTasksPush==='function'?billTasksPush():null; },function(){ return typeof billTasksPush==='function'?billTasksPush():null; }).then(function(){ _mailAssistBusy=false; },function(){ _mailAssistBusy=false; });
 }
 if(typeof window!=='undefined'){
 setTimeout(mailAssistAuto,12000);
@@ -26573,6 +26631,7 @@ if(a.err) h+='<div class="neg" style="font-size:12px;margin-bottom:6px">'+_maEsc
 h+=_maPreview(a,today,off,v0)+_maUnsure(unsure,a,off,v0)+_maFiled(a,off,v0)
 +(typeof _maUnread==='function'?_maUnread(a,off,v0):'');
 if(v0>0) h+=_maEbay(a,off,v0);
+if(v0>0&&typeof _maTasks==='function') h+=_maTasks(a,off);
 const auto=Array.isArray(a.auto)?a.auto:[];
 if(auto.length) h+='<details style="font-size:12.5px;margin:2px 0 6px"><summary>'+auto.length+' sender'+(auto.length===1?'':'s')+' it added for the Ledger to read</summary>'
 +'<div class="mut" style="font-size:12px;margin:4px 0">Money emails from these reach the Ledger, and wait for you there — they are not filed or recorded by themselves.</div>'
@@ -26816,6 +26875,49 @@ return '<div class="byrow"><span><b>'+_maEsc(r.subj)+'</b> <span class="mut">'+_
 +(r.did==='trashed'?'<span><button class="linkbtn" data-act="assistebayback" data-id="'+_maEsc(r.id)+'"'+off+'>Put back</button></span>':'')+'</div>'; }).join('')+'</div>';
 if(mu.length) h+='<details style="font-size:12.5px;margin-top:4px"><summary>'+mu.length+' part'+(mu.length===1?'':'s')+' you said you have (not looked for)</summary>'+mu.map(function(m){ return '<div class="byrow"><span>'+_maEsc(named[m.k]||m.k)+(m.until>0?' <span class="mut">until '+_maEsc(fD(_wDay(m.until)))+'</span>':'')+'</span><span><button class="linkbtn" data-act="assistebayunmute" data-k="'+_maEsc(m.k)+'"'+off+'>Look again</button></span></div>'; }).join('')+'</details>';
 return h+'</div>';
+}
+const MAIL_TASKS_V=31, MAIL_TASKS_LOCAL='pfLedger_billTasks', MAIL_TASKS_DAYS=21, MAIL_TASKS_MAX=24, MAIL_TASKS_LIST='Ledger bills';
+function _btHash(s){ let h=7; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return (h>>>0).toString(36); }
+function billTasksOn(){ const M=typeof mailBook==='function'?mailBook():null; return !!(M&&M.billTasks); }
+function billTasksLines(){
+const C=typeof dashCash==='function'?dashCash(MAIL_TASKS_DAYS):null; if(!C||!C.p) return [];
+const seen={};
+return (C.p.items||[]).filter(function(it){ return it&&!it.goal&&!it.sub&&Number(it.amount)<0&&/^\d{4}-\d{2}-\d{2}$/.test(String(it.date||'')); })
+.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; }).slice(0,MAIL_TASKS_MAX)
+.map(function(it){
+const base=_btHash(String(it.key||it.name||''))+'-'+it.date.slice(0,7).replace('-',''), n=seen[base]=(seen[base]||0)+1;
+const name=String(it.name||'A bill').replace(/[|\r\n]+/g,' ').replace(/\s+/g,' ').trim().slice(0,28)||'A bill';
+return it.date+'|'+base+(n>1?'-'+n:'')+'|'+name+'|'+Math.abs(Number(it.amount)).toFixed(2);
+});
+}
+function billTasksPush(force){
+if(!billTasksOn()||typeof mailAssistReady!=='function'||!mailAssistReady()||(typeof mailScriptV==='function'?mailScriptV():0)<MAIL_TASKS_V) return null;
+const txt=billTasksLines().join('\n'), h=_btHash(txt);
+let last=null; try{ last=JSON.parse(devRead(MAIL_TASKS_LOCAL)||'null'); }catch(e){ last=null; }
+if(!force&&last&&last.h===h&&Date.now()-(last.at||0)<24*3600e3) return Promise.resolve(false);
+return mailAssistOp('bills:'+txt).then(function(a){ if(a) devWrite(MAIL_TASKS_LOCAL,JSON.stringify({h:h,at:Date.now()})); return !!a; });
+}
+function mailGasManifestFor(M){
+if(!(M&&M.billTasks)) return MAIL_GAS_MANIFEST;
+const o=JSON.parse(MAIL_GAS_MANIFEST);
+o.dependencies.enabledAdvancedServices.push({userSymbol:'Tasks',serviceId:'tasks',version:'v1'});
+o.oauthScopes.push('https://www.googleapis.com/auth/tasks');
+return JSON.stringify(o,null,2);
+}
+function billTasksWords(a){
+if(!billTasksOn()) return 'Off. Turned on, the bills due in the next three weeks go to a list of their own in Google Tasks, “Ledger bills”, which Dispatch’s Today and Google’s own apps show, each ticked off once the bank shows it paid.';
+const v=typeof mailScriptV==='function'?mailScriptV():0;
+if(v<MAIL_TASKS_V) return 'On, waiting for the script: show the script again, paste it and the new appsscript.json over the old ones, and deploy a new version; Google then asks to let it use Google Tasks.';
+const t=a&&a.tasks;
+if(!t||!t.at) return 'On. The first list goes with the next check.';
+if(t.err==='notasks') return 'On, but the script cannot reach Google Tasks yet: paste the appsscript.json shown under Show the script (it now asks for Google Tasks), save, and deploy a new version.';
+if(t.err) return 'On, but Google Tasks said: '+t.err;
+return 'On: '+t.n+' bill'+(t.n===1?'':'s')+' in “Ledger bills”, sent '+(typeof _maAgo==='function'?_maAgo(t.at):'lately')+(t.done?', '+t.done+' ticked off as paid':'')+'.';
+}
+function _maTasks(a,off){
+const on=billTasksOn();
+return '<div class="mut maTasks" style="font-size:12.5px;margin:2px 0 6px"><b>Bills due in Google Tasks.</b> '+esc(billTasksWords(a))+' '
++'<button class="btn ghost sm" data-act="billtasks"'+(off||'')+'>'+(on?'Turn off':'Turn on')+'</button></div>';
 }
 function _maLabels(a){
 const M=typeof mailBook==='function'?mailBook():null;
@@ -27952,7 +28054,7 @@ return '<div class="sheet nofold mailsetup"><h3>Connect Gmail</h3>'
 +step(1,!!key,'Make this book’s key',key?'Made. It is kept in the book — encrypted on this device only if the lock is on (Security), and in plain text in a backup file, so keep those private.':_mailBtn('mailkey',null,'Make my key','')+'<div class="mut" style="font-size:12px;margin-top:4px">32 random bytes, made on this device.</div>')
 +(key&&!old?step(2,false,'Copy the script',(again?'Go to <b>script.google.com</b> and open the Ledger’s <b>existing</b> project — not a new one, or the old one goes on answering. In <b>Code.gs</b>, select everything and paste this over it:'
 :'Go to <b>script.google.com</b>, signed in to your Gmail, and press <b>New project</b>. Delete what is there and paste this:')+code('mailScript',mailScriptSource(key,M.from),8))
-+step(3,false,'Set what it may do','In the script’s <b>Project Settings</b> (⚙), tick <b>Show “appsscript.json” manifest file in editor</b>. Back in the editor, open <b>appsscript.json</b>, replace it with this, and press <b>Save</b>. It turns on the Gmail API and lets the script read mail and, once the Ledger has handled one, label it and take it out of the inbox (Gmail filing), and, for the inbox assistant, call Anthropic, run on a timer and mail you the morning recap — the code above deletes nothing and mails no one but you:'+code('mailManifest',MAIL_GAS_MANIFEST,6))
++step(3,false,'Set what it may do','In the script’s <b>Project Settings</b> (⚙), tick <b>Show “appsscript.json” manifest file in editor</b>. Back in the editor, open <b>appsscript.json</b>, replace it with this, and press <b>Save</b>. It turns on the Gmail API and lets the script read mail and, once the Ledger has handled one, label it and take it out of the inbox (Gmail filing), and, for the inbox assistant, call Anthropic, run on a timer and mail you the morning recap — the code above deletes nothing and mails no one but you:'+code('mailManifest',typeof mailGasManifestFor==='function'?mailGasManifestFor(M):MAIL_GAS_MANIFEST,6))
 +step(4,false,'Deploy it',(again?'<b>Deploy</b> → <b>Manage deployments</b> → ✎ → Version: <b>New version</b> → <b>Deploy</b>. The address stays the same'+(M.keyNext?', and the old key stops working':'')+'. If Google asks to authorize again (a script from before Gmail filing asked only to view mail), press <b>Authorize access</b> → your account → <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b>. ':'<b>Deploy</b> → <b>New deployment</b> → ⚙ <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b> (the key keeps everyone else out — see below). Press <b>Deploy</b>, then <b>Authorize access</b> and pick your Gmail account. Google says it has not verified the app because it is your own script: <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b>. Google’s wording for the permissions mentions reading, composing and sending; the script reads, labels and archives, and — only if you turn the inbox assistant on — sends each new email’s text to Anthropic to sort it and mails you a morning recap, as you can see in the lines above. ')+'Then, in the editor, pick <b>ledgerTick</b> in the function menu and press <b>▶ Run</b> once, and allow what Google asks: a deployment does not ask for a permission the script did not have before (the assistant’s timers, the recap), running it does. Opening the address yourself shows “refused”: that is right, and it is not counted.')
 +step(5,mailLinked()&&!M.keyNext,'Paste the web app address here','<div class="formrow" style="gap:6px"><input id="mailUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(url)+'" style="flex:1 1 320px">'
 +_mailBtn('mailconnect',null,'Connect','')+'</div>'):'')
@@ -37947,6 +38049,18 @@ const open=!li.classList.contains('open'); li.classList.toggle('open',open); b.s
 if(open) _maOpen.add(k); else _maOpen.delete(k);
 return;
 }
+if(act==='billtasks'){
+const M=mailBook(); if(!M) return;
+snap(M.billTasks?'bills in Google Tasks off':'bills in Google Tasks on');
+if(M.billTasks) delete M.billTasks; else M.billTasks=true;
+save();
+const p=M.billTasks&&!(S.assist&&S.assist.busy)?billTasksPush(true):null;
+toast(M.billTasks?(p?'Bills due go to Google Tasks — sending the list now':'Bills due will go to Google Tasks once the script can take them (the Email page says what it needs)'):'Bills due no longer go to Google Tasks; the list there stays as it is','ok');
+if(!p){ render(); return; }
+S.assist=Object.assign({},S.assist,{busy:true,err:null}); render();
+p.then(function(){ S.assist=Object.assign({},S.assist,{busy:false}); render(); },function(e){ S.assist=Object.assign({},S.assist,{busy:false,err:e.message||String(e)}); render(); });
+return;
+}
 if(act==='assistwantedpaste'){
 const f=b.closest('[data-form=wantedpaste]'), t=f&&f.querySelector('[name=p]'), r=wantedPasteKeep(t?t.value:'');
 if(r.err) return toast(r.err,'warn');
@@ -42746,7 +42860,7 @@ computeInsights,bookIntegrity,taxOpenMoney,taxOpenMoneyHtml,integrityHtml,_grpMo
 RCP,RCP_PROMPT,mailVouched,mailClaudeApply,mailClaudeSweep,mailClaudeRec,mailByHand,MAIL_CLAUDE_WHAT,_mailAssistTake,fxCode,fxOfText,fxMoney,fxDay,fxPending,fxRate,fxApply,fxSetCur,fxConvert,fxAfterRead,fxPanel,FX_CODES,FX_SOURCES,FX_WAIT,_fxCache,vendorIndex,matchVendor,suggestDest,commitReceipt,rcpCatIndex,rcpQueueHeal,catLand,normEx,parseJSONish,seedLines,guessCat,catForItem,
 rcpAddText,rcpClipApply,rcpLogEdit,rcpLogSave,rcpFiledEntries,rcpEditable,_rcpApplyText,rcpLines,rcpField,vnorm,wordIn,isTender,rcpDuplicate,getKey,setKey,_keyOnDisk,rcpKeyState,rcpNoteErr,rcpKeyWall,destLabel,DESTS,destsFor,destReady,callClaude,rcpTestKey,RCP_MODEL,keyFingerprint,keyShapeWarning,monthTarget,monthOptions,monthTemplateFor,ensureMonth,cardBrand,cardLast4,cardLabel,byDate,_r4SortRows,r4SortBy,R4_SORT0,_rbsPayParse,_rbsAlloc,_rbsDiscount,_rbsBands,_rbsSummary,_rbsFoots,RBS_ST,_rbsEarned,_rbsPairReturns,r4Payouts,r4AutoPay,r4Fortnight,r4Resync,r4ResyncSay,r4FillPlan,r4LastProj,R4_DAY,r4BackFor,r4PaidWhy,r4PaidNear,r4PaidFix,r4PaidWhySummary,r4MarkPaid,r4Unpay,seriesAddOpen,seriesAddSave,seriesRenOpen,seriesRenSave,r4Tie,r4TieSet,r4Untie,r4TieRefs,r4TieHas,r4OneCheck,r4OneCheckTake,r4CfIndex,r4PaidIndex,r4OwnsLine,reconciledRefs,reconClaimKey,reconReceiptIndex,reconReceiptAt,reconReceiptRemoved,reconReceiptRefsHeal,reconBehindReceipts,reconBookCandidates,reconReview,reconReviewLink,workList,workEmployer,workLabel,workFind,workReceipt,workRcpIds,workLine,workAdd,workRelease,workDel,workFromLine,workUnlink,workSubmit,workPaid,workReopen,workSummary,workCsv,_reconPaidOn,_stmtYearInCycle,rcpExtract,HIDDEN_VIEWS,archHas,archPretty,archShape,archLabel,archKeys,nav,grp,aliasSet,aliasGet,dayParse,passStrength,syncPassRisk,localOnly,setLocalOnly,syncRemember,syncSetRemember,syncRulesProbe,syncAcctProbe,fsInjectAnon,_rulesAcctSay,securityPanel,rulesPanel,rulesText,syncErrText,fbConfig,fbSet,fbOwn,PF_COLL,PF_COLL_OLD,projectPanel,syncRepass,syncRepassLeft,syncRepassFinish,syncSetup,brandForLast4,parseHomeDepotEmail,parseHomeDepotReturn,parseHomeDepotStore,parseLowes,parseAmazonOrder,parseLineTableInvoice,parseLoosePdf,knownVendors,
 detectReceipt,setScreenCheck,_detIsScreen,_detTextOutside,imgToData,rcpSetCrop,rcpRedetect,_detSay,rcpAddFiles,detOverlay,catForItem,GRPCAT,rcpSplit,rcpAlloc,rcpTipParse,rcpPreTip,rcpSpreadTip,reconGap,reconFxGap,reconReceiptCand,reconAgreed,reconRefEq,reconVetoed,axisTick,axisLabelIdx,rcpFileable,rcpFileAll,
-bookShut,fbPicked,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,mailLook,mailLookSet,mailOlFolders,mailOutlookHtml,MAIL_LOOK_K,mailOlFilter,mailOlKey,rcgWantFor,rcgOrderOf,rcgOrderText,rcgOrderFits,rcgOrderCopy,RCG_ORDER_V,wantedFromGarage,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
+bookShut,fbPicked,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,mailLook,mailLookSet,mailOlFolders,mailOutlookHtml,MAIL_LOOK_K,mailOlFilter,mailOlKey,rcgWantFor,rcgOrderOf,rcgOrderText,rcgOrderFits,rcgOrderCopy,RCG_ORDER_V,billTasksLines,billTasksPush,billTasksWords,billTasksOn,mailGasManifestFor,MAIL_TASKS_V,MAIL_TASKS_LIST,_maTasks,wantedFromGarage,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
 BIO_K,bioSaved,bioHave,bioSupported,bioForget,bioEnrol,bioOpen,bioReseal,bioErr,LS_ENC,LOCK_K,mailKeyOff,mailKeyCarry,mailKeyElsewhere,mailOldScriptWords,MAIL_STMT_NOTICE_RE,mailAssistUnread,_maUnread,MAIL_ASSIST_V22,MAIL_FX_AMT,mailHasFx,mailRbsStmtSettle,mailRbsSelf,mailRbsIs,mailRbsMay,mailRbsFrom,mailRbsInvoices,mailRbsStatement,mailRbsPayment,mailRbsWhy,mailRbsResort,mailRbsRun,mailRbsMore,mailRbsUndo,rbsHeld,rbsInvSort,rbsInvAdd,rbsStmtKeep,rbsStmts,rbsSvcAdd,rbsPayFind,rbsPaidBy,rbsPayBook,rbsMailUndo,rbsAcctPanel,MAIL_RBS_DAYS,MAIL_RBS_BACK,MAIL_RBS_FETCH,RENO_TABS,RENO_TWIN_DAYS,RENO_TWIN_FAR,renoProjectName,renoTrips,renoTwinsIn,renoTwinsAll,renoTwinWhat,renoTwinWords,renoTwinOff,renoTwinBar,NY_TABLES,NY_TABLE_SOURCE,NY_LINE_LABEL,NY_PRINT,NY_TUITION_CAP,nyCareCredit,nyTuitionCredit,nyCareFedRate,nyCareRate,nyCareApplicable,nyP,nyMarg,nySingle,nyMainTax,nySupplemental,nyRecaptureTax,nyStateTax,nycTax,nyStdDeduction,nyItemized,nyItemizedPhaseOut,nyItemizedStep,nyHouseholdCredit,nycHouseholdCredit,nyEmpireChildCredit,nycSchoolCredit,nyReturn,NY_ANSWERS,nyAnswers,nyAnswerSet,nyCityFor,nyInputs,nySecondOpinion,nyReturnHtml,nyPackBlock,nyPackCheck,nyOpenList,nyLinesShown,_inflate,inflateBudget,INFLATE_CAP,INFLATE_DOC,DEVSEAL_K,devSlots,devRead,devWrite,devOpen,devSealOn,devSealOff,devForget,devCloudSealed,devSettled,get _devOpen(){return _devOpen;},xlsxBoldMarks,zipEntries,nyItemizedLimit,nyItemizedSubtract,nyItemizedCut,nyPriorBalance,
 syncNow,syncPass,syncSetPass,syncMarkRestored,syncRestored,syncIdless,syncPayload,SYNCST,applySynced,syncConflict,sha256,fsInject,PF_CHUNK,seedHash,
 syncContain,syncTally,syncCompareRows,syncKeys,syncPeek,syncUserBusy,syncAutoHold,syncWhyBlocked,syncHeldTrack,syncHeldFor,syncHeldPending,syncHeldWords,syncHeldLoud,syncHeldBar,HELD_LOUD,syncAutoFailed,autoPull,setAutoPull,AUTO_PULL,syncPaint,syncLocalTs,syncDevId,syncDevSince,syncDevStamp,syncPeers,_syncRosterMerge,_syncRosterRead,PF_DEV_CAP,PF_DEV_QUIET,
