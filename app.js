@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.13";
+const APP_V="v30.14";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="54faa38";
+const APP_BUILD="98e7799";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -23836,7 +23836,7 @@ for(let j=0;j<32&&i+j<C.length;j++) P[i+j]=C[i+j]^ks[j];
 }
 return JSON.parse(await MAIL_DEPS.gunzip(P));
 }
-const MAIL_GAS_V=31;
+const MAIL_GAS_V=32;
 const MAIL_GAS=[
 function doGet(e){
 var p=(e&&e.parameter)||{}, out;
@@ -23998,9 +23998,10 @@ return {att:{name:String(hit.filename||'').slice(0,120),type:String(hit.mimeType
 function ledgerFile_(f){
 var labs=((Gmail.Users.Labels.list('me')||{}).labels||[]).filter(function(l){ return l&&l.type==='user'&&l.id&&l.name&&!ledgerIsMark_(l.name); });
 var byName={}, mk=null; labs.forEach(function(l){ byName[String(l.name).toLowerCase()]=l; });
-var out=[], now=Date.now(), bud={n:LEDGER_USUAL_RUN}, made0=ledgerMade_().length;
+var out=[], now=Date.now(), bud={n:LEDGER_USUAL_RUN}, made0=ledgerMade_().length, talkMemo={};
 String(f||'').split('|').filter(function(x){ return x; }).slice(0,25).forEach(function(x){
-var parts=x.split('~'), id=parts.length>1?parts[0]:'', name='', prev='', co=String(parts[3]||'').indexOf('c')>=0;
+var parts=x.split('~'), id=parts.length>1?parts[0]:'', name='', prev='', co=String(parts[3]||'').indexOf('c')>=0,
+hand=String(parts[3]||'').indexOf('h')>=0;
 try{ name=decodeURIComponent(parts[1]||'').trim(); prev=parts[2]?decodeURIComponent(parts[2]).trim():''; }catch(e){ name=''; }
 if(!/^[A-Za-z0-9]{6,40}$/.test(id)){ out.push({id:'',ok:false,why:'no such message'}); return; }
 var lab=byName[name.toLowerCase()];
@@ -24009,6 +24010,7 @@ try{
 var m=Gmail.Users.Messages.get('me',id,{format:'metadata',metadataHeaders:['From','Subject']})||{}, h={};
 ((m.payload&&m.payload.headers)||[]).forEach(function(y){ h[String(y.name).toLowerCase()]=String(y.value||''); });
 if(!ledgerAllowed_(h.from)){ out.push({id:id,ok:false,why:'not from a listed sender'}); return; }
+if(!hand&&ledgerTalk_(m.threadId,talkMemo)){ out.push({id:id,ok:false,talk:1,why:'a conversation you are in: left in the inbox'}); return; }
 if(co){ var fin=ledgerFolderFor_(String(lab.name),h.from,h.subject,labs,now,bud);
 labs.forEach(function(l){ byName[String(l.name).toLowerCase()]=l; }); if(fin&&byName[fin.toLowerCase()]) lab=byName[fin.toLowerCase()]; }
 var old=prev?byName[prev.toLowerCase()]:null;
@@ -24244,7 +24246,7 @@ try{
 var labs=ledgerUserLabels_(), names=labs.map(function(l){ return String(l.name); }).sort(), byName={};
 labs.forEach(function(l){ byName[String(l.name)]=l; });
 var rules=ledgerRules_(); if(ledgerLearn_(labs,rules)) ledgerRulesSet_(rules);
-var now=Date.now(), cursor=Number(pr.getProperty('ledger_as_cursor')||0)||now-24*3600e3, fbud={n:LEDGER_USUAL_RUN};
+var now=Date.now(), cursor=Number(pr.getProperty('ledger_as_cursor')||0)||now-24*3600e3, fbud={n:LEDGER_USUAL_RUN}, talkMemo={};
 var me=String((Gmail.Users.getProfile('me')||{}).emailAddress||'').toLowerCase();
 var seen=ledgerList_('ledger_as_seen'), seenId={}; seen.forEach(function(s){ seenId[s[0]]=1; });
 var ids=ledgerInboxSince_(cursor-30*60e3,seenId), err=ids.over?'More than 1,000 new emails at once; the oldest are read first.':'';
@@ -24287,8 +24289,9 @@ if(ledgerIsPriceMail_(h.from,subj,text,codes)){ try{ var pq=ledgerAsk_(key,model
 out=out||{label:'',sure:false,kind:'other',summary:subj.slice(0,140),action:'',due:'',amount:''};
 var rl=addr?rules[addr]:null, kept=rl==='__inbox';
 var label=kept?'':rl&&byName[rl]?rl:(byName[out.label]?out.label:''), sure=!kept&&(!!(rl&&byName[rl])||(!!out.sure&&!!label)), did=false;
-var mine=scope==='all'||String(out.kind)==='money'||!!(rl&&byName[rl]);
-if(ledgerAutoOk_(out,addr,me,mode,sure)&&auto.indexOf(addr)<0&&!ledgerAllowed_(h.from)&&auto.length<200&&(addCap.n.all||0)<LEDGER_AUTO_DAY){ auto.push(addr); addCap.n.all=(addCap.n.all||0)+1; }
+var talk=ledgerTalk_(m.threadId,talkMemo);
+var mine=!talk&&(scope==='all'||String(out.kind)==='money'||!!(rl&&byName[rl]));
+if(!talk&&ledgerAutoOk_(out,addr,me,mode,sure)&&auto.indexOf(addr)<0&&!ledgerAllowed_(h.from)&&auto.length<200&&(addCap.n.all||0)<LEDGER_AUTO_DAY){ auto.push(addr); addCap.n.all=(addCap.n.all||0)+1; }
 var reads=ledgerAllowed_(h.from)||auto.indexOf(addr)>=0, nl=String(out.kind)==='money'&&!reads;
 if(mode==='on'&&sure&&label&&mine&&!nl){
 if(!(rl&&byName[rl])){ var fin=ledgerFolderFor_(label,h.from,subj,labs,now,fbud); labs.forEach(function(l){ byName[String(l.name)]=l; }); if(fin&&byName[fin]) label=fin; }
@@ -24297,7 +24300,7 @@ try{ Gmail.Users.Messages.modify({addLabelIds:[byName[label].id].concat(mk.add),
 }
 var w=LEDGER_AS_WHAT.indexOf(String(out.what))>=0?String(out.what):'';
 recs.push({id:id,at:at,pt:Date.now(),a:addr,nl:nl&&sure&&!!label&&mine?1:0,from:String(h.from||'').slice(0,100),subj:subj.slice(0,140),label:label,sure:sure,filed:did,
-pv:mode==='preview'?1:0,k:kept?1:0,o:mine?0:1,rl:rl&&byName[rl]?1:0,kind:String(out.kind||''),sum:String(out.summary||'').slice(0,160),act:String(out.action||'').slice(0,120),
+pv:mode==='preview'?1:0,k:kept?1:0,o:mine?0:1,cv:talk?1:0,rl:rl&&byName[rl]?1:0,kind:String(out.kind||''),sum:String(out.summary||'').slice(0,160),act:String(out.action||'').slice(0,120),
 due:String(out.due||'').slice(0,20),amt:String(out.amount||'').slice(0,30),
 w:w,mer:String(out.merchant||'').slice(0,60),tot:String(out.total||'').slice(0,16)});
 if(w) readsKept.push([id,w,String(out.merchant||'').slice(0,60),String(out.total||'').slice(0,16),Date.now()]);
@@ -24760,6 +24763,16 @@ return r;
 function ledgerTasksState_(){
 var o=null; try{ o=JSON.parse(PropertiesService.getScriptProperties().getProperty('ledger_tasks_last')||'null'); }catch(e){ o=null; }
 return o?{at:Number(o.at)||0,n:Number(o.n)||0,made:Number(o.made)||0,changed:Number(o.changed)||0,done:Number(o.done)||0,err:String(o.err||'')}:null;
+}
+);
+MAIL_GAS.push(
+function ledgerTalk_(threadId,memo){
+var t=String(threadId||''); if(!t) return false;
+memo=memo||{}; if(Object.prototype.hasOwnProperty.call(memo,t)) return memo[t];
+var v=true;
+try{ var th=Gmail.Users.Threads.get('me',t,{format:'minimal'})||{};
+v=(th.messages||[]).some(function(m){ return ((m&&m.labelIds)||[]).indexOf('SENT')>=0; }); }catch(e){ v=true; }
+memo[t]=v; return v;
 }
 );
 MAIL_GAS.push(
@@ -26242,11 +26255,12 @@ const A=a!==undefined?a:(typeof mailAssistFiling==='function'&&mailAssistFiling(
 return (mailFileOnRead(g)?_mailFileStored():mailHandled().filter(function(it){ return !it.moved||it.glTo; })).filter(function(it){
 if(!/^[A-Za-z0-9]{6,40}$/.test(String(it.id||''))||_mailFileSkip(it,g,T)) return false;
 if(A&&!_mailFileAssistLeft(it,A,T)) return false;
+if(it.glTalk&&!(it.hAt&&(it.state==='done'||it.state==='ignored'))) return false;
 const d=mailFileDest(it,g); return d&&_mailFileDue(it,d)&&!((it.glTry||0)>=MAIL_FILE_TRIES)&&!(it.glNext>T); });
 }
 function _mailFileEnc(l){ return encodeURIComponent(l).replace(/~/g,'%7E'); }
 function mailFileList(items,g){ const co=mailScriptV()>=MAIL_FILE_CO_V; return items.map(function(it){ const d=mailFileDest(it,g);
-if(co) return it.id+'~'+_mailFileEnc(d)+'~'+(it.glTo?_mailFileEnc(it.glTo):'')+'~'+(it.state==='ignored'?'':'c');
+if(co) return it.id+'~'+_mailFileEnc(d)+'~'+(it.glTo?_mailFileEnc(it.glTo):'')+'~'+(it.state==='ignored'?'':'c')+(it.hAt&&(it.state==='done'||it.state==='ignored')?'h':'');
 return it.id+'~'+_mailFileEnc(d)+(it.glTo&&it.glTo!==d?'~'+_mailFileEnc(it.glTo):''); }).join('|'); }
 function _mailFileTake(g,body){
 if(body&&Array.isArray(body.labels)) g.labels=body.labels.map(String).filter(function(x){ return x&&x.length<=200; }).slice(0,MAIL_LABELS_MAX);
@@ -26298,6 +26312,7 @@ const res={}; body.filed.forEach(function(r){ if(r&&r.id) res[r.id]=r; });
 q.forEach(function(it){
 const r=res[it.id];
 if(r&&r.ok){ it.moved=1; it.glTo=typeof r.label==='string'&&r.label?r.label.slice(0,200):dest[it.id]; it.glAsk=dest[it.id]; delete it.glTry; delete it.glNext; delete it.glWhy; out.n++; return; }
+if(r&&r.talk){ it.glTalk=1; it.glWhy=String(r.why||'').slice(0,120); return; }
 it.glTry=(it.glTry||0)+1; it.glNext=Date.now()+6*3600e3; it.glWhy=String((r&&r.why)||'not filed').slice(0,120); out.bad++;
 });
 _mailFileTake(g,body);
@@ -26318,6 +26333,7 @@ if(typeof MAIL_SECURITY_RE!=='undefined'&&MAIL_SECURITY_RE.test(it.subj||'')) re
 if(_mailFileRcpWait(it,g)) return 'rcpcat';
 if(!mailFileDest(it,g)) return 'nolabel';
 if((it.glTry||0)>=MAIL_FILE_TRIES) return 'refused';
+if(it.glTalk&&!(it.hAt&&(it.state==='done'||it.state==='ignored'))) return 'talk';
 if(it.glNext>T) return 'resting';
 if(!mailFileOnRead(g)){ if(it.state==='new') return 'handle'; if((it.self&&it.self.check)||(it.rf&&it.rf.check)) return 'check'; }
 if(a&&!_mailFileAssistLeft(it,a,T)) return 'assist';
@@ -27122,7 +27138,7 @@ return '<b>Checked '+_gfAgo(o.at)+': '+(o.n||o.bad?(o.n?o.n+' filed':'')+(o.n&&o
 const _GF_NOT=[['rcpcat','receipts going under what they were for: filed once you file them in Receipts'],
 ['handle','waiting for you: filed once you handle them (your choice below)'],
 ['check','done by themselves: filed once you have checked them on this page'],['assist','left to the inbox assistant for its first day: filed here after that'],
-['resting','Gmail turned them down: tried again in a few hours'],['due','to be filed at the next check'],
+['resting','Gmail turned them down: tried again in a few hours'],['talk','a conversation you are in: left in the inbox until you handle it here'],['due','to be filed at the next check'],
 ['security','security or fraud warnings: left in your inbox for you to read'],
 ['left','from senders you left out (Senders and key): filed once you put the sender back']];
 function mailFileNotHtml(){
