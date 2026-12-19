@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.14";
+const APP_V="v30.15";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="98e7799";
+const APP_BUILD="65e6b7d";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -35754,7 +35754,7 @@ if(srvOn()) srvConnect(); else { render(); toast('Server mode off — back to th
 else if(act==='srvlogin'){ const el=document.getElementById('srvPwIn');
 srvLogin(el?el.value:'').then(function(){ closeModal(); srvConnect(); })
 .catch(function(e){ toast(e.message,'warn'); }); }
-else if(act==='sync'){ if(srvOn()) srvSetupDialog(); else syncNow(true); }
+else if(act==='sync'){ if(srvOn()) srvSetupDialog(); else if(!syncBusyPress()) syncNow(true); }
 else if(act==='passpeek'){
 const el=document.getElementById('syncPassIn'); if(!el) return;
 const show=el.type==='password';
@@ -41735,7 +41735,7 @@ return;
 }
 if(!interactive&&typeof navigator!=='undefined'&&navigator.onLine===false) return;
 if(_syncBusy||SYNCST.busy) return;
-_syncBusy=true; SYNCST.busy=true; SYNCST.msg=''; syncPaint();
+_syncBusy=true; SYNCST.busy=true; SYNCST.busyAt=Date.now(); SYNCST.msg=''; syncPaint();
 let changed=false, moved=false;
 try{
 const db=await fsInit();
@@ -41872,7 +41872,7 @@ SYNCST.ok=false; SYNCST.msg=gone?'You are no longer a member of the shared book.
 SYNCST.remoteTs=0;
 if(interactive&&!moved) toast(SYNCST.msg,'warn');
 }finally{
-_syncBusy=false; SYNCST.busy=false;
+_syncBusy=false; SYNCST.busy=false; SYNCST.busyAt=0;
 if(interactive||changed||S.view==='data') render();
 syncPaint();
 if(typeof seriesAutoAfterSync==='function') seriesAutoAfterSync();
@@ -42053,6 +42053,17 @@ if(!read) keep.push(id);
 }
 _repassLeftSet(keep);
 return removed;
+}
+const SYNC_STUCK_MS=60000;
+function syncBusyPress(now){
+if(!SYNCST.busy) return '';
+const at=Number(SYNCST.busyAt)||0, ms=(now||Date.now())-at, stuck=at>0&&ms>=SYNC_STUCK_MS;
+const msg=stuck
+?'A sync started '+Math.max(1,Math.floor(ms/60000))+' min ago has not heard back from the cloud, so another cannot start. Press \u27f3 Refresh to start over; nothing on this device is lost.'
+:'Already syncing \u2014 one moment.';
+if(stuck){ SYNCST.ok=false; SYNCST.msg=msg; if(typeof syncPaint==='function') syncPaint(); }
+toast(stuck?'The last sync has not heard back \u2014 press \u27f3 Refresh to start over':msg,stuck?'warn':'');
+return msg;
 }
 let _snapFail=null;
 function syncSnapFail(){ return _snapFail; }
@@ -42878,7 +42889,7 @@ rcpAddText,rcpClipApply,rcpLogEdit,rcpLogSave,rcpFiledEntries,rcpEditable,_rcpAp
 detectReceipt,setScreenCheck,_detIsScreen,_detTextOutside,imgToData,rcpSetCrop,rcpRedetect,_detSay,rcpAddFiles,detOverlay,catForItem,GRPCAT,rcpSplit,rcpAlloc,rcpTipParse,rcpPreTip,rcpSpreadTip,reconGap,reconFxGap,reconReceiptCand,reconAgreed,reconRefEq,reconVetoed,axisTick,axisLabelIdx,rcpFileable,rcpFileAll,
 bookShut,fbPicked,get _lockBypass(){return _lockBypass;},set _lockBypass(v){_lockBypass=!!v;},foldSheet,PIN_K,pinnedTile,setPinnedTile,tileOpen,tileSet,tilesWire,tilesAll,tilesButton,tblFit,taxSchDCarryOut,taxCapCarryIn,taxCapCarrySet,taxCapCarryCard,taxFtcFor,taxFtcLimit,taxEic,taxEduCredit,TAX_EIC,taxMtcCarryIn,taxSchedAI,taxBackTestSet,taxBackTestFiled,taxSheetChecks,taxAddlMedW2,taxAddlMedPayroll,taxAddlMedSheet,taxAddlMedHeld,taxAddlMedWagesSheet,taxAddlMedLine,taxMedhiHeader,taxBackTest,taxBackTestHtml,navEntries,navEntryOf,navTarget,navSections,navForget,navRemember,taxTabParent,taxTabSections,taxDeprOf,taxDeprFor,taxAssetAdd,taxAssetDel,taxDeprCard,nyPenaltyOf,nyPenaltyFor,nyUnderpayRate,taxEicAgeOk,nycEicRate,taxForm1116,taxFtcSrcSet,taxFtcCard,taxFtcCarryIn,taxAiSet,taxAiFor,taxAiCard,taxPenalty2210,taxPenaltyFor,taxPenaltyOfYear,taxPenaltySay,taxUnderpayRate,TAX_UNDERPAY_RATE,mailLook,mailLookSet,mailOlFolders,mailOutlookHtml,MAIL_LOOK_K,mailOlFilter,mailOlKey,rcgWantFor,rcgOrderOf,rcgOrderText,rcgOrderFits,rcgOrderCopy,RCG_ORDER_V,billTasksLines,billTasksPush,billTasksWords,billTasksOn,mailGasManifestFor,MAIL_TASKS_V,MAIL_TASKS_LIST,_maTasks,wantedFromGarage,icoSweep,icoFor,ICO_EMOJI,ICONS,tileKey,tileKeys,_openTiles,_shutTiles,isRealDay,isMarked,toggleMarked,markedSet,markedKey,entryRef,entryRefAt,entryRefsAt,entryAtRef,matchStillHolds,chargeRecon,cellReconState,reconWhereLabel,entryOrdinal,entryRefMigrate,markedOne,toggleMarkedOne,cellCharges,cellMarkState,markedChargeKey,chargeMarkDialog,chargeMarkSave,catShiftRefs,cellMarkExpand,cellRefsTrim,cellRefsRemove,lockOn,lockCloudOpen,get LOCKED(){return LOCKED;},setLocked(v){LOCKED=!!v;},lockBlob,lockOpen,lockSet,restoreBook,bookReset,
 BIO_K,bioSaved,bioHave,bioSupported,bioForget,bioEnrol,bioOpen,bioReseal,bioErr,LS_ENC,LOCK_K,mailKeyOff,mailKeyCarry,mailKeyElsewhere,mailOldScriptWords,MAIL_STMT_NOTICE_RE,mailAssistUnread,_maUnread,MAIL_ASSIST_V22,MAIL_FX_AMT,mailHasFx,mailRbsStmtSettle,mailRbsSelf,mailRbsIs,mailRbsMay,mailRbsFrom,mailRbsInvoices,mailRbsStatement,mailRbsPayment,mailRbsWhy,mailRbsResort,mailRbsRun,mailRbsMore,mailRbsUndo,rbsHeld,rbsInvSort,rbsInvAdd,rbsStmtKeep,rbsStmts,rbsSvcAdd,rbsPayFind,rbsPaidBy,rbsPayBook,rbsMailUndo,rbsAcctPanel,MAIL_RBS_DAYS,MAIL_RBS_BACK,MAIL_RBS_FETCH,RENO_TABS,RENO_TWIN_DAYS,RENO_TWIN_FAR,renoProjectName,renoTrips,renoTwinsIn,renoTwinsAll,renoTwinWhat,renoTwinWords,renoTwinOff,renoTwinBar,NY_TABLES,NY_TABLE_SOURCE,NY_LINE_LABEL,NY_PRINT,NY_TUITION_CAP,nyCareCredit,nyTuitionCredit,nyCareFedRate,nyCareRate,nyCareApplicable,nyP,nyMarg,nySingle,nyMainTax,nySupplemental,nyRecaptureTax,nyStateTax,nycTax,nyStdDeduction,nyItemized,nyItemizedPhaseOut,nyItemizedStep,nyHouseholdCredit,nycHouseholdCredit,nyEmpireChildCredit,nycSchoolCredit,nyReturn,NY_ANSWERS,nyAnswers,nyAnswerSet,nyCityFor,nyInputs,nySecondOpinion,nyReturnHtml,nyPackBlock,nyPackCheck,nyOpenList,nyLinesShown,_inflate,inflateBudget,INFLATE_CAP,INFLATE_DOC,DEVSEAL_K,devSlots,devRead,devWrite,devOpen,devSealOn,devSealOff,devForget,devCloudSealed,devSettled,get _devOpen(){return _devOpen;},xlsxBoldMarks,zipEntries,nyItemizedLimit,nyItemizedSubtract,nyItemizedCut,nyPriorBalance,
-syncNow,syncPass,syncSetPass,syncMarkRestored,syncRestored,syncIdless,syncPayload,SYNCST,applySynced,syncConflict,sha256,fsInject,PF_CHUNK,seedHash,
+syncNow,syncBusyPress,syncPass,syncSetPass,syncMarkRestored,syncRestored,syncIdless,syncPayload,SYNCST,applySynced,syncConflict,sha256,fsInject,PF_CHUNK,seedHash,
 syncContain,syncTally,syncCompareRows,syncKeys,syncPeek,syncUserBusy,syncAutoHold,syncWhyBlocked,syncHeldTrack,syncHeldFor,syncHeldPending,syncHeldWords,syncHeldLoud,syncHeldBar,HELD_LOUD,syncAutoFailed,autoPull,setAutoPull,AUTO_PULL,syncPaint,syncLocalTs,syncDevId,syncDevSince,syncDevStamp,syncPeers,_syncRosterMerge,_syncRosterRead,PF_DEV_CAP,PF_DEV_QUIET,
 historyForget,
 AUTH,authUser,authWanted,authSetWanted,authSignIn,authSignOut,authErrText,authExplain,authInit,AUTH_CFG_URL,_rulesOwn,_rulesShared,
