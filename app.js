@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.18";
+const APP_V="v30.19";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="c466866";
+const APP_BUILD="fcefbfa";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -9064,8 +9064,10 @@ return {P:P,short:short,paid:paid,payNow:N?N.penalty:null,today:t,regular:regula
 }
 function taxPenaltyOfYear(year,tax,held,today){
 let prev=null;
-try{ const ys=typeof _thYears==='function'?_thYears():Object.keys(DB.taxes||{}).sort(), i=ys.indexOf(year);
-prev=i>0?taxReturn(ys[i-1]):null; }catch(e){ prev=null; }
+try{ let py=null;
+if(typeof _thPrev==='function') py=_thPrev(year);
+else { const ys=Object.keys(DB.taxes||{}).sort(), i=ys.indexOf(year); py=i>0?ys[i-1]:null; }
+prev=py!=null?taxReturn(py):null; }catch(e){ prev=null; }
 const pt=typeof taxHarborPrev==='function'?taxHarborPrev(prev).tax:(prev&&prev.sum&&prev.sum.fedTax!=null?prev.sum.fedTax:null);
 return taxPenaltyFor(year,tax,pt,typeof taxHarborPct==='function'?taxHarborPct(prev,year):1,held,today);
 }
@@ -13419,8 +13421,8 @@ if(_nyPenBusy||!ret||!ret.lines) return null;
 _nyPenBusy=true;
 try{
 const y=ret.year, L=ret.lines; let prev=null;
-try{ const ys=typeof _thYears==='function'?_thYears():[], i=ys.indexOf(year);
-if(i>0&&(typeof taxIsNY!=='function'||taxIsNY(ys[i-1]))){ const g=nyInputs(ys[i-1]), r=g&&g.inp?nyReturn(g.inp):null; if(r&&r.lines&&r.lines['61']>0) prev=r; } }catch(e){ prev=null; }
+try{ const py=typeof _thPrev==='function'?_thPrev(year):null;
+if(py!=null&&(typeof taxIsNY!=='function'||taxIsNY(py))){ const g=nyInputs(py), r=g&&g.inp?nyReturn(g.inp):null; if(r&&r.lines&&r.lines['61']>0) prev=r; } }catch(e){ prev=null; }
 const pays=(typeof taxEstPays==='function'?taxEstPays(y):[]).filter(function(p){ return p.to==='state'||p.to==='city'; }).map(function(p){ return {date:p.date,amt:p.amt}; });
 return {year:y,tax:nyPenaltyTax(ret),held:r2v((L['72']||0)+(L['73']||0)),prevTax:prev?nyPenaltyTax(prev):null,prevAgi:prev?prev.lines['33']:0,filing:ret.filing,pays:pays};
 }catch(e){ return null; }
@@ -15297,7 +15299,7 @@ if(!F.current||!(F.supGap>0)||F.liveOwed==null) return;
 F.supLeft=r2v(Math.max(0,Math.min(F.supGap,F.liveOwed)));
 if(!(F.supLeft>0)||_supLiveBusy||typeof taxQuarterly!=='function') return;
 _supLiveBusy=true;
-try{ const ys=_thYears(), i=ys.indexOf(year), q=taxQuarterly(taxReturn(year),i>0?taxReturn(ys[i-1]):null,now);
+try{ const py=_thPrev(year), q=taxQuarterly(taxReturn(year),py!=null?taxReturn(py):null,now);
 if(q) F.supClear=!(q.short>0); }
 catch(e){ F.supClear=null; }
 finally{ _supLiveBusy=false; }
@@ -16486,6 +16488,13 @@ function _thYears(){
 return Object.keys(DB.taxes||{}).filter(function(x){
 return /^\d{4}/.test(x)&&taxFormLines(x).length; }).sort();
 }
+function _thPrev(year){
+const keys=Object.keys(DB.taxes||{}).filter(function(x){ return /^\d{4}/.test(x); }).sort();
+let i=keys.indexOf(year);
+if(i<0||!taxFormLines(keys[i]).length) return null;
+while(--i>=0) if(taxFormLines(keys[i]).length) return keys[i];
+return null;
+}
 function _thIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function _thWhen(closes,year){
 const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(closes||''));
@@ -16516,8 +16525,8 @@ if(!isFinite(y)) return out;
 let R=null; try{ R=taxReturn(year); }catch(e){ R=null; }
 if(!R||!R.lines.length||R.sum.tax==null){ if(F&&F.live&&F.open) _thPlaysTodo(out,year,now,y,F); return out; }
 out.R=R;
-const ys=_thYears(), i=ys.indexOf(year);
-const prev=i>0?taxReturn(ys[i-1]):null;
+const py=_thPrev(year);
+const prev=py!=null?taxReturn(py):null;
 const s=R.sum, open=!!(F&&F.open);
 let pace=null;
 if(open&&typeof taxWithheldPace==='function'){ try{ pace=taxWithheldPace(String(y)); }catch(e){ pace=null; } }
@@ -16938,7 +16947,7 @@ if(!F||!(F.open||F.beforeDue)) return [];
 const y=F.year, out=[];
 const FD=(typeof taxFiledRead==='function')?taxFiledRead(year):{status:''};
 if(FD.status!=='filed'){
-let q=null; try{ const ys=_thYears(), i=ys.indexOf(year); q=taxQuarterly(taxReturn(year),i>0?taxReturn(ys[i-1]):null,now); }catch(e){ q=null; }
+let q=null; try{ const py=_thPrev(year); q=taxQuarterly(taxReturn(year),py!=null?taxReturn(py):null,now); }catch(e){ q=null; }
 if(q&&q.short>0&&F.open) out.push({when:'Jan 15, '+(y+1),what:'the last estimated-payment date, if the withholding is still '+money(q.short,0)+' short'});
 out.push({when:'Jan 31, '+(y+1),what:'W-2s and most 1099s are due to you — a brokerage’s consolidated statement can run to mid-February'});
 if(F.dueDate) out.push({when:fDlong(F.dueDate),what:'the return is due — and it is the last day an IRA contribution can be made for '+y});
