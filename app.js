@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.15";
+const APP_V="v30.16";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="65e6b7d";
+const APP_BUILD="b094ab9";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -28286,22 +28286,37 @@ return true;
 }
 document.addEventListener('input',function(ev){ if(ev.target&&ev.target.id==='olQ') mailOlFilter(ev.target.value); });
 document.addEventListener('keydown',function(ev){ if(mailOlKey(ev)) ev.preventDefault(); });
+const _TX_DD=Array.from({length:32},function(_,d){ return String(d).padStart(2,'0'); });
+function _txCellKey(d,ci){
+if(typeof d==='number'&&(d|0)===d&&d>=0&&d<1024&&typeof ci==='number'&&(ci|0)===ci&&ci>=0&&ci<4096) return d*4096+ci;
+const s=d+'_'+ci, m=/^(0|[1-9]\d{0,3})_(0|[1-9]\d{0,3})$/.exec(s);
+return m&&+m[1]<1024&&+m[2]<4096?m[1]*4096+(+m[2]):s;
+}
 function txAll(){
 const out=[];
 const _RX=reconciledRefs(), RXM=new Set(Object.keys(_RX.entry||{}).map(k=>k.slice(0,k.indexOf('|'))));
 (DB.months||[]).forEach(mo=>{
-const seen={}, IX=mo?chargeReconIndex(mo,RXM):null;
+const seen=new Map(), IX=mo?chargeReconIndex(mo,RXM):null;
+let pre='';
 (mo.entries||[]).forEach(e=>{
-const ci=e[1], key=e[0]+'_'+ci;
-const n=seen[key]=(seen[key]===undefined?0:seen[key]+1);
-const rc=chargeRecon(mo,e[0],ci,n,_RX,IX);
-out.push({y:mo.y,m:mo.m,d:e[0],ci,n,cat:mo.cats[ci]||'—',
+const ci=e[1], d=e[0], key=_txCellKey(d,ci);
+const was=seen.get(key), n=was===undefined?0:was+1; seen.set(key,n);
+const rc=chargeRecon(mo,d,ci,n,_RX,IX);
+out.push({y:mo.y,m:mo.m,d,ci,n,cat:mo.cats[ci]||'—',
 amt:r2v(e[2]),card:e[3]||'',
-iso:mo.y+'-'+String(mo.m).padStart(2,'0')+'-'+String(e[0]).padStart(2,'0'),
+iso:(pre||(pre=mo.y+'-'+String(mo.m).padStart(2,'0')+'-'))+((typeof d==='number'&&_TX_DD[d])||String(d).padStart(2,'0')),
 rec:rc.done,recBy:rc.by});
 });
 });
 return out;
+}
+function txByDate(rows,dir){
+const g=new Map();
+for(let i=0;i<rows.length;i++){ const t=rows[i], a=g.get(t.iso); if(a) a.push(t); else g.set(t.iso,[t]); }
+const days=Array.from(g.keys()).sort(); if(dir<0) days.reverse();
+let j=0;
+for(const k of days){ const a=g.get(k); for(let i=0;i<a.length;i++) rows[j++]=a[i]; }
+return rows;
 }
 function txReceiptIndex(){
 const ix={};
@@ -28341,6 +28356,7 @@ rows=rows.filter(t=>asNum
 ||(t.card&&t.card.toLowerCase().indexOf(q)>=0));
 }
 const dir=f.dir<0?-1:1;
+if(!f.sort||f.sort==='date') return txByDate(rows,dir);
 const by={
 date:(a,b)=>a.iso<b.iso?-1:a.iso>b.iso?1:0,
 amt:(a,b)=>a.amt-b.amt,
@@ -42832,7 +42848,9 @@ const ONCE_NAMES=['cfTransfers','cardPays','cfSeries','cfSeriesAll','cfProject',
 'cfBalancePoints','storeLines','taxReturn','taxFacts','catSums','reconciledRefs',
 '_btSheet',
 'taxHarborYear','nyHarborYear',
-'r4PaidIndex','trendRows','budgetSplit','worthSources','goalSources','taxFormLines','_taxByRow'];
+'r4PaidIndex','trendRows','budgetSplit','worthSources','goalSources','taxFormLines','_taxByRow',
+'dashCash','adviceMoves','adviceStreaks','taxPlays','taxQuarterly','taxEstimateInputs','taxAmtFor',
+'taxHarborPrev','bonusesToCome','nyInputs'];
 const _onceIds=new WeakMap(); let _onceN=0;
 const ONCE_HITS={};
 function _onceId(a){ if(!_onceIds.has(a)) _onceIds.set(a,++_onceN); return _onceIds.get(a); }
