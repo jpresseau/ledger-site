@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.19";
+const APP_V="v30.20";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="fcefbfa";
+const APP_BUILD="7216e0a";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -3954,6 +3954,7 @@ if(typeof seriesCountUp==='function') seriesCountUp(document.getElementById('pag
 if(S.view==='receipts'){ rcpWireDrop(); rcpWireDraw(); }
 if(typeof taxGuideSync==='function'){ try{ taxGuideSync(); }catch(e){ if(typeof errNote==='function') errNote(e,'filing guide'); } }
 if(S.view==='renos') rbsWireDrop();
+if(S.view==='charges'&&typeof txMoreFill==='function') txMoreFill();
 if(S.view==='data'&&S.syncFp==null&&syncPass()&&!_fpBusy){
 _fpBusy=true;
 syncFingerprint().then(fp=>{ _fpBusy=false; if(S.syncFp!==fp){ S.syncFp=fp; if(S.view==='data') render(); } },
@@ -28348,6 +28349,26 @@ const hit=list.find(r=>Array.isArray(r.split)&&r.split.length
 return hit?(hit.merchant||''):'';
 }
 const TX_PAGE=250;
+const TX_FIRST=60, TX_MORE=60;
+let _txMore=null;
+function _txTok(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); }
+function _txMoreTable(){ const M=_txMore; return M?document.querySelector('#page table.chgtbl[data-more="'+M.tok+'"]'):null; }
+function txMoreAdd(n){
+const t=_txMoreTable(), M=_txMore; if(!t||!t.tBodies[0]) return 0;
+const next=M.rows.slice(M.at,M.at+(n||TX_MORE)); if(!next.length) return 0;
+t.tBodies[0].insertAdjacentHTML('beforeend',next.join('')); M.at+=next.length;
+if(M.at>=M.rows.length){ t.removeAttribute('data-more'); _txMore=null; }
+return next.length;
+}
+function _txMoreNear(t){
+const w=t.closest('.tblwrap'); if(!w||!w.clientHeight) return false;
+if(w.scrollHeight>w.clientHeight+1) return w.scrollHeight-w.scrollTop-w.clientHeight<w.clientHeight*1.5;
+return t.getBoundingClientRect().bottom<(window.innerHeight||0)*2.5;
+}
+function txMoreOnScroll(){ const t=_txMoreTable(); if(t&&_txMoreNear(t)) txMoreAdd(); }
+function txMoreFill(){ for(let k=0;k<8;k++){ const t=_txMoreTable(); if(!t||!_txMoreNear(t)) return; txMoreAdd(); } }
+if(typeof document!=='undefined'){ document.addEventListener('scroll',txMoreOnScroll,{capture:true,passive:true});
+window.addEventListener('beforeprint',function(){ if(_txMore) txMoreAdd(_txMore.rows.length); }); }
 function txFiltered(){
 const f=S.tx;
 let rows=txAll();
@@ -28419,14 +28440,17 @@ const bar='<div class="chips txbar">'
 +((f.q||f.cat||f.card||f.rec||f.from||f.to)?'<button class="chip" data-act="txclear">Clear</button>':'')
 +'<button class="chip" data-act="txcsv">Export these</button></div>';
 const thisY=Number(todayISO().slice(0,4));
-const rows=page.map(t=>'<tr data-act="txopen" data-y="'+t.y+'" data-m="'+t.m+'" data-d="'+t.d+'" class="lrow'+(t.rec?' recd':'')+'" title="Open '+t.d+' '+MA[t.m-1]+' '+t.y+'">'
+const rowsAll=page.map(t=>'<tr data-act="txopen" data-y="'+t.y+'" data-m="'+t.m+'" data-d="'+t.d+'" class="lrow'+(t.rec?' recd':'')+'" title="Open '+t.d+' '+MA[t.m-1]+' '+t.y+'">'
 +'<td class="num mut" style="white-space:nowrap">'+t.d+' '+MA[t.m-1]+(t.y===thisY?'':' ’'+String(t.y).slice(2))+'</td>'
 +'<td><span class="gchip" style="--gc:'+gcolor(grp(t.cat))+'">'+esc(t.cat)+'</span></td>'
 +'<td>'+(t.who?esc(t.who):'<span class="mut">—</span>')+'</td>'
 +'<td class="mut" style="font-size:11.5px;white-space:nowrap">'+esc(t.card||'—')+'</td>'
 +'<td class="n num">'+mcell(t.amt)+'</td>'
 +'<td class="mut" style="font-size:11px">'+(t.rec?'<span class="ok" title="'
-+(t.recBy==='statement'?'matched on a statement':'marked by hand')+'">✓</span>':'')+'</td></tr>').join('');
++(t.recBy==='statement'?'matched on a statement':'marked by hand')+'">✓</span>':'')+'</td></tr>');
+const first=(typeof window!=='undefined'&&window.__PF_TX_ALL)?rowsAll.length:TX_FIRST;
+_txMore=rowsAll.length>first?{rows:rowsAll,at:first,tok:_txTok(JSON.stringify(f)+'|'+all.length+'|'+rowsAll[first]+'|'+rowsAll[rowsAll.length-1])}:null;
+const rows=rowsAll.slice(0,first).join('');
 const pager=pages>1?'<div class="pager">'
 +'<button class="btn ghost sm" data-act="txpg" data-d="-1"'+(f.page?'':' disabled')+'>‹</button> '
 +'showing '+(f.page*TX_PAGE+1).toLocaleString('en-US')+'–'+Math.min(all.length,(f.page+1)*TX_PAGE).toLocaleString('en-US')+' of '+all.length.toLocaleString('en-US')
@@ -28439,7 +28463,7 @@ all.length.toLocaleString('en-US')+(all.length===1?' CHARGE':' CHARGES'))
 +'<span><b>'+money(total)+'</b> across '+all.length.toLocaleString('en-US')+' charge'+(all.length===1?'':'s')+'</span>'
 +'<span class="mut">'+nRec.toLocaleString('en-US')+' reconciled · '+(all.length-nRec).toLocaleString('en-US')+' not</span>'
 +'</div>'
-+(all.length?'<div class="tblwrap" style="max-height:62vh;overflow:auto"><table class="tbl tight chgtbl"><thead><tr>'
++(all.length?'<div class="tblwrap" style="max-height:62vh;overflow:auto"><table class="tbl tight chgtbl"'+(_txMore?' data-more="'+_txMore.tok+'"':'')+'><thead><tr>'
 +txSortHead('date','Date')+txSortHead('cat','Category')+txSortHead('who','Vendor')
 +txSortHead('card','Paid with')+txSortHead('amt','Amount','n')+'<th>Recd</th>'
 +'</tr></thead><tbody>'+rows+'</tbody></table></div>'+pager
