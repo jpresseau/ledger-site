@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.16";
+const APP_V="v30.17";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="b094ab9";
+const APP_BUILD="3e59e8c";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -18398,8 +18398,9 @@ if(nob.length) A(ico('alert',15),'No budget',nob.length+' of the '+since.length+
 +') '+(nob.length===1?'has':'have')+' no budget set, so pace and variance can\u2019t be judged for them.',null,
 nob.slice(-6).reverse().map(m=>btn('audshow',MA[m.m-1]+" '"+String(m.y).slice(2),{y:m.y,m:m.m})).join(''));
 const dups=[], ok=((DB.meta||{}).dupeOk)||{};
-ms.forEach(m=>{ const seen={};
-m.entries.forEach(([d,ci,a])=>{ const k=d+'|'+ci+'|'+a; seen[k]=(seen[k]||0)+1; });
+ms.forEach(m=>{ const seen={}, byC=new Map(); let odd=false;
+m.entries.forEach(([,,a])=>{ if(typeof a==='number'){ const c=Math.round(a*100); byC.set(c,(byC.get(c)||0)+1); } else odd=true; });
+m.entries.forEach(([d,ci,a])=>{ if(!odd&&byC.get(Math.round(a*100))<2) return; const k=d+'|'+ci+'|'+a; seen[k]=(seen[k]||0)+1; });
 Object.entries(seen).forEach(([k,n])=>{ if(n>1){ const[d,ci,a]=k.split('|'), key=mkey(m.y,m.m)+'|'+k; if(ok[key]) return;
 dups.push({key,y:m.y,m:m.m,d:+d,label:MA[m.m-1]+" '"+String(m.y).slice(2)+' · '+(m.cats[+ci]||'?')+' · day '+d+' · '+money(+a)+' ×'+n}); } }); });
 if(dups.length) A(ico('alert',15),'Possible dupes',dups.length+' same-day/same-category/same-amount repeat'+(dups.length>1?'s':'')
@@ -18407,7 +18408,7 @@ if(dups.length) A(ico('alert',15),'Possible dupes',dups.length+' same-day/same-c
 dups.slice(0,12).map(x=>'<div class="audrow"><span>'+esc(x.label)+'</span>'+btn('audshow','Show',{y:x.y,m:x.m,d:x.d})+btn('audnodupe','Not a dupe',{k:x.key})+'</div>').join('')
 +(dups.length>12?'<div class="mut">and '+(dups.length-12)+' more</div>':''));
 const all=[]; ms.forEach(m=>m.entries.forEach(([d,ci,a])=>all.push({a,m,d,ci})));
-const sorted=all.map(x=>x.a).sort((x,y)=>x-y);
+const sorted=all.every(x=>typeof x.a==='number'&&x.a===x.a)?Float64Array.from(all,x=>x.a).sort():all.map(x=>x.a).sort((x,y)=>x-y);
 if(sorted.length>50){ const p99=sorted[Math.floor(sorted.length*0.995)];
 const big=all.filter(x=>x.a>=p99).sort((x,y)=>y.a-x.a).slice(0,6);
 if(big.length) A(ico('info',15),'Outliers','Largest single entries on record: '+big.map(x=>money(x.a,0)+' ('+(x.m.cats[x.ci]||'?')+', '+MA[x.m.m-1]+' '+x.d+' '+x.m.y+')').join('; ')+'.'); }
