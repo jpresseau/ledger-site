@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.17";
+const APP_V="v30.18";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="3e59e8c";
+const APP_BUILD="c466866";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -3523,11 +3523,14 @@ return head
 +'<div class="mut" style="font-size:11.5px;margin-top:7px">Every payee you name is remembered, so the '
 +'next download arrives mostly filled in. ⌘Z undoes the whole import.</div></div>';
 }
+let _imgAskGen=-1;
+function _imgAsk(){ if(typeof _rdepth!=='undefined'&&_rdepth) _imgAskGen=RGEN; }
+function imgAskedLast(){ return typeof RGEN!=='undefined'&&_imgAskGen===RGEN; }
 const IMG_DB='pfLedgerImg', IMG_STORE='img';
 let _imgCache=Object.create(null), _imgDb=null, _imgOff=false;
 let _imgShut=0, _imgBroke=0;
-function imgShutCount(){ return _imgShut; }
-function imgBrokeCount(){ return _imgBroke; }
+function imgShutCount(){ _imgAsk(); return _imgShut; }
+function imgBrokeCount(){ _imgAsk(); return _imgBroke; }
 function _imgOpen(){
 if(_imgDb) return Promise.resolve(_imgDb);
 if(_imgOff||typeof indexedDB==='undefined') return Promise.reject(new Error('no indexeddb'));
@@ -3561,10 +3564,10 @@ delete _imgCache[id]; if(_imgDuring) _imgDuring[id]=null;
 return _imgTx('readwrite').then(function(s){ return _imgReq(s.delete(id)); })
 .catch(function(){ return null; });
 }
-function imgGet(id){ return (id&&_imgCache[id])||null; }
+function imgGet(id){ _imgAsk(); return (id&&_imgCache[id])||null; }
 function imgHave(){ return typeof indexedDB!=='undefined' && !_imgOff; }
-function imgCount(){ return Object.keys(_imgCache).length; }
-function imgBytes(){ let n=0; for(const k in _imgCache) n+=String(_imgCache[k]).length*2; return n; }
+function imgCount(){ _imgAsk(); return Object.keys(_imgCache).length; }
+function imgBytes(){ _imgAsk(); let n=0; for(const k in _imgCache) n+=String(_imgCache[k]).length*2; return n; }
 const IMG_SRC_RX=/^data:image\/(?:jpeg|jpg|png|gif|webp|avif|bmp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const _IMG_OK=new Set();
 function _imgSrcOK(v){ if(typeof v!=='string') return null; if(_IMG_OK.has(v)) return v; if(!IMG_SRC_RX.test(v)) return null; if(_IMG_OK.size<2000) _IMG_OK.add(v); return v; }
@@ -3572,9 +3575,9 @@ function rcpImg(r){ return _imgSrcOK(r&&(r.thumb||imgGet(r.img))); }
 function rcpHasImg(r){ return !!rcpImg(r); }
 function rcpImgBad(r){ const v=r&&(r.thumb||imgGet(r.img)); return !!v&&!_imgSrcOK(v); }
 let _imgReady=false, _imgReadyP=null, _imgSettled=false, _imgFailed=false, _imgDuring=null;
-function imgReady(){ return _imgReady||!imgHave(); }
-function imgSettled(){ return _imgSettled||!imgHave(); }
-function imgUnreadable(){ return imgHave()&&_imgSettled&&_imgFailed; }
+function imgReady(){ _imgAsk(); return _imgReady||!imgHave(); }
+function imgSettled(){ _imgAsk(); return _imgSettled||!imgHave(); }
+function imgUnreadable(){ _imgAsk(); return imgHave()&&_imgSettled&&_imgFailed; }
 function imgWait(){
 if(imgSettled()) return Promise.resolve();
 return _imgReadyP||imgLoadAll();
@@ -3869,7 +3872,8 @@ close:{ym:null}};
 let _navOpen=false;
 function navSet(on){ _navOpen=!!on; const el=document.getElementById('nav');
 if(el) el.classList.toggle('open',_navOpen);
-const m=document.querySelector('#tabbar [data-act=navmenu]'); if(m) m.setAttribute('aria-expanded',_navOpen?'true':'false'); }
+const m=document.querySelector('#tabbar [data-act=navmenu]'); if(m){ m.setAttribute('aria-expanded',_navOpen?'true':'false');
+m.classList.toggle('on',_navOpen||PHONE_TABS.indexOf(S.view)<0); } }
 function menusOpen(){ return !!document.querySelector('#qbMore.open,#macMenu'); }
 function menusClose(){
 if(typeof macMenuClose==='function') macMenuClose();
@@ -35967,7 +35971,7 @@ snap('delete '+nm+' reading'); if(set==='card'&&typeof reconCardReadingGone==='f
 save(); render(); toast('Deleted — ⌘Z to undo','ok'); }
 else if(act==='go'){ navSet(false); tapThen(ev,b,function(){ S.view=b.dataset.view; render(); window.scrollTo(0,0); }); }
 else if(act==='dashinsall'){ S.dashInsAll=!S.dashInsAll; render(); }
-else if(act==='navmenu'){ navSet(!_navOpen); nav(); }
+else if(act==='navmenu'){ navSet(!_navOpen); }
 else if(act==='navback') tapThen(ev,b,macBack);
 else if(act==='navfwd') tapThen(ev,b,macFwd);
 else if(act==='sbtoggle') macSideSet(!document.body.classList.contains('sbshut'));
@@ -39736,7 +39740,7 @@ save();
 if(typeof imgLoadAll==='function'&&imgHave())
 imgLoadAll(pass)
 .then(function(){ return imgSealCatchUp(pass); })
-.then(function(){ try{ render(); }catch(e){} });
+.then(function(){ try{ if(imgAskedLast()) render(); }catch(e){} });
 return {ok:true,months:DB.months.length};
 }
 async function lockCloudOpen(pass){
@@ -42919,7 +42923,7 @@ returnPdfRows,returnPdfFind,_rpTokens,_rpAmt,_rpFormOf,_rpRowFigs,_rpScan,_rpLin
 pdfRuns,pdfLines,_a85,_ahx,_stmtStripDates,stmtCycle,parseHomeDepot,pdfToReceipt,rcpAddPdf,reconImport,RECON_ISSUERS,reconIssuerOfName,reconIssuerOfText,reconGuard,reconGuardHold,reconHeldImport,reconHeldPanel,reconRun,reconUseHere,reconUnrefuse,reconRematchNear,reconRematchOnce,rcpTwice,rcpTwiceKeep,reconCardReading,reconCardReadAll,reconStmtFigure,seriesIsStmt,cfAlertNear,cfAlertHeal,cfAlertHealAll,seriesRecord,reconDecide,reconGet,reconKey,reconOrphans,
 SRV,srvUrl,srvSetUrl,srvOn,srvHealth,srvLoadBook,srvSaveBook,srvFlush,srvReadReceipt,srvFileReceipt,srvConnect,srvAuthPrompt,srvAdopt};
 if(typeof imgLoadAll==='function') imgLoadAll().then(function(){
-render(); return imgMigrate();
+if(imgAskedLast()) render(); return imgMigrate();
 }).catch(function(){});
 try{ syncPaint(); }catch(e){}
 if(authWanted()) setTimeout(function(){ authInit().catch(function(){}); },60);
