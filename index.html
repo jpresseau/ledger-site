@@ -2604,10 +2604,10 @@ html.tgPad #page{padding-bottom:48vh}
 .tgConfetti{position:fixed;left:50%;top:55%;width:0;height:0;pointer-events:none}
 .tgConfetti i{--dx:0px;--dy:0px;--r:0deg;position:absolute;width:8px;height:12px;border-radius:2px;opacity:0}
 
-.tgLaunch{position:fixed;right:22px;bottom:22px;z-index:40;display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:99px;
+.tgLaunch{position:fixed;right:calc(22px + var(--sar));bottom:22px;z-index:40;display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:99px;
   background:var(--btnbg);color:#fff;font-weight:650;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
 @media (hover:hover){.tgLaunch:hover{background:var(--btnbg-h)}}
-@media (max-width:639px){.tgLaunch{bottom:calc(76px + var(--sab));right:14px}}
+@media (max-width:639px){.tgLaunch{bottom:calc(76px + var(--sab));right:calc(14px + var(--sar))}}
 @media (prefers-reduced-motion:no-preference){
   .tg.tgLit .tgHole::after{animation:tgBreathe 2.2s ease-out infinite}
   @keyframes tgBreathe{0%{opacity:.85;transform:scale(1)}70%{opacity:0;transform:scale(1.06)}100%{opacity:0}}
@@ -2628,7 +2628,8 @@ html.tgPad #page{padding-bottom:48vh}
   @keyframes tgBeckon{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}50%{box-shadow:0 0 0 7px transparent}}
   .tgConfetti i{animation:tgBurst 1.6s cubic-bezier(.15,.7,.3,1) forwards}
   @keyframes tgBurst{0%{opacity:1;transform:translate(0,0) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 340px)) rotate(var(--r))}}
-  .tgLaunch{animation:tgLaunchIn .5s cubic-bezier(.2,1.4,.4,1) .3s both}
+  
+  .tgLaunch{animation:tgLaunchIn .5s cubic-bezier(.2,1.4,.4,1) .3s backwards}
   @keyframes tgLaunchIn{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
 }
 @media (prefers-reduced-motion:reduce){
@@ -2678,7 +2679,7 @@ html.tgPad #page{padding-bottom:48vh}
 @media (prefers-reduced-motion:no-preference){
   .tgFromR .tgEmo,.tgFromL .tgEmo,.tgFade .tgEmo{animation:tgEmoPop .55s cubic-bezier(.2,1.6,.4,1) .08s both}
   @keyframes tgEmoPop{0%{transform:scale(.3) rotate(-18deg);opacity:0}70%{transform:scale(1.12) rotate(4deg);opacity:1}100%{transform:none}}
-  .tgLaunch[data-kind=app]{animation:tgLaunchIn .5s cubic-bezier(.2,1.4,.4,1) .3s both,tgWave 2.4s ease-in-out 1.2s 2}
+  .tgLaunch[data-kind=app]{animation:tgLaunchIn .5s cubic-bezier(.2,1.4,.4,1) .3s backwards,tgWave 2.4s ease-in-out 1.2s 2}
   @keyframes tgWave{0%,100%{transform:none}20%{transform:rotate(-4deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}}
 }
 .tgTarget.tgAtTop{scroll-margin-top:72px}
@@ -3163,8 +3164,8 @@ setTimeout(function(){ if(!window.__PF_OK) show(lastWhy||'The app did not finish
 });
 })();
 </script>
-<!-- for a page before v29.54, which reads its build here: const APP_BUILD="7216e0a" -->
-<script src="app.js?v=7216e0a"></script>
+<!-- for a page before v29.54, which reads its build here: const APP_BUILD="c37d842" -->
+<script src="app.js?v=c37d842"></script>
 
 <script>
 (function(){
