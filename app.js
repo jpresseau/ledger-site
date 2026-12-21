@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.21";
+const APP_V="v30.22";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="c37d842";
+const APP_BUILD="14879b6";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -78,6 +78,7 @@ function setBook(b,fromUndo){ DB=b; BOOKGEN++; BOOKREV++; taxPlanForget();
 if(fromUndo) return DB;
 historyForget();
 chargeIdsFill();
+if(DB&&DB.plaid) delete DB.plaid;
 if(typeof imgMigrate==='function') imgMigrate();
 if(typeof catAugustAfterBook==='function') catAugustAfterBook();
 if(typeof rcpQueueHeal==='function') rcpQueueHeal();
@@ -23734,7 +23735,7 @@ if(typeof devForget==='function') devForget();
 Object.keys(_imgCache).forEach(function(k){ delete _imgCache[k]; });
 if(typeof imgUrlForget==='function') imgUrlForget();
 if(typeof RCP==='object'){ RCP.queue.forEach(function(it){ if(it&&it.rawUrl) try{ URL.revokeObjectURL(it.rawUrl); }catch(e){} }); RCP.queue=[]; }
-S.cfimp=null; S.stub=null; S.syncFp=null; S.servicer=null;    S.advice=null;    S.betsy=null;    S.ivstmt=null; S.ivtax=null; S.plaid=null; S.rcp.sel=null; S.rcp.pasteText='';
+S.cfimp=null; S.stub=null; S.syncFp=null; S.servicer=null;    S.advice=null;    S.betsy=null;    S.ivstmt=null; S.ivtax=null; S.rcp.sel=null; S.rcp.pasteText='';
 S.btPdf=null;
 Object.assign(S.bills,{paste:false,text:'',parsed:null,nm:'',date:'',mailId:'',mailToken:'',mailDay:''}); S.cfal=null; S.subRec=null;
 if(typeof _mailQueued==='object') Object.keys(_mailQueued).forEach(function(k){ delete _mailQueued[k]; });
@@ -29412,7 +29413,7 @@ body='<div class="secrow ok"><span class="dot"></span><div><b>Signed in as '+esc
 +(me&&me.email_verified===false?'<div class="secrow off" style="margin-top:10px"><span class="dot"></span><div><b>Confirm your email</b>'
 +'<div class="mut">It is how you get back in if you forget the password.</div>'
 +'<div class="formrow"><button class="btn ghost" data-act="cloudverifysend">Send the link</button></div></div></div>':'');
-body+=(typeof billPanel==='function'?billPanel():'')+sessPanel(st)+actPanel(st)+pkPanel(st)+recPanel(c)+bookPanel(c,st)+(typeof plaidPanel==='function'?plaidPanel():'');
+body+=(typeof billPanel==='function'?billPanel():'')+sessPanel(st)+actPanel(st)+pkPanel(st)+recPanel(c)+bookPanel(c,st);
 } else {
 let prev={}; try{ prev=JSON.parse(devRead(CLOUD_K)||'null')||{}; }catch(e){}
 const out=typeof cloudSignedOut==='function'?cloudSignedOut():null;
@@ -29432,8 +29433,7 @@ body=(out?'<div class="secrow off"><span class="dot"></span><div><b>Signed out'+
 +(typeof pkSupported==='function'&&pkSupported()?'<button class="btn ghost" data-act="pkin"'+(st.busy?' disabled':'')+'>Sign in with a passkey</button>':'')
 +'<button class="btn ghost" data-act="cloudforgot">Forgot the password?</button></div>';
 }
-return '<div class="sheet"><h3>Ledger Cloud account</h3>'+(st.err?'<div class="neg" style="margin-bottom:8px">'+esc(st.err)+'</div>':'')+body+'</div>'
-+(!c&&typeof plaidPanel==='function'?'<div class="sheet plsheet">'+plaidPanel()+'</div>':'');
+return '<div class="sheet"><h3>Ledger Cloud account</h3>'+(st.err?'<div class="neg" style="margin-bottom:8px">'+esc(st.err)+'</div>':'')+body+'</div>';
 }
 function recPanel(c){
 const pass=syncPass(), has=c.rec===1;
@@ -29484,66 +29484,6 @@ return '<div class="actrow'+(w.warn?' neg':'')+'" style="padding:3px 0">'+esc(w.
 +'Your book stays locked either way: it opens only with your passphrase.</div>':'')
 :'<div class="formrow"><button class="btn ghost" data-act="actlist">Show recent activity</button></div>')+'</div>';
 }
-function _plWhen(t){ return t?esc(String(t).slice(0,16).replace('T',' ')):'—'; }
-function _plStatus(i){
-return i.status==='ok'?'<b class="pos" style="font-size:11.5px">connected</b>'
-:i.status==='login_required'?'<b class="neg" style="font-size:11.5px">needs its bank sign-in again</b>'
-:'<b class="neg" style="font-size:11.5px">'+esc(i.error||'stopped')+'</b>';
-}
-function _plOptions(acct,cur){
-const o=['<option value="">Choose where it goes…</option>'];
-cfBanks().forEach(function(b){ o.push('<option value="bank:'+esc(b.id)+'"'+(cur==='bank:'+b.id?' selected':'')+'>Cash Flow: '+esc(b.name)+'</option>'); });
-(DB.cardOrder||[]).forEach(function(c){ o.push('<option value="card:'+esc(c)+'"'+(cur==='card:'+c?' selected':'')+'>Card: '+esc(c)+'</option>'); });
-o.push('<option value="skip"'+(cur==='skip'?' selected':'')+'>Don’t import it</option>');
-return o.join('');
-}
-function plaidPanel(){
-const st=S.plaid||{}, s=st.st;
-let h='<div style="margin-top:12px"><b>Bank connections</b><div class="mut" style="font-size:12px;margin:2px 0 6px">'
-+'Transactions arrive from your bank by themselves, through Plaid. You sign in to the bank in Plaid’s own window; '
-+'what it sends is sealed to this book’s key before the service stores it, so only your devices can read it.</div>';
-if(st.err) h+='<div class="neg" style="font-size:12px;margin-bottom:6px">'+esc(st.err)+'</div>';
-if(!plaidCfg()){ let prev={}; try{ prev=JSON.parse(localStorage.getItem(PLAID_ACCT_K)||'null')||{}; }catch(e){}
-return h+'<div class="mut" style="font-size:12px;margin-bottom:6px">Sign in to your Ledger Cloud service for bank connections only. '
-+'Your book keeps syncing exactly as it does now; this account is used for nothing else.</div>'
-+'<form class="pwform" data-go="plaidin">'
-+'<div class="fld"><label for="plaidUrl">Service address</label><input id="plaidUrl" type="url" autocomplete="off" placeholder="https://…" value="'+esc(prev.url||LEDGER_CLOUD_URL||'')+'"></div>'
-+'<div class="fld"><label for="plaidEmail">Email</label><input id="plaidEmail" type="email" autocomplete="username" value="'+esc(prev.email||'')+'"></div>'
-+'<div class="fld"><label for="plaidPw">Password</label><input id="plaidPw" type="password" autocomplete="current-password"></div></form>'
-+'<div class="formrow"><button class="btn" data-act="plaidin"'+(st.busy?' disabled':'')+'>Sign in</button>'
-+'<button class="btn ghost" data-act="plaidup"'+(st.busy?' disabled':'')+'>Create account</button></div></div>'; }
-if(plaidCfgOnly()) h+='<div class="mut" style="font-size:12px;margin-bottom:6px">Signed in for bank connections only as <b>'+esc(plaidAcct().email)+'</b>; '
-+'the book syncs as before. <button class="btn ghost" data-act="plaidout">Sign out</button></div>';
-if(!s) return h+'<div class="formrow"><button class="btn ghost" data-act="plaidlist"'+(st.busy?' disabled':'')+'>'+(st.busy?'Asking…':'Show bank connections')+'</button></div></div>';
-if(!s.on) return h+'<div class="mut" style="font-size:12px">This service does not offer bank connections yet.</div></div>';
-const P=plaidBook(), W=plaidWaiting(), items=s.items||[];
-h+=items.length?items.map(function(i){
-const accts=Object.keys(P.accts).filter(function(a){ return P.accts[a].item===i.id; });
-return '<div class="plitem" style="margin:6px 0"><div class="formrow" style="align-items:center"><span><b>'+esc(i.institution||'A bank')+'</b> '+_plStatus(i)
-+' <span class="mut" style="font-size:11.5px">fetched '+_plWhen(i.synced_at)+'</span></span>'
-+(i.status==='login_required'?'<button class="btn" data-act="plaidfix" data-item="'+esc(i.id)+'">Sign in again</button>':'')
-+'<button class="btn ghost" data-act="plaiddel" data-item="'+esc(i.id)+'">Remove</button></div>'
-+accts.map(function(a){ const x=P.accts[a], n=Object.keys(P.inbox[a]||{}).length, m=(P.map[a]||{}).to||'';
-return '<div class="formrow" style="align-items:center;font-size:12.5px"><span>'+esc(x.name||'Account')+(x.mask?' ••'+esc(x.mask):'')
-+' <span class="mut">'+esc(x.subtype||x.type||'')+(x.current!=null?' · '+money(x.current):'')+(n?' · '+n+' waiting':'')+'</span></span>'
-+'<select data-act="plaidmap" data-acct="'+esc(a)+'" aria-label="Where '+esc(x.name||'this account')+'’s transactions go">'+_plOptions(a,m)+'</select></div>'; }).join('')
-+'</div>'; }).join('')
-:'<div class="mut" style="font-size:12px">No bank connected yet.</div>';
-const banks=Object.keys(W.banks);
-if(banks.length) h+='<div class="formrow" style="flex-wrap:wrap">'+banks.map(function(b){ const n=W.banks[b];
-return '<button class="btn" data-act="plaidreview" data-bank="'+esc(b)+'">Review '+n+' for '+esc(cfBankName(b))+'</button>'; }).join('')+'</div>';
-if(s.waiting) h+='<div class="mut" style="font-size:12px">'+s.waiting+' page'+(s.waiting===1?'':'s')+' from the bank still to take.</div>';
-return h+'<div class="formrow"><button class="btn ghost" data-act="plaidconnect"'+(st.busy?' disabled':'')+'>Connect a bank</button>'
-+(items.length?'<button class="btn ghost" data-act="plaidpull"'+(st.busy?' disabled':'')+'>'+(st.busy?'Fetching…':'Fetch now')+'</button>':'')+'</div></div>';
-}
-if(typeof document!=='undefined') document.addEventListener('change',function(ev){
-const el=ev.target; if(!el||!el.dataset||el.dataset.act!=='plaidmap') return;
-if(typeof snap==='function') snap('choose where a bank account goes');
-const r=plaidMapSet(el.dataset.acct,el.value);
-if(!r.ok) return toast(r.why,'warn');
-save(); render();
-if(r.toCards) toast(r.toCards+' card charge'+(r.toCards===1?'':'s')+' added to Reconcile','ok');
-});
 function rotatePlan(st){
 const s=st||{}, auto=[], hand=[], cannot=[];
 auto.push(s.shared?'Your copy of the shared book\u2019s key is sealed again under the new passphrase; the old one opens nothing of yours'
@@ -36935,7 +36875,6 @@ spent.forEach(function(i){ drop[i]=1; });
 cfCur().entries=cfCur().entries.filter(function(e,i){ return !drop[i]; }); }
 cfCur().entries=cfCur().entries.concat(addE);
 cfCur().entries.sort(function(a,b){ return a[0]<b[0]?-1:a[0]>b[0]?1:0; });
-if(st.plaid&&typeof plaidInboxSettle==='function') plaidInboxSettle(cfBankId());
 S.cfimp=null; save(); render();
 toast((add.length?add.length+' entries added to Cash Flow':'')
 +(add.length&&back.length?', ':'')
@@ -37638,59 +37577,6 @@ cloudSessionsEndOthers().then(refresh).then(function(){ toast('Every other devic
 else if(act==='actlist'){
 cloudActivity().then(function(l){ S.cloud=Object.assign({},S.cloud,{act:l}); render(); })
 .catch(function(e){ toast(e.message||String(e),'warn'); });
-}
-if(act==='plaidin'||act==='plaidup'){
-const v=function(id){ const e=document.getElementById(id); return e?e.value:''; };
-const url=v('plaidUrl'), email=v('plaidEmail').trim(), pw=v('plaidPw');
-S.plaid=Object.assign({},S.plaid,{busy:true,err:null}); render();
-plaidSignIn(url,email,pw,act==='plaidup')
-.then(function(){ return plaidStatus(); })
-.then(function(){ S.plaid.busy=false; render(); toast('Signed in for bank connections. Your book’s sync is unchanged','ok'); },
-function(e){ S.plaid=Object.assign({},S.plaid,{busy:false,err:e.message||String(e)}); render(); });
-}
-else if(act==='plaidout'){
-plaidSignOut().then(function(){ S.plaid={}; render(); toast('Signed out of bank connections. The book is untouched','ok'); });
-}
-else if(act==='plaidlist'){
-S.plaid=Object.assign({},S.plaid,{busy:true,err:null}); render();
-plaidStatus().then(function(){ S.plaid.busy=false; render(); },function(e){ S.plaid=Object.assign({},S.plaid,{busy:false,err:e.message||String(e)}); render(); });
-}
-else if(act==='plaidconnect'||act==='plaidfix'){
-const item=act==='plaidfix'?b.dataset.item:null;
-S.plaid=Object.assign({},S.plaid,{busy:true,err:null}); render();
-plaidConnect(item).then(function(r){ S.plaid.busy=false; render();
-if(r&&!r.closed) toast(r.arrived||r.toCards?'Connected. '+(r.arrived?r.arrived+' transaction'+(r.arrived===1?'':'s')+' arrived':'')
-+(r.arrived&&r.toCards?', ':'')+(r.toCards?r.toCards+' card charge'+(r.toCards===1?'':'s')+' to Reconcile':''):'Connected','ok'); },
-function(e){
-if(e.status===409&&/another key/.test(e.message||'')){ S.plaid.busy=false; render();
-return modal('This account’s banks are sealed to another book',
-'<div class="mut" style="font-size:12.5px">The bank connections on this Ledger Cloud account were set up from a book with a different key. '
-+'Using this book’s key instead <b>disconnects every bank</b> on the account; connect each one again after, signing in to the bank, and its history comes sealed for this book. '
-+'(A new key no longer fetches the old history by itself: anyone who got into the account could have used that to read your banks.)</div>',
-'<button class="btn ghost" data-act="mclose">Leave it</button><button class="btn" data-act="plaidrekey">Disconnect them and use this book’s key</button>'); }
-S.plaid=Object.assign({},S.plaid,{busy:false,err:e.message||String(e)}); render(); });
-}
-else if(act==='plaidrekey'){
-closeModal();
-plaidEnsureKey(true).then(function(){ return plaidStatus(); }).then(function(){ render(); toast('Every bank was disconnected; connect them again to fetch their history for this book','ok'); },
-function(e){ toast(e.message||String(e),'warn'); });
-}
-else if(act==='plaidpull'){
-S.plaid=Object.assign({},S.plaid,{busy:true,err:null}); render();
-plaidPull().then(function(r){ S.plaid.busy=false; render();
-toast(r.ok?(r.arrived||r.toCards?(r.arrived?r.arrived+' new from the bank':'')+(r.arrived&&r.toCards?', ':'')+(r.toCards?r.toCards+' to Reconcile':''):'Nothing new from the bank')
-:r.why==='notsaved'?'Fetched, but the book could not be saved, so the bank will send it again':'Open the book first','ok'); },
-function(e){ S.plaid=Object.assign({},S.plaid,{busy:false,err:e.message||String(e)}); render(); });
-}
-else if(act==='plaidreview'){
-const r=plaidReview(b.dataset.bank);
-if(!r.ok) return toast(r.why,'warn');
-tapThen(ev,b,function(){ S.view='cashflow'; render(); });
-}
-else if(act==='plaiddel'){
-const item=b.dataset.item, it=(((S.plaid||{}).st||{}).items||[]).find(function(x){ return x.id===item; });
-if(!confirm('Remove the connection to '+((it&&it.institution)||'this bank')+'?\n\nPlaid stops fetching from it. What is already in the book stays; what was still waiting to be reviewed goes.')) return;
-plaidRemove(item).then(function(){ render(); toast('Connection removed','ok'); },function(e){ toast(e.message||String(e),'warn'); });
 }
 if(act==='hhshare'){
 if(!syncPass()) return toast('Set a passphrase first: your copy of the book’s key is sealed under it','warn');
@@ -40234,10 +40120,11 @@ await cloudCall(c.url,'DELETE','/v1/me',{password},c.token);
 cloudSet(null); fbSwitched();
 }
 const DEVSEAL_K='pfLedger_devSeal';
-function devSlots(){ return [RKEY,CLOUD_K,PLAID_ACCT_K,MAIL_ASSIST_LOCAL,MAIL_LOCAL,BETSY_REMIND_LOCAL]; }
+function devSlots(){ return [RKEY,CLOUD_K,MAIL_ASSIST_LOCAL,MAIL_LOCAL,BETSY_REMIND_LOCAL]; }
 let _devMem=Object.create(null), _devTouched=Object.create(null), _devOpen=false, _devUnder='';
 let _devChain=Promise.resolve(), _devQueued=false;
 function _devLs(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+try{ if(typeof localStorage!=='undefined') localStorage.removeItem('pfLedger_plaidAcct'); }catch(e){}
 function _devLsSet(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v); return true; }catch(e){ return false; } }
 function _devPlainOf(k,v){
 if(v==null||k!==CLOUD_K) return null;
@@ -40700,270 +40587,6 @@ hhForget(); _hhSet(null);
 }
 async function hhStop(){ const b=hhCfg(); await _hhCall('DELETE','/v1/books/'+b.id); hhForget(); _hhSet(null); }
 function hhGone(){ hhForget(); _hhSet(null); }
-const PLAID_SEAL_INFO='ledger plaid seal v1';
-function _plB64u(s){ s=String(s).replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='=';
-const b=atob(s), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
-async function plaidKid(jwk){
-const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(jwk.x)+'.'+String(jwk.y))));
-return Array.from(h.slice(0,8)).map(function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
-}
-async function plaidKeyNew(){
-const k=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
-const priv=await crypto.subtle.exportKey('jwk',k.privateKey), pub=await crypto.subtle.exportKey('jwk',k.publicKey);
-const p={kty:'EC',crv:'P-256',x:pub.x,y:pub.y};
-return {kid:await plaidKid(p),pub:p,priv:{kty:'EC',crv:'P-256',x:priv.x,y:priv.y,d:priv.d}};
-}
-async function plaidOpen(privJwk,envelope){
-const e=typeof envelope==='string'?JSON.parse(envelope):envelope;
-if(!e||e.v!==1||!e.epk||!e.iv||!e.ct) throw new Error('That is not a sealed page from the bank.');
-const priv=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:privJwk.x,y:privJwk.y,d:privJwk.d,ext:true},{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
-const epk=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:e.epk.x,y:e.epk.y,ext:true},{name:'ECDH',namedCurve:'P-256'},false,[]);
-const bits=await crypto.subtle.deriveBits({name:'ECDH',public:epk},priv,256);
-const hk=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);
-const info=new TextEncoder().encode(PLAID_SEAL_INFO);
-const aes=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:info},hk,{name:'AES-GCM',length:256},false,['decrypt']);
-const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:_plB64u(e.iv),additionalData:info},aes,_plB64u(e.ct));
-return JSON.parse(new TextDecoder().decode(pt));
-}
-const PLAID_BACK_DAYS=90, PLAID_SEEN_DAYS=800, PLAID_TYPE='AGG:PLAID';
-function plaidBook(){
-if(!DB.plaid||typeof DB.plaid!=='object') DB.plaid={};
-['accts','map','inbox','seen'].forEach(function(k){ if(!DB.plaid[k]||typeof DB.plaid[k]!=='object'||Array.isArray(DB.plaid[k])) DB.plaid[k]={}; });
-return DB.plaid;
-}
-function plaidCatWord(t){
-if(t.catd==='LOAN_PAYMENTS_CREDIT_CARD_PAYMENT') return 'Credit card payment';
-if(t.cat==='TRANSFER_IN'||t.cat==='TRANSFER_OUT') return 'Transfer';
-if(!t.cat) return null;
-const w=String(t.cat).toLowerCase().replace(/_/g,' ');
-return w.charAt(0).toUpperCase()+w.slice(1);
-}
-function plaidRow(t){
-return {date:String(t.date),amount:r2v(-Number(t.amt)),balance:null,desc:String(t.name||t.merchant||'').trim().slice(0,120),
-type:PLAID_TYPE,cat:plaidCatWord(t),pid:String(t.id)};
-}
-function _plDest(m){ const s=String(m&&m.to||''); return s.indexOf('bank:')===0?{kind:'bank',id:s.slice(5)}:s.indexOf('card:')===0?{kind:'card',id:s.slice(5)}:s==='skip'?{kind:'skip'}:null; }
-function plaidGuess(a){
-const m=String(a&&a.mask||''); if(!/^\d{2,4}$/.test(m)) return null;
-const has=function(s){ return new RegExp('(^|\\D)'+m+'(\\D|$)').test(String(s||'')); };
-if(a.type==='credit'){ const c=(DB.cardOrder||[]).filter(function(n){ return has(n); });
-return c.length===1?'card:'+c[0]:null; }
-if(a.type==='depository'){ const b=cfBanks().filter(function(x){ return has(x.name)||has(x.inst); });
-return b.length===1?'bank:'+b[0].id:null; }
-return null;
-}
-function _plFrom(to,T){
-const d=_plDest({to:to}), back=cfAddDays(T,-PLAID_BACK_DAYS);
-if(d&&d.kind==='bank'){ const es=(cfBook(d.id)||{}).entries||[], last=es.length?es[es.length-1][0]:null;
-return last&&isRealDay(String(last))&&last>back?cfAddDays(String(last),1):back; }
-return back;
-}
-function plaidMapSet(acct,to,T){
-T=T||todayISO(); const P=plaidBook();
-if(!P.accts[acct]) return {ok:false,why:'That account is not one of the connected banks’.'};
-if(to===''||to==null){ delete P.map[acct]; return {ok:true}; }
-const d=_plDest({to:to});
-if(!d) return {ok:false,why:'Choose a register, a card, or not to import it.'};
-if(d.kind==='bank'&&!cfBanks().some(function(b){ return b.id===d.id; })) return {ok:false,why:'That register is gone.'};
-if(d.kind==='card'&&(DB.cardOrder||[]).indexOf(d.id)<0) return {ok:false,why:'That card is gone.'};
-P.map[acct]={to:to,from:_plFrom(to,T)};
-return Object.assign({ok:true},plaidFile(T));
-}
-function _plSeen(P,id,T){ P.seen[id]=T; }
-function plaidTake(page,T){
-T=T||todayISO(); const P=plaidBook(), out={accounts:0,arrived:0,changed:0,removed:0,pending:0};
-(page&&page.accounts||[]).forEach(function(a){
-if(!a||!a.id) return;
-const was=P.accts[a.id];
-P.accts[a.id]={item:page.item||null,inst:page.institution||null,name:a.name||null,official:a.official||null,mask:a.mask||null,
-type:a.type||null,subtype:a.subtype||null,current:a.current==null?null:Number(a.current),available:a.available==null?null:Number(a.available),
-limit:a.limit==null?null:Number(a.limit),at:T};
-if(!was){ out.accounts++; const g=plaidGuess(P.accts[a.id]); if(g&&!P.map[a.id]) P.map[a.id]={to:g,from:_plFrom(g,T)}; }
-});
-const put=function(t,changed){
-if(!t||!t.id||!t.acct||!isRealDay(String(t.date||''))||!isFinite(Number(t.amt))) return;
-if(t.pending){ out.pending++; return; }
-if(P.seen[t.id]) return;
-const box=P.inbox[t.acct]=P.inbox[t.acct]||{};
-if(changed&&!box[t.id]) return;
-box[t.id]=plaidRow(t); changed?out.changed++:out.arrived++;
-};
-(page&&page.added||[]).forEach(function(t){ put(t,false); });
-(page&&page.modified||[]).forEach(function(t){ put(t,true); });
-(page&&page.removed||[]).forEach(function(t){ const box=t&&P.inbox[t.acct]; if(box&&box[t.id]){ delete box[t.id]; out.removed++; } });
-return Object.assign(out,plaidFile(T));
-}
-function plaidFile(T){
-T=T||todayISO(); const P=plaidBook(), out={toCards:0,dropped:0};
-Object.keys(P.inbox).forEach(function(acct){
-const box=P.inbox[acct], d=_plDest(P.map[acct]); if(!d) return;
-const from=(P.map[acct]||{}).from||'0000';
-Object.keys(box).forEach(function(id){ if(d.kind==='skip'||box[id].date<from){ _plSeen(P,id,T); delete box[id]; out.dropped++; } });
-const ids=Object.keys(box); if(!ids.length) return;
-if(d.kind==='card'){
-const r=aggToRecon(ids.map(function(id){ return box[id]; }),d.id);
-out.toCards+=r.added; ids.forEach(function(id){ _plSeen(P,id,T); delete box[id]; });
-}
-});
-cfBanks().forEach(function(b){ out.dropped+=plaidInboxSettle(b.id,T); });
-const old=cfAddDays(T,-PLAID_SEEN_DAYS);
-Object.keys(P.seen).forEach(function(id){ if(String(P.seen[id])<old) delete P.seen[id]; });
-return out;
-}
-function plaidInboxSettle(bankId,T){
-T=T||todayISO(); const P=plaidBook(), es=(cfBook(bankId)||{}).entries||[]; let n=0;
-Object.keys(P.inbox).forEach(function(acct){
-const d=_plDest(P.map[acct]); if(!d||d.kind!=='bank'||d.id!==bankId) return;
-const box=P.inbox[acct], rows=Object.keys(box).map(function(id){ return box[id]; });
-if(rows.length){ const fresh=new Set(cfNewRows(rows,es).fresh.map(function(r){ return r.pid; }));
-rows.forEach(function(r){ if(!fresh.has(r.pid)){ _plSeen(P,r.pid,T); delete box[r.pid]; n++; } }); }
-const a=P.accts[acct];
-if(!Object.keys(box).length&&a&&a.type==='depository'&&a.current!=null&&(a.at||T)===T) cfBankState(bankId,a.current,T);
-});
-return n;
-}
-function plaidWaiting(){
-const P=plaidBook(), out={banks:{},unmapped:[],rows:0};
-Object.keys(P.inbox).forEach(function(acct){
-const n=Object.keys(P.inbox[acct]).length; if(!n) return;
-const d=_plDest(P.map[acct]);
-if(!d) out.unmapped.push(acct); else if(d.kind==='bank') out.banks[d.id]=(out.banks[d.id]||0)+n;
-out.rows+=n;
-});
-Object.keys(P.accts).forEach(function(acct){ if(!P.map[acct]&&out.unmapped.indexOf(acct)<0) out.unmapped.push(acct); });
-return out;
-}
-function plaidReview(bankId){
-const P=plaidBook(), rows=[];
-Object.keys(P.inbox).forEach(function(acct){ const d=_plDest(P.map[acct]); if(!d||d.kind!=='bank'||d.id!==bankId) return;
-Object.keys(P.inbox[acct]).forEach(function(id){ rows.push(Object.assign({},P.inbox[acct][id])); }); });
-if(!rows.length) return {ok:false,why:'Nothing from the bank is waiting for this register.'};
-if(typeof cfBankGo==='function') cfBankGo(bankId); else S.cf=Object.assign({},S.cf,{bank:bankId});
-rows.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
-const p=_cfFinish(rows,[]); p.source='Plaid';
-cfImpStart(p);
-if(S.cfimp) S.cfimp.plaid=true;
-return {ok:true,rows:rows.length};
-}
-const PLAID_ACCT_K='pfLedger_plaidAcct';
-function plaidAcct(){
-let c=null; try{ c=JSON.parse(devRead(PLAID_ACCT_K)||'null'); }catch(e){}
-return c&&c.token&&typeof cloudUrlOk==='function'&&cloudUrlOk(c.url)?c:null;
-}
-function plaidAcctSet(c){ devWrite(PLAID_ACCT_K,c?JSON.stringify(c):null); }
-function plaidCfg(){ return (typeof cloudCfg==='function'&&cloudCfg())||plaidAcct(); }
-function plaidCfgOnly(){ return !(typeof cloudCfg==='function'&&cloudCfg())&&!!plaidAcct(); }
-async function plaidSignIn(url,email,password,create){
-url=String(url||'').trim().replace(/\/+$/,'');
-if(!cloudUrlOk(url)) throw new Error('The service address, please — it starts https://');
-if(!email||!password) throw new Error('Email and password, please');
-const j=await cloudCall(url,'POST',create?'/v1/signup':'/v1/login',{email:email,password:password});
-plaidAcctSet({url:url,email:j.account.email,token:j.token});
-return j.account;
-}
-async function plaidSignOut(){
-const c=plaidAcct(); if(!c) return;
-try{ await cloudCall(c.url,'POST','/v1/logout',{},c.token); }catch(e){}
-plaidAcctSet(null);
-}
-const PLAID_LINK_SRC='https://cdn.plaid.com/link/v2/stable/link-initialize.js';
-const PLAID_AT_K='pfLedger_plaidAt', PLAID_LINK_K='pfLedger_plaidLink', PLAID_EVERY=6*3600*1000;
-function _plCall(method,path,body){
-const c=plaidCfg(); if(!c) return Promise.reject(new Error('Sign in for bank connections first.'));
-return cloudCall(c.url,method,path,body,c.token).catch(function(e){ if(e&&e.status===401&&plaidCfgOnly()) plaidAcctSet(null); throw e; });
-}
-async function plaidStatus(){ const st=await _plCall('GET','/v1/plaid'); S.plaid=Object.assign({},S.plaid,{st:st,err:null}); return st; }
-async function plaidEnsureKey(replace){
-const P=plaidBook();
-if(!P.key||!P.key.priv||!P.key.pub){ P.key=await plaidKeyNew(); save(); }
-return _plCall('POST','/v1/plaid/key',{jwk:P.key.pub,replace:!!replace});
-}
-let _plLinkP=null;
-function plaidLinkLoad(){
-if(typeof window.Plaid!=='undefined'&&window.Plaid&&window.Plaid.create) return Promise.resolve(window.Plaid);
-if(_plLinkP) return _plLinkP;
-_plLinkP=new Promise(function(ok,no){
-const s=document.createElement('script'); s.src=PLAID_LINK_SRC; s.async=true;
-const t=setTimeout(function(){ _plLinkP=null; no(new Error('Plaid’s window did not load. Check the connection and try again.')); },20000);
-s.onload=function(){ clearTimeout(t); window.Plaid&&window.Plaid.create?ok(window.Plaid):(_plLinkP=null,no(new Error('Plaid’s window did not load.'))); };
-s.onerror=function(){ clearTimeout(t); _plLinkP=null; no(new Error('Plaid’s window could not be reached.')); };
-document.head.appendChild(s);
-});
-return _plLinkP;
-}
-async function plaidConnect(item,redirect){
-let token=redirect&&redirect.token;
-if(!token){
-if(!item) await plaidEnsureKey(false);
-token=(await _plCall('POST','/v1/plaid/link-token',item?{item:item}:{})).link_token;
-try{ sessionStorage.setItem(PLAID_LINK_K,JSON.stringify({token:token,item:item||null})); }catch(e){}
-}
-const Plaid=await plaidLinkLoad();
-return new Promise(function(ok,no){
-const cfg={token:token,
-onSuccess:function(pt,meta){
-try{ sessionStorage.removeItem(PLAID_LINK_K); }catch(e){}
-const inst=meta&&meta.institution||{};
-(item?_plCall('POST','/v1/plaid/items/'+encodeURIComponent(item)+'/fixed')
-:_plCall('POST','/v1/plaid/exchange',{public_token:pt,institution:{id:inst.institution_id||null,name:inst.name||null}}))
-.then(function(){ return plaidPull({fetched:true}); }).then(ok,no);
-},
-onExit:function(err){ try{ sessionStorage.removeItem(PLAID_LINK_K); }catch(e){} err?no(new Error(err.display_message||'Plaid stopped: '+(err.error_code||'closed'))):ok({closed:true}); }};
-if(redirect) cfg.receivedRedirectUri=redirect.uri;
-Plaid.create(cfg).open();
-});
-}
-function plaidOAuthOnBoot(){
-let saved=null; try{ saved=JSON.parse(sessionStorage.getItem(PLAID_LINK_K)||'null'); }catch(e){}
-if(!saved||!saved.token||!/[?&]oauth_state_id=/.test(location.search)) return false;
-const uri=location.href;
-try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){}
-plaidConnect(saved.item,{token:saved.token,uri:uri}).then(function(){ render(); },function(e){ toast(e.message,'warn'); });
-return true;
-}
-async function plaidPull(o){
-o=o||{};
-if(typeof LOCKED!=='undefined'&&LOCKED) return {ok:false,why:'locked'};
-const P=plaidBook(); if(!P.key||!P.key.priv) return {ok:false,why:'nokey'};
-if(!o.fetched){ try{ await _plCall('POST','/v1/plaid/sync',{}); }catch(e){ if(e.status!==409&&e.status!==429) throw e; } }
-const tot={pages:0,arrived:0,changed:0,removed:0,toCards:0,skipped:0}, ids=[];
-let after=0, more=true, guard=0;
-while(more&&guard++<50){
-const r=await _plCall('GET','/v1/plaid/batches?after='+after);
-for(const b of r.batches||[]){
-after=Math.max(after,b.id);
-let page; try{ page=await plaidOpen(P.key.priv,b.sealed); }catch(e){ tot.skipped++; continue; }
-const got=plaidTake(page);
-['arrived','changed','removed','toCards'].forEach(function(k){ tot[k]+=got[k]||0; });
-tot.pages++; ids.push(b.id);
-}
-more=!!r.more;
-}
-if(ids.length){ save(); try{ await saveSettled(); }catch(e){}
-if(typeof saveBlock!=='undefined'&&saveBlock) return Object.assign({ok:false,why:'notsaved'},tot);
-for(let i=0;i<ids.length;i+=200) await _plCall('POST','/v1/plaid/ack',{ids:ids.slice(i,i+200)}); }
-try{ localStorage.setItem(PLAID_AT_K,String(Date.now())); }catch(e){}
-try{ await plaidStatus(); }catch(e){}
-return Object.assign({ok:true},tot);
-}
-function plaidAuto(force){
-if(typeof plaidCfg!=='function'||!plaidCfg()||!DB.plaid||!DB.plaid.key||(typeof LOCKED!=='undefined'&&LOCKED)) return null;
-let at=0; try{ at=Number(localStorage.getItem(PLAID_AT_K))||0; }catch(e){}
-if(!force&&Date.now()-at<PLAID_EVERY) return null;
-return plaidPull().then(function(r){ if(r&&(r.arrived||r.toCards)) render(); return r; },function(){ return null; });
-}
-async function plaidRemove(item){
-const r=await _plCall('DELETE','/v1/plaid/items/'+encodeURIComponent(item));
-const P=plaidBook();
-Object.keys(P.accts).forEach(function(a){ if(P.accts[a].item===item){ delete P.accts[a]; delete P.inbox[a]; delete P.map[a]; } });
-save();
-S.plaid=Object.assign({},S.plaid,{st:Object.assign({},(S.plaid||{}).st,{items:r.items})});
-return r;
-}
-if(typeof document!=='undefined'){
-setTimeout(function(){ try{ if(!plaidOAuthOnBoot()) plaidAuto(); }catch(e){} },4000);
-document.addEventListener('visibilitychange',function(){ if(!document.hidden) try{ plaidAuto(); }catch(e){} });
-}
 function _probeNoProject(){
 return (typeof fbChosen==='function'&&!fbChosen())
 ? {state:'unknown',msg:'No project has been chosen on this device, so there are no rules of yours to check.'}
@@ -42937,7 +42560,7 @@ if(_aug) setTimeout(function(){
 toast('Added '+_aug.added.join(', ')+' to '+_aug.sheets+' sheet'+(_aug.sheets===1?'':'s')
 +' from August 2026 \u2014 remove any you do not want in Categories','ok');
 },900);
-window.__PF={S,get DB(){return DB;},set DB(v){DB=v;},setBook,chargeId,chargeIdsFill,quickAdd,isTextEntry,cellTerms,setCellTerms,setCell,gridRestore,headFit,plateFit,fD,fDY,fDay,tapWord,mailSupplierOf,mailSupplierNamed,mailSuppWhy,mailSuppCheckAuto,mailCardProduct,mailAmounts,tabJoin,tabHold,tabOnStorage,get _tabStuck(){return _tabStuck;},set _tabStuck(v){_tabStuck=v;},_advStop,_hasPlain,blankMonthTmpl,emptyView,bioAfterReseal,APP_V,APP_BUILD,paintChrome,parseBillAlert,billRouteFor,parseBillAlert,seriesTaken,seriesDelete,seriesFreqAll,_pdfScan,_pdfStreamEnd,pdfDiag,parseRbsInvoices,_rbsCells,rbsToRows,rbsIsInvoice,rbsIsStatement,rbsIsRbs,vendorIsGeneral,suggestDest,rbsLineOff,rbsInvoiceOff,parseRbsStatement,rbsReconcile,rbsStmtPanel,rbsTakeFiles,rbsWireDrop,rbsAlreadyIn,r4DupeRows,r4VendorKey,rbsPanel,pdfRuns,billDupe,billPastePanel,_billToken,_billDate,save,saveFlush,saveSettled,imgPut,imgGet,imgDel,imgHave,imgBytes,imgCount,imgLoadAll,imgMigrate,imgGC,imgMissing,imgMissingCount,imgAdoptFrom,imgAdoptApply,_imgKeyOf,imgPushedRead,imgMarkPushed,imgAtRisk,imgAtRiskCount,imgWouldDrop,imgReady,imgWait,imgSettled,imgUnreadable,rcpImg,rcpHasImg,rcpImgBad,rcpImgSrc,imgUrlForget,imgUrlCount,imgUrlHeld,_imgSrcOK,imgSealAll,imgOpenAll,imgSealedCount,imgSealStat,imgSealCatchUp,imgRekey,imgClearAll,imgShutCount,imgBrokeCount,_imgIsEnv,bookWithImages,saveWhy,SAVE_WHY,saveWhere,storageAudit,storagePanel,appInstalled,fbChosen,fbStopOwn,roomForImage,lsBytes,lsHeadroom,lsCeiling,lsRefusedAt,lsNoteRefusal,LS_CEILING,saveWarnPaint,backupMark,backupLast,backupAgeDays,backupWords,backupKindOf,cfChaseParse,bankParse,TILE_SEL,TILE_MENUS,tileMenuFor,tileMenuItems,tileMenusWire,tileMenuOpen,tileMenuClose,tileMenuRates,rwCardsAll,rwOffersAll,rwClosedIds,rwIsClosed,CF_BANK_TYPES,cfBankList,cfMainBank,cfBanks,cfBankGet,cfBankId,cfBook,cfCur,cfBankAdd,cfBankSet,cfBankDel,cfBankState,cfBankBalance,cfBankPoints,cfBankSummaryParse,cfBankInterest,CF_XFER_DAYS,cfXferKey,cfXferWords,cfTransfers,cfXferSay,cfXferNoReset,cfImportXfers,cfProjectAll,reconCards,PLAID_ACCT_K,plaidAcct,MAIL_FILE_V,mailFileReady,mailFileBook,mailFileDest,mailFileQueue,mailFileSeen,mailFileWhy,mailFileNotFiled,mailSkipHeal,mailFileSeenWords,mailFileNotHtml,mailFileLabels,mailFilePass,mailFileSheet,mailFileList,MAIL_ASSIST_V,mailAssistReady,mailAssistState,mailAssistFiling,mailAssistRunErr,mailAssistOp,mailWaitGate,_mpWhy,mailAssistCost,mailAssistSheet,mailRecapCard,mailFileOnRead,mailFileGuess,mailFileCatLabel,mailFileFind,mailFileSub,mailFileCompany,mailFileOwnFolder,MAIL_FILE_READ_V,plaidAcctSet,plaidCfg,plaidCfgOnly,plaidSignIn,plaidSignOut,plaidBook,plaidTake,plaidMapSet,plaidFile,plaidInboxSettle,plaidWaiting,plaidReview,plaidRow,plaidGuess,plaidCatWord,plaidKeyNew,plaidOpen,plaidKid,plaidStatus,plaidEnsureKey,plaidConnect,plaidPull,plaidAuto,plaidRemove,plaidPanel,plaidLinkLoad,plaidOAuthOnBoot,PLAID_LINK_SRC,PLAID_SEAL_INFO,PLAID_TYPE,hhCfg,hhOn,hhBooksList,hhOpen,hhDocId,hhKeyNew,hhWrapPut,hhKeyFor,syncKeyPass,hhShare,hhInvite,hhLinkTake,hhJoin,hhMembers,hhInvites,hhRevoke,hhActivity,hhRemove,hhRekey,hhLeave,hhStop,hhGone,hhForget,bookPanel,hhInviteModal,hhJoinModal,hhLinkOnBoot,HH_WORDS,bookMerge,syncCombine,syncCombineWith,syncCombineOffer,syncCarryMiss,syncCombineDone,syncDiffWords,syncCombineHtml,syncOlderWords,syncBaseSet,syncBaseGet,syncBaseForget,syncMergeWith,syncMergeDone,syncMergeAuto,syncMergeWords,syncManId,fsInit,syncBookId,syncBookOldId,syncBookV3,pfDerive3,pfSaltNew,pfSaltOk,BOOK_ID,syncEncOpt,bookSaltGet,bookSaltSet,syncBookMoved,PF_KDF_ITER3,_pkOpen,_unb64,rotatePlan,rotateState,rotateConfirmText,rotateDoneModal,pkDropSeals,_repassSecrets,syncRepass,syncNWrap,syncNUnwrap,syncSeenGet,syncSeenSet,syncIsOlder,syncNextN,cfReconWindows,cfReconDays,cfStmtBacked,mkey,monthByKey,r2v,ONCE_NAMES,ONCE_HITS,renderOnce,vpW,PDF_PARSERS,parseAnyInvoice,anyHeadRoles,anyLineOff,rbsAlreadyIn,zipStore,crc32,foldSheetLazy,zipBookText,ledgerFileText,exportAllFiles,exportAllZip,exportMint,EXPORT_EXTRA,_expGrid,aggParse,aggSniff,cfAggNear,aggToRecon,CF_AGG_DAYS,anyToInv,rbsReadRuns,rbsInvWord,aggDate,aggDateOrder,aggSuggest,cfImpStart,AGG_FORMATS,csvEsc,taxNyRules,taxStateNote,taxStatePaid,taxYearKey,taxYearEnd,taxYearEndOn,yearEndInsights,yearEndModal,YEAREND_FROM_MONTH,taxFileStateBlock,taxPlanState,cfBankGo,cfBankName,cfExpectNs,catHead,catRenamed,catRenameRcp,_cfXferLoose,catAddTo,catLineUp,catLineUpPlan,catRenameFwd,catLater,rcpOtherCats,rcpCatOk,rcpCatEnsure,rcpCatOptions,RCP_CASHBACK,RCP_CASHBACK_DAYS,rcpLooksCashback,rcpCashbackWords,rcpCashbackDest,rcpCashbackCard,rcpCashbackRedemptions,rcpCashbackFields,RW_PT_VAL,RW_PT_PILE,RW_PT_EXP_DAYS,rwPtVal,rwPoints,rwPointsAll,rwPointsLine,rwPointsNudges,rwPointsClosing,mailRedeemSubj,mailRedeemRead,mailRedeemCard,mailRedeemUse,mailRedeemDrop,mailRedeemActs,MAIL_REFUND_NEAR,mailRefundFind,mailRefundHave,mailRefundRecord,mailRefundUndo,mailRefundAuto,mailRefundChecks,mailRefundInsights,mailRefundActs,mailHandled,mailHandledText,mailHandledSheet,MAIL_SELF_DAYS,MAIL_SELF,mailIsPromo,mailSelfRun,mailSelfPass,mailSelfPreview,mailPreviewSheet,mailLessonFor,mailLessonApply,mailLessonHtml,mailSelfUndo,mailSelfChecks,mailSelfInsights,mailSelfActs,mailSelfSheet,CF_SELF_NEAR,MAIL_RCP_SEEN,mailCashBank,mailCashSureAccount,mailSelfCash,mailRcpCat,guessCatSure,mailMerchantSaid,MAIL_RCP_RULES,MAIL_RCP_SUBJ_RE,MAIL_PROMO_RE,MAIL_NOT_PROMO_RE,mailSelfReceipt,mailSelfUndoWhy,mailSelfMoneyUndo,MAIL_WEEK_DAYS,MAIL_WEEK_DUPE,MAIL_WEEK_KINDS,mailWeek,mailWeekSheet,cardPays,cardPayLines,cardPayWords,cardPayPoints,cardPayMissing,cardPayPanel,CARDPAY_BEFORE,CARDPAY_AFTER,cardsOpen,cfPayeeKeyV1,cfAllOn,cfAllPoints,cfAllSpan,cfAllTotal,cfAllMoves,cfXferSeries,cfComingAllPanel,cfImportCat,cfCatIndex,cfXferPanel,TAX_STATES,TAX_NO_WAGE_TAX,taxStateKey,taxStateName,taxStateTaxesWages,taxStateFor,taxIsNY,taxStateWord,taxProfileCard,_stubStateCode,BANKS,bankFrom,bankNamed,bankBody,bankTail,bankWho,bankDate,mailAttSniff,syncLegacyId,syncLegacyGone,cardClosedOn,cardIsClosed,cardClosedSet,cardCloseOpen,cardCloseSave,cardReopen,titleCase,seriesStats,seriesCycle,seriesArea,seriesTile,seriesCountUp,bankOfxParse,bankCsvParse,bankIsOfx,_cfFinish,cfAlertParse,cfAlertPanel,cfPayeeKey,cfMapGet,cfMapSet,cfGuessAccount,cfSugTokens,cfSuggestAccount,cfNewRows,cfBackfill,cfRowEntry,cfBankDays,cfBankDaysMerge,cfBankDaysNew,cfImportPlan,cfAccountAdd,cfAddDays,cfAddMonths,cfDaysBetween,cfSeriesKey,cfSeriesName,cfCadence,cfNextDate,cfNthDate,cfDatesAfter,cfAmountShape,cfCardFor,cfCardLinkGet,cfCardLinkSet,cfCardDue,cfCardDueOn,cfCardDueToggle,cfExpectGet,cfExpectSet,cfSeries,cfSeriesAll,cfSubSeries,taxPaySeries,taxPaydaysLeft,taxPerCheque,taxStubParse,taxStubDerive,taxStubGet,taxStubSave,taxDeferPace,taxWithheldPace,taxStubPanel,stubFileBtn,taxSubTabs,taxTabKey,taxYearNav,taxStamp,taxHomeData,taxHomeHtml,taxSteps,taxStepsHtml,taxDocNeeds,taxKeyDates,taxYoYWords,cfRemaining,cfForecast,cfOneStatement,cfProject,cfMovedSet,cfMovedToggle,cfIsMoved,cfSplit,cfBalancePoints,cfLatestBalance,cfStatedThrough,cfBalanceChartPts,CF_SPANS,cfSpanOk,cfSpanFrom,cfSpanPoints,cfSpanStats,CF_SECTION_ICO,cfHi,cfFresh,CF_TYPE_ICO,cfTypeIco,cfDir,cfFlowBar,SUB_KINDS,SUB_COMMON,subKind,subAvatar,subHi,subFresh,subRenew,subShareBar,BILL_KINDS,billKind,billFresh,cardMono,cardMini,cardStatus,cardFresh,RECON_SECTIONS,reconSheet,reconFresh,reconRing,NAVDEF,EMOJI,ico,ICON_STYLE,UI_WORDS,UI_ICO_DEFAULT,uiIcoFor,uiPageIco,uiPageIcoName,uiDecorate,uiEntered,macTint,macTrack,macBack,macFwd,macToolbar,macSideSet,macBadges,macPages,macGoKey,macMenuItems,macMenuShow,macMenuClose,TRIAL_WARN,TRIAL_GRACE,trialGet,trialSet,trialClear,trialState,trialsDue,trialWords,trialInsights,trialPill,trialKeep,trialCancel,trialNotify,STORE_ICO,storeLines,storePeriods,storeName,storeIco,storeTable,storeMonthly,storeCharges,storeInsights,storeDelta,WORTH_TYPES,WORTH_SPANS,worthType,worthBook,worthEnsure,worthAdd,worthSet,worthRemove,worthSources,worthAt,worthMonthly,worthInsights,worthLinkOk,rcpCardLinkGet,rcpCardLinkSet,cardTallyOpen,rcpCardOf,cardTallies,cardTally,cardTallyLostHtml,cardTallyNow,cfCardDue,cardStmtImported,cardStmtEmail,mailCardStmtSubj,mailCardStmtRead,mailCardStmtCard,mailCardStmtKeys,mailCardStmtTwins,mailCardStmtReading,mailCardStmtReadAll,seriesIsEmail,mailCardStmtUse,mailCardStmtActs,cardDueGet,stmtSummary,stmtSummaryApply,cardStmtDay,cardBillWord,cardBillNote,CARDBILL_DAYS,worthLinkSet,worthDue,WORTH_MONTHLY,RET_POLICY,retPolicy,retFor,warFor,returnsDue,warrantiesEnding,retWhen,returnsInsights,returnsSheet,returnsFields,returnsRead,returnsApply,ODD_DAYS,oddId,oddCharges,oddWords,oddInsights,oddOk,oddSheet,TAXPACK_HOME,taxPackAgi,taxPackYears,taxPack,taxPackCsv,GUARD_IDLE_CHOICES,GUARD_FREE,guardIdleMinutes,guardIdleSet,guardTouch,guardDue,guardLockNow,guardWaitFor,guardUnlockWait,guardUnlockFailed,guardUnlockPassed,guardWaitWords,guardRow,MAIL_DEPS,MAIL_GAS,MAIL_GAS_V,MAIL_GAS_MANIFEST,MAIL_FROM_DEFAULT,MAIL_KINDS,MAIL_ACT,mailKeyNew,mailKeyOk,mailSigned,mailOpen,mailScriptSource,mailAddr,mailDomain,mailName,mailFromIs,mailAmounts,MAIL_TOTAL_RES,mailTotal,mailRead,mailBook,mailEnsure,mailLinked,mailUrlOk,mailStale,mailAsk,mailMerge,mailPrune,mailPull,mailWaiting,mailItem,mailMark,mailDay,mailAsText,mailQueueReceipts,mailIsPuller,mailLocal,mailLocalSet,mailSenderOk,mailAddWay,mailSenderHeld,mailSenderHeldWords,mailSenderRefile,mailFileHand,mailHandledFileable,mailRewind,mailRefusedNew,MAIL_MAX,MAIL_TEXT_SHORT,mailSays,mailAuto,mailRwMatch,mailWhen,mailCursor,mailCovers,mailNoteRefused,mailRetired,mailRetire,mailLocalReset,mailLinkKeep,mailLinkPut,mailRefundAmt,MAIL_NOTE_DAYS,MAIL_REFUND_BACK,MAIL_LOOKBACK_DAYS,MAIL_MARKS,MAIL_PAGE,MAIL_HOLD,mailShape,mailRuleKey,mailRule,mailLearn,mailAmtAs,mailMarkAs,mailResort,mailXferDir,MAIL_XFER_RE,mailCashParse,mailCashOpen,mailSubGuess,mailSubOpen,mailSubPanel,mailLegacyKey,mailTwins,mailIgnore,mailUnignore,MAIL_ATT_AUTO,mailAttIsPdf,mailAttIsImg,mailAttsClean,mailAttTexts,mailAttCan,mailAttFetch,mailAttApply,mailAttRead,mailAttAuto,mailAttIsRbs,mailAttFile,mailAttWent,mailAttOpen,mailAttRow,CLOUD_K,LEDGER_CLOUD_URL,cloudCfg,cloudOn,cloudSet,cloudUrlOk,cloudCall,cloudFs,cloudSignUp,cloudSignIn,cloudSignOut,cloudSignedOut,cloudForget,syncStaleFor,syncOkMark,SYNC_OK_K,set _autoFails(v){_autoFails=v;},taxHeroGap,themeFollow,themeSystem,moneyShort,applyTheme,toggleTheme,errLog,errNote,errClear,errSay,errCardHtml,errPanel,errText,errOnError,errOnReject,ERRLOG_K,set _errSaid(v){_errSaid=v;},get CLOUD_OUT_WHY(){return CLOUD_OUT_WHY;},cloudMe,cloudDeleteAccount,cloudPanel,REC_ID,recKeyNew,recNorm,recFmt,recSeal,recOpen,recHas,recMake,recRecover,recRewrap,cloudUrlKnown,readEngine,cloudForgot,cloudReset,cloudVerify,cloudVerifySend,cloudPwChange,cloudLinkTake,cloudLinkOnBoot,cloudSessions,cloudSessionEnd,cloudSessionsEndOthers,cloudActivity,ACT_WORDS,actWords,actWhen,actPanel,pkSupported,pkAdd,pkSignIn,pkList,pkRemove,pkRewrap,_pkDocId,WEL_CATS,WEL_STEPS,welDraft,welList,welPlan,welApply,welWanted,MAIL_ATT_LOOK,mailAttTargets,cfReconPoints,cfReconDays,cfStmtBacked,cfReconWindows,cfReconSummary,cfReconBlame,cfImportPanel,cfComingPanel,cfOverdue,CF_STANDIN_DAYS,cfPaidNote,cfChipWord,cfChipKey,subPayGet,subPaySet,subPayer,subPayNote,subPayModal,SUBPAY_DAYS,cfSettled,cfSettledSummary,CF_SETTLED_BACK,cfSettledPanel,CF_ASSUMED,cfIsAssumed,cfLateSkipSet,cfAssumedSpent,get saveBlock(){return saveBlock;},get saveState(){return saveState;},render,Views,healFromSeed,mviewDefault,dayListHtml,calSumHtml,money,catSums,
+window.__PF={S,get DB(){return DB;},set DB(v){DB=v;},setBook,chargeId,chargeIdsFill,quickAdd,isTextEntry,cellTerms,setCellTerms,setCell,gridRestore,headFit,plateFit,fD,fDY,fDay,tapWord,mailSupplierOf,mailSupplierNamed,mailSuppWhy,mailSuppCheckAuto,mailCardProduct,mailAmounts,tabJoin,tabHold,tabOnStorage,get _tabStuck(){return _tabStuck;},set _tabStuck(v){_tabStuck=v;},_advStop,_hasPlain,blankMonthTmpl,emptyView,bioAfterReseal,APP_V,APP_BUILD,paintChrome,parseBillAlert,billRouteFor,parseBillAlert,seriesTaken,seriesDelete,seriesFreqAll,_pdfScan,_pdfStreamEnd,pdfDiag,parseRbsInvoices,_rbsCells,rbsToRows,rbsIsInvoice,rbsIsStatement,rbsIsRbs,vendorIsGeneral,suggestDest,rbsLineOff,rbsInvoiceOff,parseRbsStatement,rbsReconcile,rbsStmtPanel,rbsTakeFiles,rbsWireDrop,rbsAlreadyIn,r4DupeRows,r4VendorKey,rbsPanel,pdfRuns,billDupe,billPastePanel,_billToken,_billDate,save,saveFlush,saveSettled,imgPut,imgGet,imgDel,imgHave,imgBytes,imgCount,imgLoadAll,imgMigrate,imgGC,imgMissing,imgMissingCount,imgAdoptFrom,imgAdoptApply,_imgKeyOf,imgPushedRead,imgMarkPushed,imgAtRisk,imgAtRiskCount,imgWouldDrop,imgReady,imgWait,imgSettled,imgUnreadable,rcpImg,rcpHasImg,rcpImgBad,rcpImgSrc,imgUrlForget,imgUrlCount,imgUrlHeld,_imgSrcOK,imgSealAll,imgOpenAll,imgSealedCount,imgSealStat,imgSealCatchUp,imgRekey,imgClearAll,imgShutCount,imgBrokeCount,_imgIsEnv,bookWithImages,saveWhy,SAVE_WHY,saveWhere,storageAudit,storagePanel,appInstalled,fbChosen,fbStopOwn,roomForImage,lsBytes,lsHeadroom,lsCeiling,lsRefusedAt,lsNoteRefusal,LS_CEILING,saveWarnPaint,backupMark,backupLast,backupAgeDays,backupWords,backupKindOf,cfChaseParse,bankParse,TILE_SEL,TILE_MENUS,tileMenuFor,tileMenuItems,tileMenusWire,tileMenuOpen,tileMenuClose,tileMenuRates,rwCardsAll,rwOffersAll,rwClosedIds,rwIsClosed,CF_BANK_TYPES,cfBankList,cfMainBank,cfBanks,cfBankGet,cfBankId,cfBook,cfCur,cfBankAdd,cfBankSet,cfBankDel,cfBankState,cfBankBalance,cfBankPoints,cfBankSummaryParse,cfBankInterest,CF_XFER_DAYS,cfXferKey,cfXferWords,cfTransfers,cfXferSay,cfXferNoReset,cfImportXfers,cfProjectAll,reconCards,MAIL_FILE_V,mailFileReady,mailFileBook,mailFileDest,mailFileQueue,mailFileSeen,mailFileWhy,mailFileNotFiled,mailSkipHeal,mailFileSeenWords,mailFileNotHtml,mailFileLabels,mailFilePass,mailFileSheet,mailFileList,MAIL_ASSIST_V,mailAssistReady,mailAssistState,mailAssistFiling,mailAssistRunErr,mailAssistOp,mailWaitGate,_mpWhy,mailAssistCost,mailAssistSheet,mailRecapCard,mailFileOnRead,mailFileGuess,mailFileCatLabel,mailFileFind,mailFileSub,mailFileCompany,mailFileOwnFolder,MAIL_FILE_READ_V,hhCfg,hhOn,hhBooksList,hhOpen,hhDocId,hhKeyNew,hhWrapPut,hhKeyFor,syncKeyPass,hhShare,hhInvite,hhLinkTake,hhJoin,hhMembers,hhInvites,hhRevoke,hhActivity,hhRemove,hhRekey,hhLeave,hhStop,hhGone,hhForget,bookPanel,hhInviteModal,hhJoinModal,hhLinkOnBoot,HH_WORDS,bookMerge,syncCombine,syncCombineWith,syncCombineOffer,syncCarryMiss,syncCombineDone,syncDiffWords,syncCombineHtml,syncOlderWords,syncBaseSet,syncBaseGet,syncBaseForget,syncMergeWith,syncMergeDone,syncMergeAuto,syncMergeWords,syncManId,fsInit,syncBookId,syncBookOldId,syncBookV3,pfDerive3,pfSaltNew,pfSaltOk,BOOK_ID,syncEncOpt,bookSaltGet,bookSaltSet,syncBookMoved,PF_KDF_ITER3,_pkOpen,_unb64,rotatePlan,rotateState,rotateConfirmText,rotateDoneModal,pkDropSeals,_repassSecrets,syncRepass,syncNWrap,syncNUnwrap,syncSeenGet,syncSeenSet,syncIsOlder,syncNextN,cfReconWindows,cfReconDays,cfStmtBacked,mkey,monthByKey,r2v,ONCE_NAMES,ONCE_HITS,renderOnce,vpW,PDF_PARSERS,parseAnyInvoice,anyHeadRoles,anyLineOff,rbsAlreadyIn,zipStore,crc32,foldSheetLazy,zipBookText,ledgerFileText,exportAllFiles,exportAllZip,exportMint,EXPORT_EXTRA,_expGrid,aggParse,aggSniff,cfAggNear,aggToRecon,CF_AGG_DAYS,anyToInv,rbsReadRuns,rbsInvWord,aggDate,aggDateOrder,aggSuggest,cfImpStart,AGG_FORMATS,csvEsc,taxNyRules,taxStateNote,taxStatePaid,taxYearKey,taxYearEnd,taxYearEndOn,yearEndInsights,yearEndModal,YEAREND_FROM_MONTH,taxFileStateBlock,taxPlanState,cfBankGo,cfBankName,cfExpectNs,catHead,catRenamed,catRenameRcp,_cfXferLoose,catAddTo,catLineUp,catLineUpPlan,catRenameFwd,catLater,rcpOtherCats,rcpCatOk,rcpCatEnsure,rcpCatOptions,RCP_CASHBACK,RCP_CASHBACK_DAYS,rcpLooksCashback,rcpCashbackWords,rcpCashbackDest,rcpCashbackCard,rcpCashbackRedemptions,rcpCashbackFields,RW_PT_VAL,RW_PT_PILE,RW_PT_EXP_DAYS,rwPtVal,rwPoints,rwPointsAll,rwPointsLine,rwPointsNudges,rwPointsClosing,mailRedeemSubj,mailRedeemRead,mailRedeemCard,mailRedeemUse,mailRedeemDrop,mailRedeemActs,MAIL_REFUND_NEAR,mailRefundFind,mailRefundHave,mailRefundRecord,mailRefundUndo,mailRefundAuto,mailRefundChecks,mailRefundInsights,mailRefundActs,mailHandled,mailHandledText,mailHandledSheet,MAIL_SELF_DAYS,MAIL_SELF,mailIsPromo,mailSelfRun,mailSelfPass,mailSelfPreview,mailPreviewSheet,mailLessonFor,mailLessonApply,mailLessonHtml,mailSelfUndo,mailSelfChecks,mailSelfInsights,mailSelfActs,mailSelfSheet,CF_SELF_NEAR,MAIL_RCP_SEEN,mailCashBank,mailCashSureAccount,mailSelfCash,mailRcpCat,guessCatSure,mailMerchantSaid,MAIL_RCP_RULES,MAIL_RCP_SUBJ_RE,MAIL_PROMO_RE,MAIL_NOT_PROMO_RE,mailSelfReceipt,mailSelfUndoWhy,mailSelfMoneyUndo,MAIL_WEEK_DAYS,MAIL_WEEK_DUPE,MAIL_WEEK_KINDS,mailWeek,mailWeekSheet,cardPays,cardPayLines,cardPayWords,cardPayPoints,cardPayMissing,cardPayPanel,CARDPAY_BEFORE,CARDPAY_AFTER,cardsOpen,cfPayeeKeyV1,cfAllOn,cfAllPoints,cfAllSpan,cfAllTotal,cfAllMoves,cfXferSeries,cfComingAllPanel,cfImportCat,cfCatIndex,cfXferPanel,TAX_STATES,TAX_NO_WAGE_TAX,taxStateKey,taxStateName,taxStateTaxesWages,taxStateFor,taxIsNY,taxStateWord,taxProfileCard,_stubStateCode,BANKS,bankFrom,bankNamed,bankBody,bankTail,bankWho,bankDate,mailAttSniff,syncLegacyId,syncLegacyGone,cardClosedOn,cardIsClosed,cardClosedSet,cardCloseOpen,cardCloseSave,cardReopen,titleCase,seriesStats,seriesCycle,seriesArea,seriesTile,seriesCountUp,bankOfxParse,bankCsvParse,bankIsOfx,_cfFinish,cfAlertParse,cfAlertPanel,cfPayeeKey,cfMapGet,cfMapSet,cfGuessAccount,cfSugTokens,cfSuggestAccount,cfNewRows,cfBackfill,cfRowEntry,cfBankDays,cfBankDaysMerge,cfBankDaysNew,cfImportPlan,cfAccountAdd,cfAddDays,cfAddMonths,cfDaysBetween,cfSeriesKey,cfSeriesName,cfCadence,cfNextDate,cfNthDate,cfDatesAfter,cfAmountShape,cfCardFor,cfCardLinkGet,cfCardLinkSet,cfCardDue,cfCardDueOn,cfCardDueToggle,cfExpectGet,cfExpectSet,cfSeries,cfSeriesAll,cfSubSeries,taxPaySeries,taxPaydaysLeft,taxPerCheque,taxStubParse,taxStubDerive,taxStubGet,taxStubSave,taxDeferPace,taxWithheldPace,taxStubPanel,stubFileBtn,taxSubTabs,taxTabKey,taxYearNav,taxStamp,taxHomeData,taxHomeHtml,taxSteps,taxStepsHtml,taxDocNeeds,taxKeyDates,taxYoYWords,cfRemaining,cfForecast,cfOneStatement,cfProject,cfMovedSet,cfMovedToggle,cfIsMoved,cfSplit,cfBalancePoints,cfLatestBalance,cfStatedThrough,cfBalanceChartPts,CF_SPANS,cfSpanOk,cfSpanFrom,cfSpanPoints,cfSpanStats,CF_SECTION_ICO,cfHi,cfFresh,CF_TYPE_ICO,cfTypeIco,cfDir,cfFlowBar,SUB_KINDS,SUB_COMMON,subKind,subAvatar,subHi,subFresh,subRenew,subShareBar,BILL_KINDS,billKind,billFresh,cardMono,cardMini,cardStatus,cardFresh,RECON_SECTIONS,reconSheet,reconFresh,reconRing,NAVDEF,EMOJI,ico,ICON_STYLE,UI_WORDS,UI_ICO_DEFAULT,uiIcoFor,uiPageIco,uiPageIcoName,uiDecorate,uiEntered,macTint,macTrack,macBack,macFwd,macToolbar,macSideSet,macBadges,macPages,macGoKey,macMenuItems,macMenuShow,macMenuClose,TRIAL_WARN,TRIAL_GRACE,trialGet,trialSet,trialClear,trialState,trialsDue,trialWords,trialInsights,trialPill,trialKeep,trialCancel,trialNotify,STORE_ICO,storeLines,storePeriods,storeName,storeIco,storeTable,storeMonthly,storeCharges,storeInsights,storeDelta,WORTH_TYPES,WORTH_SPANS,worthType,worthBook,worthEnsure,worthAdd,worthSet,worthRemove,worthSources,worthAt,worthMonthly,worthInsights,worthLinkOk,rcpCardLinkGet,rcpCardLinkSet,cardTallyOpen,rcpCardOf,cardTallies,cardTally,cardTallyLostHtml,cardTallyNow,cfCardDue,cardStmtImported,cardStmtEmail,mailCardStmtSubj,mailCardStmtRead,mailCardStmtCard,mailCardStmtKeys,mailCardStmtTwins,mailCardStmtReading,mailCardStmtReadAll,seriesIsEmail,mailCardStmtUse,mailCardStmtActs,cardDueGet,stmtSummary,stmtSummaryApply,cardStmtDay,cardBillWord,cardBillNote,CARDBILL_DAYS,worthLinkSet,worthDue,WORTH_MONTHLY,RET_POLICY,retPolicy,retFor,warFor,returnsDue,warrantiesEnding,retWhen,returnsInsights,returnsSheet,returnsFields,returnsRead,returnsApply,ODD_DAYS,oddId,oddCharges,oddWords,oddInsights,oddOk,oddSheet,TAXPACK_HOME,taxPackAgi,taxPackYears,taxPack,taxPackCsv,GUARD_IDLE_CHOICES,GUARD_FREE,guardIdleMinutes,guardIdleSet,guardTouch,guardDue,guardLockNow,guardWaitFor,guardUnlockWait,guardUnlockFailed,guardUnlockPassed,guardWaitWords,guardRow,MAIL_DEPS,MAIL_GAS,MAIL_GAS_V,MAIL_GAS_MANIFEST,MAIL_FROM_DEFAULT,MAIL_KINDS,MAIL_ACT,mailKeyNew,mailKeyOk,mailSigned,mailOpen,mailScriptSource,mailAddr,mailDomain,mailName,mailFromIs,mailAmounts,MAIL_TOTAL_RES,mailTotal,mailRead,mailBook,mailEnsure,mailLinked,mailUrlOk,mailStale,mailAsk,mailMerge,mailPrune,mailPull,mailWaiting,mailItem,mailMark,mailDay,mailAsText,mailQueueReceipts,mailIsPuller,mailLocal,mailLocalSet,mailSenderOk,mailAddWay,mailSenderHeld,mailSenderHeldWords,mailSenderRefile,mailFileHand,mailHandledFileable,mailRewind,mailRefusedNew,MAIL_MAX,MAIL_TEXT_SHORT,mailSays,mailAuto,mailRwMatch,mailWhen,mailCursor,mailCovers,mailNoteRefused,mailRetired,mailRetire,mailLocalReset,mailLinkKeep,mailLinkPut,mailRefundAmt,MAIL_NOTE_DAYS,MAIL_REFUND_BACK,MAIL_LOOKBACK_DAYS,MAIL_MARKS,MAIL_PAGE,MAIL_HOLD,mailShape,mailRuleKey,mailRule,mailLearn,mailAmtAs,mailMarkAs,mailResort,mailXferDir,MAIL_XFER_RE,mailCashParse,mailCashOpen,mailSubGuess,mailSubOpen,mailSubPanel,mailLegacyKey,mailTwins,mailIgnore,mailUnignore,MAIL_ATT_AUTO,mailAttIsPdf,mailAttIsImg,mailAttsClean,mailAttTexts,mailAttCan,mailAttFetch,mailAttApply,mailAttRead,mailAttAuto,mailAttIsRbs,mailAttFile,mailAttWent,mailAttOpen,mailAttRow,CLOUD_K,LEDGER_CLOUD_URL,cloudCfg,cloudOn,cloudSet,cloudUrlOk,cloudCall,cloudFs,cloudSignUp,cloudSignIn,cloudSignOut,cloudSignedOut,cloudForget,syncStaleFor,syncOkMark,SYNC_OK_K,set _autoFails(v){_autoFails=v;},taxHeroGap,themeFollow,themeSystem,moneyShort,applyTheme,toggleTheme,errLog,errNote,errClear,errSay,errCardHtml,errPanel,errText,errOnError,errOnReject,ERRLOG_K,set _errSaid(v){_errSaid=v;},get CLOUD_OUT_WHY(){return CLOUD_OUT_WHY;},cloudMe,cloudDeleteAccount,cloudPanel,REC_ID,recKeyNew,recNorm,recFmt,recSeal,recOpen,recHas,recMake,recRecover,recRewrap,cloudUrlKnown,readEngine,cloudForgot,cloudReset,cloudVerify,cloudVerifySend,cloudPwChange,cloudLinkTake,cloudLinkOnBoot,cloudSessions,cloudSessionEnd,cloudSessionsEndOthers,cloudActivity,ACT_WORDS,actWords,actWhen,actPanel,pkSupported,pkAdd,pkSignIn,pkList,pkRemove,pkRewrap,_pkDocId,WEL_CATS,WEL_STEPS,welDraft,welList,welPlan,welApply,welWanted,MAIL_ATT_LOOK,mailAttTargets,cfReconPoints,cfReconDays,cfStmtBacked,cfReconWindows,cfReconSummary,cfReconBlame,cfImportPanel,cfComingPanel,cfOverdue,CF_STANDIN_DAYS,cfPaidNote,cfChipWord,cfChipKey,subPayGet,subPaySet,subPayer,subPayNote,subPayModal,SUBPAY_DAYS,cfSettled,cfSettledSummary,CF_SETTLED_BACK,cfSettledPanel,CF_ASSUMED,cfIsAssumed,cfLateSkipSet,cfAssumedSpent,get saveBlock(){return saveBlock;},get saveState(){return saveState;},render,Views,healFromSeed,mviewDefault,dayListHtml,calSumHtml,money,catSums,
 undo,undo,redo,snap,snapCancel,toast,palOpen,palClose,palSearch,palIsOpen,PAL,UNDO,REDO,
 computeInsights,bookIntegrity,taxOpenMoney,taxOpenMoneyHtml,integrityHtml,_grpMonthly,chartW,chartBand,billMonths,billPerMonth,cfCadenceFromFreq,seriesMonthsPer,seriesFreqLabel,seriesPerMonth,seriesRate,seriesFreqGet,SERIES_FREQ_OPTS,SERIES_AUTO,seriesIsAuto,seriesAutoGet,seriesAutoWindow,seriesAutoDue,seriesAutoNext,seriesAutoRun,seriesRecord,seriesAutoSet,seriesAutoTick,seriesAutoAfterSync,workOverdue,workDepositKey,workReimbMatches,workPaidBy,workFollowInsights,WORK_LATE_DAYS,subsHistory,subsHistorySheet,SUBS_HIST_MONTHS,subsMerchantKey,subsDisplayName,subsFound,subsFoundAdd,subsFoundNot,subsFoundSheet,subsLineSeries,subsFromLine,subsLineUnlink,subsLineLink,subsLinePicker,seriesPriceChange,seriesPriceWatched,seriesPriceRecent,seriesCosts,RW_ALWAYS_FROM,RW_ALWAYS_TO,rwIsAlways,rwWhen,rwOfferAlways,rwCards,rwOffers,rwCard,rwOffer,rwCardAdd,rwCardSet,rwCardDel,rwOfferAdd,rwOfferDel,rwMax,rwSpent,rwStatus,rwDaysLeft,RW_TOPICS,rwTopicsOf,rwCovers,rwBest,rwEarnedYear,RW_PRESETS,rwPresetsOpen,rwCardFind,rwMerge,rwPresetApply,rwPrompt,rwRead,rwStmtCards,rwStmtGuess,rwStmtFor,rwCardForStmt,rwLineTopics,rwExcludes,rwLineCovered,rwLines,rwOfferSpend,rwRateFor,rwMissed,rwNudges,RW_NUDGE_MAX,rwIsRedemption,rwRedemptions,rwRedeemedYear,reconRewardsSettle,FOODSPLIT_WORDS,foodSplitGuess,foodSplitPlan,foodSplitApply,foodSplitOpen,closeYm,closeLabel,closeRange,closeShift,closeDefault,closeGet,closeSet,closeItems,closeSummary,closeInsights,RW_FLAT,rwStatementFees,rwCardYear,rwWorthAll,rwWorthInsights,rwWorthSheet,RW_ICO,rwIcoFor,rwFresh,rwCardColor,rwTier,rwPill,rwBar,seriesStaleAfter,seriesIsCold,computeAudit,audStmtReceipts,audRcpCards,taxNewDed,taxNewDedHtml,TAX_PLAYS_NEWDED,taxCareRate,taxCare2441,taxCareLost,taxTrumpKids,TAX_PLAYS_KIDS,taxMortTable1,taxMortLimit,taxFilePackWorked,taxSchD,TAX_GUIDE,taxGuideCtx,taxGuideStates,taxGuideYear,taxGuideOpen,taxGuideClose,taxGuideGo,taxGuideSync,taxGuideMeta,taxGuideFinish,APP_TOUR,csv,CSVSETS,focusCell,startCellEdit,catManager,CAT_SUGGEST,aliasGet,aliasSet,aliasReset,aliasWords,ALIAS_DEFAULT,grpManager,grp,gcolor,curMonth,dashPace,dashBudgetSplit,dashCatOrder,dashDaily,dashCash,budgetTotal,budgetPrevCol,budgetCached,budgetSync,catAugustColumns,catAugustAfterBook,dayDrawer,dayDrawerSave,calMonth,calendarHtml,txAll,txFiltered,txCsv,txReceiptIndex,dayCharges,dayMerchant,dayAddRow,dayRowsNow,dayAmt,dayCountHtml,dayRecount,catDropColumns,CAT_AUG_FLAG,CAT_DROP_FLAG,modal,closeModal,modalStale,get BOOKGEN(){return BOOKGEN;},
 RCP,RCP_PROMPT,mailVouched,mailClaudeApply,mailClaudeSweep,mailClaudeRec,mailByHand,MAIL_CLAUDE_WHAT,_mailAssistTake,fxCode,fxOfText,fxMoney,fxDay,fxPending,fxRate,fxApply,fxSetCur,fxConvert,fxAfterRead,fxPanel,FX_CODES,FX_SOURCES,FX_WAIT,_fxCache,vendorIndex,matchVendor,suggestDest,commitReceipt,rcpCatIndex,rcpQueueHeal,catLand,normEx,parseJSONish,seedLines,guessCat,catForItem,
