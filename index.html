@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MocPgmguYx0YghrdDynSe+OQqStDeegFkpTXgGC0KhQ=' 'sha256-f/WcRs+VygfAVva9nCS7zfRfRu9+Ti3Q6KQ7zAQpFlE=' 'sha256-nAwfMcvkZjX6vgNfZBht6alaNqjlmpMoGSf8GNfhJPQ=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MocPgmguYx0YghrdDynSe+OQqStDeegFkpTXgGC0KhQ=' 'sha256-f/WcRs+VygfAVva9nCS7zfRfRu9+Ti3Q6KQ7zAQpFlE=' 'sha256-QVyWfQiP/5TQWgyO8bnryveDl7ho+YOpl3TTyDv3qSY=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <!-- minimum-scale=1 is what makes "zoomed all the way out" mean "filling the
      screen". Without it iOS lets a pinch take the page BELOW 100%, and there is
      nothing under a page narrower than the screen — the rail's own border stops
@@ -3164,10 +3164,27 @@ setTimeout(function(){ if(!window.__PF_OK) show(lastWhy||'The app did not finish
 });
 })();
 </script>
-<!-- for a page before v29.54, which reads its build here: const APP_BUILD="14879b6" -->
-<script src="app.js?v=14879b6"></script>
+<!-- for a page before v29.54, which reads its build here: const APP_BUILD="3a4c8f7" -->
+<script src="app.js?v=3a4c8f7"></script>
 
 <script>
+var LEDGER_IPAD_LG = 1376;
+function ledgerInstallWay(o){
+o = o || {};
+var ua = String(o.ua || ''), mac = /Macintosh/.test(ua), touch = Number(o.touch) > 1;
+var touchMac = mac && touch && (o.plat === 'macOS' || (!o.callout && Number(o.lg) > LEDGER_IPAD_LG));
+if(!touchMac && (/iPad|iPhone|iPod/.test(ua) || (o.platform === 'MacIntel' && touch))) return 'ios';
+var v = ua.match(/Version\/(\d+)/);
+if(mac && /Safari\//.test(ua) && !/Chrome|Chromium|Edg|Firefox|OPR/.test(ua) && v && Number(v[1]) >= 17) return 'mac-safari';
+return 'browser';
+}
+function ledgerInstallWayHere(){
+var N = navigator, plat = '', co = false, lg = 0;
+try{ var U = N.userAgentData; if(U && U.platform) plat = String(U.platform); }catch(e){}
+try{ co = !!(typeof CSS !== 'undefined' && CSS && CSS.supports && CSS.supports('-webkit-touch-callout', 'none')); }catch(e){}
+try{ lg = Math.max(screen.width || 0, screen.height || 0) || window.innerWidth || 0; }catch(e){}
+return ledgerInstallWay({ ua: N.userAgent, touch: N.maxTouchPoints, plat: plat, callout: co, lg: lg, platform: N.platform });
+}
 (function(){
 var PF = window.__PF || {};
 function say(m,k){ try{ (PF.toast||function(){})(m,k); }catch(e){} }
@@ -3365,8 +3382,8 @@ if(!document.hidden) updateCheck();
 setInterval(updateCheck, 30 * 60 * 1000);
 }
 var deferred = null;
-var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent||'')
-|| (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var way = typeof ledgerInstallWayHere === 'function' ? ledgerInstallWayHere() : 'browser';
+var iOS = way === 'ios';
 function standalone(){
 if(typeof appInstalled === 'function') return appInstalled();
 try{ return (matchMedia && matchMedia('(display-mode: standalone)').matches)
@@ -3380,13 +3397,14 @@ e.preventDefault(); deferred = e; showInstall();
 window.addEventListener('appinstalled', function(){
 deferred = null;
 if(btnInstall) btnInstall.classList.remove('show');
-say('Installed — open it from your home screen','ok');
+say(way === 'browser' || way === 'mac-safari' ? 'Installed — open it from your Dock or apps' : 'Installed — open it from your home screen','ok');
 });
-if(iOS && !standalone()) showInstall();
+if((iOS || way === 'mac-safari') && !standalone()) showInstall();
 function doInstall(){
 if(deferred){ deferred.prompt(); deferred = null;
 if(btnInstall) btnInstall.classList.remove('show'); return; }
 if(iOS){ say('Tap Share, then “Add to Home Screen”'); return; }
+if(way === 'mac-safari'){ say('In Safari’s menu bar, choose File, then “Add to Dock”'); return; }
 say('Use your browser menu → Install app');
 }
 try{
