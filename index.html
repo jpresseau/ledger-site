@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MocPgmguYx0YghrdDynSe+OQqStDeegFkpTXgGC0KhQ=' 'sha256-f/WcRs+VygfAVva9nCS7zfRfRu9+Ti3Q6KQ7zAQpFlE=' 'sha256-QVyWfQiP/5TQWgyO8bnryveDl7ho+YOpl3TTyDv3qSY=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MocPgmguYx0YghrdDynSe+OQqStDeegFkpTXgGC0KhQ=' 'sha256-f/WcRs+VygfAVva9nCS7zfRfRu9+Ti3Q6KQ7zAQpFlE=' 'sha256-ioJ6kk0u1iENmt0XN2qqMI7/ZAlWa1XiFxuCnGx+W8E=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://*.firebaseapp.com https://*.web.app; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <!-- minimum-scale=1 is what makes "zoomed all the way out" mean "filling the
      screen". Without it iOS lets a pinch take the page BELOW 100%, and there is
      nothing under a page narrower than the screen — the rail's own border stops
@@ -1309,6 +1309,119 @@ body.dark{--dp-typ:color-mix(in srgb,var(--ink) 36%,var(--card))}
   .bonusphone{display:block}
   .taxhome .plate.bonusplate{display:flex}
   .taxhome .plate.xtra,.bonussheet.bplated,.taxwhy.twhome{display:none}
+}
+
+
+.trprep h4{font-size:13px;font-weight:650;margin:16px 0 6px;color:var(--ink)}
+.trprep h4:first-child{margin-top:0}
+.trbox h5{font-size:12.5px;font-weight:650;margin:14px 0 4px;color:var(--sub)}
+.trmeter .tmeter{border-bottom:0;padding:4px 0 2px;margin-bottom:0}
+.trmeter .cap{flex-basis:100%;font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--sub)}
+.trline{font-size:12.5px;line-height:1.5;color:var(--sub);margin-top:4px}
+.trline.pos{color:var(--pos)}
+.tmeter .trnyline{flex-basis:100%}
+.trsteps{margin:12px 0}
+.trn{display:inline-block;min-width:17px;padding:0 5px;margin-left:3px;border-radius:9px;font-size:11px;line-height:17px;text-align:center;
+  background:var(--shelf);color:var(--sub);font-variant-numeric:tabular-nums}
+.trn.bad{background:var(--dngbg);color:#fff}
+.trcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
+.trcard>p{margin-bottom:8px;font-size:12.5px}
+.trsmall{font-size:12px;line-height:1.55;margin-top:12px}
+.trnext{display:flex;justify-content:flex-end;margin-bottom:12px}
+
+.trgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 16px;align-items:start}
+.trf{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--sub);min-width:0}
+.trf .trw{line-height:1.4}
+.trf input,.trf select{width:100%;font-size:14px}
+.trf .trnum{text-align:right;font-variant-numeric:tabular-nums}
+.trf.trb{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;align-self:center}
+.trf.trb input{width:17px;margin:0}
+.trf.trb .trw{flex:1;color:var(--ink)}
+.trh{font-size:11.5px;line-height:1.45;color:var(--sub2)}
+.trf.trb .trh{flex-basis:100%;padding-left:25px}
+.trl{color:var(--accent-ink)}
+[data-tr][aria-invalid=true]{border-color:var(--neg)}
+.trmore{margin-top:10px}
+.trmore summary{font-size:12.5px;color:var(--accent-ink);cursor:pointer;padding:4px 0;list-style:none}
+.trmore summary::-webkit-details-marker{display:none}
+.trmore summary::before{content:'\25b8';margin-right:6px}   
+.trmore[open] summary::before{content:'\25be'}
+.trmore[open] summary{margin-bottom:8px}
+
+.trrows{border-top:1px solid var(--border2);margin-bottom:10px}
+.trrow{display:grid;grid-template-columns:minmax(110px,auto) 1fr auto;gap:4px 12px;align-items:baseline;width:100%;text-align:left;
+  padding:9px 6px;border-bottom:1px solid var(--border2);font-size:13px}
+@media (hover:hover){.trrow:hover{background:var(--shelf)}}
+.trrn{font-weight:600;color:var(--ink)}
+.trrow .mut{font-size:12px;min-width:0;overflow-wrap:anywhere}
+.trra{text-align:right;white-space:nowrap;color:var(--ink)}
+.trfile{position:relative;overflow:hidden}
+.trfile input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.trfind{width:100%;margin-bottom:10px}
+.trread{font-size:12.5px;line-height:1.5;margin:8px 0}
+
+.trlist{margin:12px 0}
+.trlist>.trw{font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.trscroll{overflow-x:auto;margin:4px 0}
+.trtbl th{font-size:11.5px;font-weight:600;white-space:nowrap}
+.trtbl td{padding:3px 4px}
+.trtbl input:not([type=checkbox]){width:100%;min-width:92px;font-size:13px;padding:6px 8px}
+.trtbl select{width:100%;min-width:150px;font-size:13px;padding:6px 26px 6px 8px}   
+.trbox .mf{display:flex;gap:8px;justify-content:flex-end}
+.trbox .trdel{margin-right:auto;color:var(--neg)}
+
+.trsect .pgsec{width:100%}
+.trsect .trsn{margin-left:auto;font-size:12px;color:var(--accent-ink)}
+.trsect .trgrid{padding:10px 4px 16px}
+.trrare{margin-top:14px}
+
+.trnote{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--border2);font-size:13px;line-height:1.5}
+.trnote:last-child{border-bottom:0}
+.trlv{font-size:11.5px;font-weight:650;color:var(--sub)}
+.trlv.bad{color:var(--neg)}
+.trlv.amber{color:var(--amber)}
+.trnot{font-size:12.5px;line-height:1.55;color:var(--sub);padding:4px 0}
+.trnot b{color:var(--ink)}
+
+.trform .pgsec{width:100%;text-align:left}
+.trlines td{vertical-align:top;font-size:12.5px;line-height:1.45}
+.trlines .trno{width:44px;color:var(--sub2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.trlines .n{white-space:nowrap;text-align:right}
+.trfig{font:inherit;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;padding:2px 4px;margin:-2px -4px;border-radius:5px}
+@media (hover:hover){.trfig:hover{background:var(--shelf);color:var(--accent-ink)}}
+.trlines tr.on .trfig{color:var(--accent-ink)}
+.trfrom{margin:6px 0 4px;padding:6px 10px;background:var(--shelf);border-radius:var(--rc);font-size:12px}
+.trfrom div{display:flex;justify-content:space-between;gap:12px;padding:2px 0;color:var(--sub)}
+.trfrom .num{color:var(--ink);white-space:nowrap}
+
+.trpair .trtwo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trpair .trtwo .trf{gap:2px}
+.trpair .trtwo .trf .trw{font-size:11.5px;color:var(--sub2)}
+.trpair .trtwo .trb{align-self:auto;gap:4px 8px}
+.trpair .trtwo .trb .trw{font-size:12.5px;color:var(--sub)}
+.trf .trw b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tracts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+
+@media(max-width:900px){
+  .trf.trb{padding:13px 0 13px 14px;margin-left:-14px}   
+  .trtick{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+  .trpair .trtwo{gap:8px 16px}
+  .trfig,.tstep [data-act=taxprep]{position:relative}   
+  .trfig::after,.tstep [data-act=taxprep]::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+}
+@media(max-width:700px){
+  .trcard{padding:12px}
+  .trprep .trsteps{display:flex}   
+  .trprep .trsteps button{flex:1 1 auto;padding:4px 6px;font-size:12.5px}
+  .trsteps .trn:not(.bad){display:none}
+  .trgrid{grid-template-columns:1fr}
+  .trrow{grid-template-columns:1fr auto;grid-template-areas:"n a" "m m";gap:1px 10px}
+  .trrow .trrn{grid-area:n} .trrow .mut{grid-area:m} .trrow .trra{grid-area:a}
+  .trform .pgn .mut{display:block}
+}
+@media(max-width:900px){   
+  #page .trlines td{vertical-align:middle}
+  #page .trlines tr.on td{vertical-align:top;padding-top:12px}
 }
 
 
@@ -2827,13 +2940,13 @@ html.tgPad #page{padding-bottom:48vh}
   .tbl.tblwide td:not(.n){overflow-wrap:break-word}
   
   
-  .sheet h3 .pin,.rowdel,.linkbtn,.dcat .lab,.dcat .note{position:relative}
+  .sheet h3 .pin,.rowdel,.linkbtn,.xbtn,.dcat .lab,.dcat .note{position:relative}
   .dayl .dl>.tmbtn{position:relative;right:auto;bottom:auto;flex:none;width:44px;margin:0 -12px 0 0}
   
   
   .dcat .lab{overflow:visible;z-index:1}   
   
-  .sheet h3 .pin::after,.tmbtn::after,.rowdel::after,.linkbtn::after,.dcat .lab::after,.dcat .note::after{
+  .sheet h3 .pin::after,.tmbtn::after,.rowdel::after,.linkbtn::after,.xbtn::after,.dcat .lab::after,.dcat .note::after{
     content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
   
   .tgLaunch{width:48px;height:48px;padding:0;justify-content:center;gap:0;font-size:20px;transition:opacity .15s}
@@ -3164,8 +3277,9 @@ setTimeout(function(){ if(!window.__PF_OK) show(lastWhy||'The app did not finish
 });
 })();
 </script>
-<!-- for a page before v29.54, which reads its build here: const APP_BUILD="c0529ee" -->
-<script src="app.js?v=c0529ee"></script>
+<!-- for a page before v29.54, which reads its build here: const APP_BUILD="6782393" -->
+<script src="app.js?v=6782393"></script>
+<link rel="prefetch" as="script" href="tax.js?v=6782393">
 
 <script>
 var LEDGER_IPAD_LG = 1376;
@@ -3224,6 +3338,8 @@ return MIRRORS[location.origin] || [];
 }
 function pageBuild(html){ var m = /const APP_BUILD="([0-9a-f]{7})"/.exec(String(html || '')); return m ? m[1] : ''; }
 function pageFile(html){ var m = /<script src="(app\.js)\?v=([0-9a-f]{7})"><\/script>/.exec(String(html || '')); return m ? { name: m[1], build: m[2] } : null; }
+function pageLater(html){ var re = /<link rel="prefetch" as="script" href="([\w.-]+\.js)\?v=([0-9a-f]{7})">/g, out = [], m; while((m = re.exec(String(html || '')))) out.push({ name: m[1], build: m[2] }); return out; }
+function laterOf(js, b){ return !!js && !/^\s*</.test(js) && js.indexOf('_BUILD="' + b + '"') >= 0; }
 function scriptOf(js, b){ return !!js && !/^\s*</.test(js) && js.indexOf('__PF') >= 0 && pageBuild(js) === b; }
 function pageScriptBuild(){
 var tag = document.querySelector('script[src^="app.js?v="]'), m = tag && /^app\.js\?v=([0-9a-f]{7})$/.exec(tag.getAttribute('src') || '');
@@ -3248,7 +3364,9 @@ return text(at).then(function(t){
 var f = pageFile(t);
 if(!f) return t && t.indexOf('__PF') >= 0 && pageBuild(t) ? { html: t, build: pageBuild(t) } : next();
 return text(new URL(f.name, at).href).then(function(js){
-return scriptOf(js, f.build) ? { html: t, js: js, file: f.name, build: f.build } : next(); }, next);
+if(!scriptOf(js, f.build)) return next();
+return Promise.all(pageLater(t).map(function(x){ return text(new URL(x.name, at).href).then(function(q){ return laterOf(q, f.build) ? { name: x.name, js: q } : null; }, function(){ return null; }); }))
+.then(function(more){ return { html: t, js: js, file: f.name, build: f.build, more: more.filter(Boolean) }; }); }, next);
 }, next);
 };
 return next();
@@ -3287,11 +3405,18 @@ return keepCopies([['./app.js', js, 'text/javascript; charset=utf-8']]).then(fun
 }).then(function(how){ return saveFirst().then(function(){ reloadPage(); return how; }); });
 }
 try{ scriptCheck(); }catch(e){}
+window.ledgerLater = function(name){
+var want = pageScriptBuild() || runningBuild(), at = refreshMirrors().map(function(u){ return new URL(name, u).href; }), i = 0;
+var next = function(){ if(i >= at.length) return Promise.resolve(''); return text(at[i++]).then(function(js){ return laterOf(js, want) ? js : next(); }, next); };
+if(!want || !window.caches) return Promise.resolve(false);
+return next().then(function(js){ return js ? keepCopies([['./' + name, js, 'text/javascript; charset=utf-8']]).then(function(){ return true; }) : false; });
+};
 function mirrorInstall(m){
 say('Can\u2019t reach ' + location.host + ', so the latest version came from GitHub \u2014 reloading\u2026', 'warn');
 var safe = saveFirst();
 var H = 'text/html; charset=utf-8', copies = [['./', m.html, H], ['./index.html', m.html, H]];
 if(m.js) copies.push(['./' + m.file, m.js, 'text/javascript; charset=utf-8']);
+(m.more || []).forEach(function(x){ copies.push(['./' + x.name, x.js, 'text/javascript; charset=utf-8']); });
 return safe.then(function(){ return keepCopies(copies); }).then(function(){
 reloadPage();
 }, function(e){
