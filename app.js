@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v30.23";
+const APP_V="v30.24";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="3a4c8f7";
+const APP_BUILD="c0529ee";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -3554,15 +3554,15 @@ if(typeof lockOn==='function'&&lockOn()){
 const p=(typeof syncPass==='function'&&syncPass())||'';
 if(!p) return Promise.resolve(false);
 return pfEncrypt(String(data),p)
-.then(function(env){ return _imgTx('readwrite').then(function(s){ return _imgReq(s.put(env,id)); }); })
+.then(function(env){ return _imgWrite(function(s){ return s.put(env,id); }); })
 .then(function(){ return true; },function(){ return false; });
 }
-return _imgTx('readwrite').then(function(s){ return _imgReq(s.put(data,id)); })
+return _imgWrite(function(s){ return s.put(data,id); })
 .then(function(){ return true; },function(){ return false; });
 }
 function imgDel(id){
 delete _imgCache[id]; if(_imgDuring) _imgDuring[id]=null;
-return _imgTx('readwrite').then(function(s){ return _imgReq(s.delete(id)); })
+return _imgWrite(function(s){ return s.delete(id); })
 .catch(function(){ return null; });
 }
 function imgGet(id){ _imgAsk(); return (id&&_imgCache[id])||null; }
@@ -3718,6 +3718,13 @@ if(!r.thumb&&r.img){ const d=imgGet(r.img); if(d){ r.thumb=d; _imgOut.push(r.img
 });
 return b;
 }
+function _imgWrite(op){
+return _imgOpen().then(function(db){ return new Promise(function(res,rej){
+const tx=db.transaction(IMG_STORE,'readwrite'), rq=op(tx.objectStore(IMG_STORE));
+tx.oncomplete=function(){ res(rq.result); };
+tx.onerror=tx.onabort=function(){ rej(tx.error||rq.error||new Error('the picture store did not keep it')); };
+}); });
+}
 function _imgIsEnv(v){
 return !!v&&typeof v==="object"&&typeof v.ct==="string"&&typeof v.iv==="string";
 }
@@ -3733,7 +3740,7 @@ c.onerror=function(){ rej(c.error||new Error("the picture store would not read")
 });
 }
 function _imgReplace(id,val,want){
-return _imgTx("readwrite").then(function(s){ return _imgReq(s.put(val,id)); })
+return _imgWrite(function(s){ return s.put(val,id); })
 .then(function(){ return _imgTx("readonly"); })
 .then(function(s){ return _imgReq(s.get(id)); })
 .then(function(back){ return !!want(back); },function(){ return false; });
@@ -3814,7 +3821,7 @@ function imgClearAll(){
 if(typeof imgUrlForget==='function') imgUrlForget();
 _imgCache=Object.create(null); _imgSealN=0; _imgPlainN=0;
 try{ localStorage.removeItem(IMG_OUT_KEY); }catch(e){}
-return _imgTx("readwrite").then(function(s){ return _imgReq(s.clear()); })
+return _imgWrite(function(s){ return s.clear(); })
 .then(function(){
 _imgReady=true; _imgFailed=false; _imgSettled=true;
 return true;
