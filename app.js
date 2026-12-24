@@ -1,6 +1,6 @@
 
 "use strict";
-const APP_V="v31.01";
+const APP_V="v31.04";
 const LEDGER_HOME='https://ledger.jpresseau.com/', LEDGER_FROM='https://jpresseau.github.io';
 function ledgerMovedHtml(){
 if(!LEDGER_HOME) return '';
@@ -10,7 +10,7 @@ if(!here||here===home||here!==LEDGER_FROM) return '';
 return '<div class="sheet nofold movedbar" role="status" style="border-left:4px solid var(--amber);margin-bottom:12px"><b>The Ledger has its own address now: <a href="'+esc(LEDGER_HOME)+'">'+esc(LEDGER_HOME.replace(/^https:\/\//,'').replace(/\/$/,''))+'</a></b>'
 +'<div class="mut" style="font-size:12.5px;margin-top:4px">Its own address keeps the book away from the other apps on this site. To move it: <b>Data → Backup → Download backup (JSON)</b> here, then open the new address and use <b>Restore from backup</b> there. Your Gmail link, Betsy and everything in the book go with it; on a phone, add the new address to your home screen.</div></div>';
 }
-const APP_BUILD="6782393";
+const APP_BUILD="f255a77";
 function appBuild(){ return APP_BUILD; }
 const SEED = JSON.parse(document.getElementById('pfseed').textContent);
 const LS_KEY = 'pfLedger_v1';
@@ -9810,18 +9810,21 @@ pack.notes.forEach(fl=>{ out+='  • '+fl.what+'\n'; });
 }
 return out;
 }
+function _taxFileYear(){ const y=S.tax.year; return y&&typeof taxPrepBegun==='function'&&taxPrepBegun(y)?y:_taxYear(); }
 function taxFileHtml(yr){
-const py=yr||_taxYear();
+const py=yr||_taxFileYear();
 if(!py) return '<div class="sheet"><div class="mut">No year reads as a return to file from.</div></div>';
 const pack=taxFilePack(py);
 if(!pack) return '<div class="sheet"><div class="mut">'+esc(py)+' is missing the lines a pack needs.</div></div>';
+const canPrint=pack.prep&&!pack.wait&&pack.forms.length&&typeof trPrintOpen==='function';
 const typing='<b>Typing it in:</b> each line has <b>⧉</b> to copy just its figure (whole dollars) and a box to tick once it is on the form. '
 +'The ticks are kept, so you can stop and come back; a figure that changes after you ticked it is unticked and says what it was.'
 +'<div class="formrow packbar" style="margin-top:11px"><button class="btn" data-act="packcopy">Copy the whole pack</button>'
-+'<button class="btn ghost" data-act="packprint">🖨️ Print</button>'+(pack.prep?'<button class="btn ghost" data-act="taxtab" data-v="prep">Open Prepare</button>':'')+'</div>';
++'<button class="btn ghost" data-act="packprint">🖨️ Print</button>'+(canPrint?'<button class="btn ghost" data-tract="print" data-y="'+esc(py.slice(0,4))+'">Print on the IRS’s forms</button>':'')
++(pack.prep?'<button class="btn ghost" data-act="taxtab" data-v="prep">Open Prepare</button>':'')+'</div>';
 const intro=pack.prep?'<div class="sheet"><h3>Filing it <span class="r">'+esc(py.slice(0,4))+'</span></h3>'
 +'<div class="mut" style="font-size:12.5px;line-height:1.65">Every line of the return on Prepare, under the '+esc(py.slice(0,4))+' forms’ own numbers. An app needs an IRS licence to e-file, so you '
-+'send it yourself: type it into the IRS’s <b>Free File Fillable Forms</b> (free at any income, open from January), or onto the paper forms and mail them.</div>'
++'send it yourself: type it into the IRS’s <b>Free File Fillable Forms</b> (free at any income, open from January), or onto the paper forms and mail them.'+(canPrint?' <b>Print on the IRS’s forms</b>, below, makes those forms as one PDF with this return’s figures on them, and a first page of what is left to write in by hand.':'')+'</div>'
 +'<br>'+typing+'</div>'
 :'<div class="sheet"><h3>Filing it <span class="r">'+esc(py.slice(0,4))+'</span></h3>'
 +'<div class="mut" style="font-size:12.5px;line-height:1.65">'
@@ -36391,7 +36394,7 @@ catch(e){ toast('Could not copy','warn'); } ta.remove(); });
 }
 }
 else if(act==='packcopy'){
-const py=_taxYear(), pk=py&&taxFilePack(py);
+const py=_taxFileYear(), pk=py&&taxFilePack(py);
 if(pk){ const t=taxFilePackText(pk);
 (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject())
 .then(()=>toast('Copied — every box, ready to type','ok'))

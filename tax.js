@@ -1,8 +1,8 @@
 
 "use strict";
-const TR_BUILD="6782393";
+const TR_BUILD="f255a77";
 const TR_C={2026:{
-due:'2027-04-15', ext:'2027-10-15',
+due:'2027-04-15', ext:'2027-10-15', away:'2027-06-15',
 br:{ s:[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]],
 j:[[24800,.10],[100800,.12],[211400,.22],[403550,.24],[512450,.32],[768700,.35],[Infinity,.37]],
 m:[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[384350,.35],[Infinity,.37]],
@@ -188,6 +188,9 @@ if(f.need&&!lines.some(function(x){ return f.need.indexOf(x[0])>=0&&x[2]!==0&&x[
 out.push({form:id,k:k,name:f.name,title:f.title,seq:f.seq,st:f.st||'',ws:!!f.ws||!filed,part:f.part||'',lines:lines}); }); });
 return out;
 }
+function trSeq(s){ const m=/^(\d+)([A-Z]?)$/.exec(String(s||'')); return m?[Number(m[1]),m[2]]:[Infinity,'']; }
+function trInOrder(L){ return L.slice().sort(function(a,b){ const x=trSeq(a.seq), y=trSeq(b.seq); return (a.st?1:0)-(b.st?1:0)||(x[0]===y[0]?0:x[0]-y[0])||(x[1]<y[1]?-1:x[1]>y[1]?1:0); }); }
+function trPlain(n){ return n==null||n===''?'':Number(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}); }
 const TR_W2INFO=['C','J','L','V','Y','DD','GG','HH','II','G','H','EE','P'];
 const TR_ST={cols:[['s','State','t'],['w','State wages or income','m'],['t','State tax withheld','m'],['lw','Local wages','m'],['l','Local tax withheld','m'],['loc','Locality','t']]};
 const TR_LOTCOLS=[['cat','Box','c',{of:[['A','A: short, basis reported'],['B','B: short, basis not reported'],['C','C: short, no 1099-B'],['D','D: long, basis reported'],['E','E: long, basis not reported'],['F','F: long, no 1099-B'],
@@ -248,7 +251,8 @@ k1s:{name:'K-1 (1120-S)',long:'Your share of an S corporation',topic:'invest',wh
 k1e:{name:'K-1 (1041)',long:'Your share of an estate or trust',topic:'invest',who:1,from:'pay',lead:'1',fields:[['pay','Estate or trust','t'],['1','Interest income','m'],['2a','Ordinary dividends','m'],['2b','Qualified dividends','m'],['3','Net short-term capital gain','m'],['4a','Net long-term capital gain','m'],['4b','28% rate gain','m'],['4c','Unrecaptured section 1250 gain','m'],['5','Other portfolio and nonbusiness income','m'],
 ['6','Ordinary business income','m'],['7','Net rental real estate income','m'],['8','Other rental income','m'],['9','Directly apportioned deductions','m'],['11a','Excess deductions, section 67(e) (11, code A)','m'],['12a','AMT adjustment (12, code A)','m'],['12p','Private activity bond interest','m'],['13b','Backup withholding (13, code B)','m'],['14a','Tax-exempt interest (14, code A)','m'],['14b','Foreign taxes paid (14, code B)','m'],['14i','Section 199A REIT dividends (14, code I)','m'],
 ['qbi','Section 199A business income (14, code I)','m'],['qbiW2','Section 199A W-2 wages','m'],['qbiUbia','Section 199A property (UBIA)','m'],['sstb','A service business (section 199A)','b'],['passive','Its business or rental is passive to you','b'],['pal','Passive losses waiting from earlier years','m'],['sold','It ended this year','b']]},
-biz:{name:'Business',long:'Your own business (Schedule C)',topic:'work',rec:1,who:1,from:'name',lead:'gross',fields:[['name','Business name','t'],['what','What it does','t',{info:1}],['naics','Business code (6 digits)','t',{info:1}],['ein','Its employer number, if it has one','t',{info:1}],['gross','Sales and fees not on a 1099','m'],['twice','Counted twice: the same money on a 1099-K and a 1099-NEC','m'],['ret','Returns and allowances','m'],['other','Other business income','m'],
+biz:{name:'Business',long:'Your own business (Schedule C)',topic:'work',rec:1,who:1,from:'name',lead:'gross',fields:[['name','Business name','t'],['what','What it does','t',{info:1}],['naics','Business code (6 digits)','t',{info:1}],['ein','Its employer number, if it has one','t',{info:1}],['began','You started or bought it this year','b',{info:1}],['pay1099','You paid someone enough to owe them a Form 1099','b',{info:1}],['filed1099','and you have filed those forms, or will','b',{info:1}],
+['gross','Sales and fees not on a 1099','m'],['twice','Counted twice: the same money on a 1099-K and a 1099-NEC','m'],['ret','Returns and allowances','m'],['other','Other business income','m'],
 ['x8','Advertising','m'],['x10','Commissions and fees','m'],['x11','Contract labor','m'],['x12','Depletion','m'],['x14','Employee benefits','m'],['x15','Insurance, not health','m'],['x16a','Mortgage interest','m'],['x16b','Vehicle loan interest','m'],['x16c','Other interest','m'],['x17','Legal and professional','m'],['x18','Office expense','m'],['x19','Employees\' pension plans','m'],['x20a','Rent: vehicles and equipment','m'],['x20b','Rent: other property','m'],
 ['x21','Repairs and maintenance','m'],['x22','Supplies','m'],['x23','Taxes and licenses','m'],['x24a','Travel','m'],['meals','Meals (half counts)','m'],['meals80','Meals under Transportation Department hours rules (80%)','m'],['mealsAll','Meals that count in full','m'],['x25','Utilities','m'],['x26','Wages paid','m'],['x27a','Energy efficient building deduction','m'],['xother','Other expenses','r',{cols:[['d','What','t'],['a','Amount','m']]}],
 ['inv0','Inventory, start of year','m'],['buy','Purchases','m'],['labor','Cost of labor','m'],['mats','Materials and supplies in goods sold','m'],['cogsOther','Other costs of goods sold','m'],['inv1','Inventory, end of year','m'],
@@ -257,14 +261,15 @@ biz:{name:'Business',long:'Your own business (Schedule C)',topic:'work',rec:1,wh
 ['stat','Its income is a statutory employee\'s W-2','c',{pick:'w2'}],['co179','Section 179 carried from 2025','m'],['noSe','No self-employment tax (a notary\'s fees and the like)','b'],['passive','You do not work in it regularly (passive)','b'],['pal','Passive losses waiting from earlier years','m'],['sold','Closed or sold outright this year','b'],['risk','Not all of what you put in is at risk','b'],['riskAmt','Amount at risk','m'],['recap','Depreciation to give back (business use fell to half or less)','m'],
 ['noQbi','Not a qualified business','b'],['sstb','A service business: health, law, accounting, consulting, performing, investing','b'],['qbiW2','Other W-2 wages it paid','m'],['ubia','Other property it owns (UBIA)','m'],['qbiAdj','Adjustment to its qualified income','m']]},
 veh:{name:'Vehicle',long:'A car or truck used for work',topic:'work',rec:1,who:0,from:'what',lead:'m1',fields:[['what','Vehicle','t'],['to','Used for','c',{pick:'biz,prop,farm'}],['how','Expenses','c',{of:[['','Standard mileage'],['real','Actual costs']]}],['m1','Business miles, January to June','n'],['m2','Business miles, July to December','n'],['mc','Commuting miles','n'],['mo','Other personal miles','n'],['park','Parking and tolls','m'],['gas','Gas and oil','m'],['fix','Repairs and tires','m'],['insure','Insurance','m'],['reg','Registration','m'],['lease','Lease payments','m'],['leaseInc','Less its yearly inclusion amount','m',{hint:'Only for a car worth over $62,000 when the lease began: Rev. Proc. 2026-15 for a 2026 lease, IRS Pub. 463, Appendix A, for an older one.'}]]},
-prop:{name:'Rental',long:'A rental or royalty property',topic:'home',rec:1,who:2,from:'addr',lead:'rent',fields:[['addr','Address, or what it is','t'],['type','Type','c',{of:[['1','Single family home'],['2','Multi-family'],['3','Vacation or short-term'],['4','Commercial'],['5','Land'],['6','Royalties'],['7','Rented to your own business'],['8','Other']]}],['rent','Rent or royalties received','m'],['days','Days rented at a fair price','n'],['own','Days you used it yourself','n'],['share','Percent of the costs that are the rental\'s','n',{hint:'Left blank, it is worked from the days.'}],
+prop:{name:'Rental',long:'A rental or royalty property',topic:'home',rec:1,who:2,from:'addr',lead:'rent',fields:[['addr','Address, or what it is','t'],['type','Type','c',{of:[['1','Single family home'],['2','Multi-family'],['3','Vacation or short-term'],['4','Commercial'],['5','Land'],['6','Royalties'],['7','Rented to your own business'],['8','Other']]}],['rent','Rent or royalties received','m'],['days','Days rented at a fair price','n'],['own','Days you used it yourself','n'],['share','Percent of the costs that are the rental\'s','n',{hint:'Left blank, it is worked from the days.'}],['pay1099','You paid someone enough to owe them a Form 1099','b',{info:1}],['filed1099','and you have filed those forms, or will','b',{info:1}],
 ['e5','Advertising','m'],['e6','Auto and travel','m'],['e7','Cleaning and maintenance','m'],['e8','Commissions','m'],['e9','Insurance','m'],['e10','Legal and professional','m'],['e11','Management fees','m'],['e12','Mortgage interest paid to banks','m'],['e13a','Vehicle loan interest','m'],['e13b','Other interest','m'],['e14','Repairs','m'],['e15','Supplies','m'],['e16','Taxes','m'],['e17','Utilities','m'],['e18','Depletion, or depreciation worked elsewhere','m'],['depShared','That depreciation is only the rental\'s share already','b'],['e19','Other expenses','m'],
 ['inactive','You do not take part in running it','b'],['pro','You are a real estate professional and work in it','b'],['stay','Average stay 7 days or less and you run it as a business','b'],['pal','Losses waiting from earlier years','m'],['homeCo','Running costs carried from a year you also lived there','m'],['homeCoDep','Depreciation carried from such a year','m'],['sold','Sold or given up this year','b'],['qbi','Run as a business (counts for the 20% deduction)','b'],['qbiW2','W-2 wages it paid','m']]},
-farm:{name:'Farm',long:'A farm (Schedule F)',topic:'work',rec:1,who:1,from:'name',lead:'g2',fields:[['name','Farm','t'],['g1a','Livestock and other things bought and resold: sales','m'],['g1b','What they cost','m'],['g2','Sales of what you raised','m'],['g3b','Cooperative distributions, taxable','m'],['g4b','Farm program payments, taxable','m'],['g5','Commodity Credit Corporation loans you chose to report as income','m'],['g6b','Crop insurance and disaster payments, taxable','m'],['g6d','Put off from 2025','m'],['g7','Custom hire income','m'],['g8','Other farm income','m']].concat(
-[['f11','Chemicals','m'],['f12','Conservation','m'],['f12co','Conservation costs carried from earlier years','m'],['f13','Custom hire','m'],['f15','Employee benefits','m'],['f16','Feed','m'],['f17','Fertilizers and lime','m'],['f18','Freight and trucking','m'],['f19','Gas, fuel, oil','m'],['f20','Insurance','m'],['f21a','Mortgage interest','m'],['f21b','Vehicle loan interest','m'],['f21c','Other interest','m'],['f22','Labor hired','m'],['f23','Pension plans','m'],['f24a','Rent: vehicles and equipment','m'],['f24b','Rent: land and animals','m'],['f25','Repairs','m'],['f26','Seeds and plants','m'],['f27','Storage','m'],['f28','Supplies','m'],['f29','Taxes','m'],['f30','Utilities','m'],['f31','Veterinary and medicine','m'],['f32','Other expenses','m'],
+farm:{name:'Farm',long:'A farm (Schedule F)',topic:'work',rec:1,who:1,from:'name',lead:'g2',fields:[['name','Farm','t'],['what','Main crop or activity','t',{info:1}],['code','Its code (6 digits, Schedule F, Part IV)','t',{info:1}],['ein','Its employer number, if it has one','t',{info:1}],['pay1099','You paid someone enough to owe them a Form 1099','b',{info:1}],
+['filed1099','and you have filed those forms, or will','b',{info:1}],['g1a','Livestock and other things bought and resold: sales','m'],['g1b','What they cost','m'],['g2','Sales of what you raised','m'],['g3b','Cooperative distributions, taxable','m'],['g4b','Farm program payments, taxable','m'],['g5','Commodity Credit Corporation loans you chose to report as income','m'],['g6b','Crop insurance and disaster payments, taxable','m'],['g6d','Put off from 2025','m'],['g7','Custom hire income','m'],['g8','Other farm income','m']].concat(
+[['f11','Chemicals','m'],['f12','Conservation','m'],['f12co','Conservation costs carried from earlier years','m'],['f13','Custom hire','m'],['f15','Employee benefits','m'],['f16','Feed','m'],['f17','Fertilizers and lime','m'],['f18','Freight and trucking','m'],['f19','Gas, fuel, oil','m'],['f20','Insurance','m'],['f21a','Mortgage interest','m'],['f21b','Vehicle loan interest','m'],['f21c','Other interest','m'],['f22','Labor hired','m'],['f23','Pension plans','m'],['f24a','Rent: vehicles and equipment','m'],['f24b','Rent: land and animals','m'],['f25','Repairs','m'],['f26','Seeds and plants','m'],['f27','Storage','m'],['f28','Supplies','m'],['f29','Taxes','m'],['f30','Utilities','m'],['f31','Veterinary and medicine','m'],['f32','Other expenses','m'],['f32what','What they were','t',{info:1}],
 ['risk','Not all of what you put in is at risk','b'],['riskAmt','Amount at risk','m'],['co179','Section 179 carried from 2025','m'],['passive','You do not work in it regularly (passive)','b'],['pal','Passive losses waiting from earlier years','m'],['noQbi','Not a qualified business','b'],['qbiW2','Other W-2 wages it paid','m'],
 ['coopQbi','Business income from a cooperative\'s qualified payments','m'],['coopW2','Wages that go with it','m'],['coopDpad','Section 199A(g) deduction a cooperative passed to you (1099-PATR box 6)','m']])},
-charger:{name:'Car charger',long:'An electric car charger, in use by June 30, 2026',topic:'credit',rec:1,who:2,from:'what',lead:'cost',fields:[['what','What it is','t'],['cost','What it cost, installed','m'],['date','First used on','d'],['home','At your main home','b'],['tract','In a census tract that qualifies','b',{hint:'The Department of Energy\'s 30C map finds yours by address.'}],['pct','Business use, percent','n'],['pwa','Business part: the wage and apprenticeship rules were met','b']]},
+charger:{name:'Car charger',long:'An electric car charger, in service by June 30, 2026',topic:'credit',rec:1,who:2,from:'what',lead:'cost',fields:[['what','What it is','t'],['cost','What it cost, installed','m'],['date','Placed in service on','d',{hint:'The day it was ready to use, even if it was first used later.'}],['home','At your main home','b'],['tract','In a census tract that qualifies','b',{hint:'The Department of Energy\'s 30C map finds yours by address.'}],['pct','Business use, percent','n'],['pwa','Business part: the wage and apprenticeship rules were met','b',{hint:'Or its construction began before January 29, 2023. Where the rules were met, Form 7220 goes in with the return.'}]]},
 ev:{name:'Clean vehicle',long:'A clean vehicle ordered by September 30, 2025, delivered in 2026',topic:'credit',rec:1,who:2,from:'what',lead:'credit',fields:[['what','Year, make and model','t'],['used','Bought used','b'],['credit','Credit on the seller\'s report','m'],['price','Price, if used','m'],['got','Contract signed and something paid on','d'],['date','Delivered on','d'],['moved','You gave the credit to the dealer','b'],['past','You took the used credit for another in the last three years','b'],['pct','Business use, percent','n']]},
 asset:{name:'Asset',long:'Something bought for a business or rental',topic:'work',rec:1,who:0,from:'what',lead:'cost',fields:[['what','What it is','t'],['to','Used in','c',{pick:'biz,prop,farm'}],['cost','What it cost, not land','m'],['date','First used on','d'],['cls','Class','c',{of:'TR_CLASS'}],['pct','Business use, percent','n'],['s179','Write off at once under section 179','m'],['noBonus','Do not take the first-year bonus','b'],['oldDeal','Under contract before January 20, 2025','b'],['car','A car, or a light truck or van under 6,000 pounds','b'],['truck','That is a truck or van, first used before 2018','b'],['suv','A heavy SUV, over 6,000 pounds','b'],['heavy','A heavy truck or van','b'],['listed','Of a kind also used personally: a camera, a boat, a heavy truck','b'],['qip','Improvement to the inside of a business building','b'],
 ['past179','Section 179 taken in earlier years','m'],['pastBonus','Bonus taken in earlier years','m'],['prior','Other depreciation taken in earlier years','m'],['nyPrior','New York depreciation taken in earlier years','m',{st:'NY',hint:'Only for something given the federal bonus, which New York does not allow.'}],['mq','Mid-quarter, first year\'s quarter (0 if half-year)','n'],['sold','Sold or scrapped on','d'],['soldFor','Sold for','m'],['soldCost','Cost of selling','m']]},
@@ -276,6 +281,10 @@ stu:{name:'Student',long:'College costs (Form 1098-T)',topic:'school',rec:1,who:
 rconv:{name:'Roth conversion',long:'Money converted to a Roth IRA, 2022 to 2025',topic:'retire',rec:1,who:1,from:'year',lead:'tax',fields:[['year','Year converted','c',{of:[['2025','2025'],['2024','2024'],['2023','2023'],['2022','2022']]}],['tax','Taxed that year (Form 8606, line 18)','m'],['free','Not taxed that year (line 17)','m'],['used','Of it, taken out in an earlier year','m']]},
 adopt:{name:'Adoption',long:'A child you adopted or are adopting',topic:'family',rec:1,who:0,from:'name',lead:'paid',fields:[['name','Child','t'],['paid','Adoption costs that count this year','m'],['before','Costs claimed in earlier years','m'],['empBefore','Employer help left out in earlier years','m'],['special','A U.S. child with special needs','b'],['final','Final in 2026','b'],['program','Your employer has an adoption help program','b'],['waiting','A foreign child, not final yet','b']]},
 hhe:{name:'Household employee',long:'Someone you pay to work at your home',topic:'family',rec:1,who:0,from:'name',lead:'wages',fields:[['name','Name','t'],['wages','Cash wages paid','m'],['wh','Income tax you withheld','m'],['kin','Your spouse, parent, or child under 21','b'],['minor','Under 18, and this is not their main work','b']]},
+carer:{name:'Care provider',long:'Who you paid to look after a child or a dependent (Form 2441, Part I)',topic:'family',rec:1,who:0,from:'name',lead:'paid',fields:[['name','Name of the person or the place','t'],['addr','Address','t',{hint:'Number and street, city, state and ZIP'}],
+['paid','What you paid them in 2026','m',{hint:'All of it, before anything a plan at work paid back'}],['hh','They work in your home as your employee (a nanny, not a daycare center)','b',{info:1}],
+['num','Their tax number','c',{info:1,of:[['','I have it, and will type it when I print'],['exempt','None: a tax-exempt organization'],['abroad','None: I live abroad, and so do they'],['asked','They would not give it to me']]}],
+['work','My employer provided the care itself','b',{info:1,hint:'Form 2441 then shows your employer\'s name and "See W-2"'}]]},
 k14:{name:'Child\'s income',long:'A child\'s interest and dividends, on your return',topic:'family',rec:1,who:0,from:'name',lead:'int',fields:[['name','Child','t'],['int','Taxable interest','m'],['exint','Tax-exempt interest','m'],['div','Ordinary dividends','m'],['qdiv','Qualified dividends','m'],['cg','Capital gain distributions','m']]},
 cas:{name:'Damage or theft',long:'A storm, fire, theft or other loss at home',topic:'home',rec:1,who:0,from:'what',lead:'cost',fields:[['what','What happened','t'],['declared','In a federally or state declared disaster','b',{hint:'Any other loss only counts against a gain below.'}],['qualified','A qualified disaster (the $500 rule)','b'],['cost','What the things cost','m'],['fmv0','Worth before','m'],['fmv1','Worth after','m'],['paid','Insurance paid','m'],
 ['put','If insurance paid more than they cost: gain put off by replacing them, or left out for your main home','m'],['short','Owned a year or less','b']]},
@@ -307,7 +316,8 @@ const TR_ASKS=[
 ['fbar','You had an account in a foreign country','b'],['fbarFile','You must file FinCEN Form 114 (FBAR): over $10,000 at any time','b'],['fbarWhere','Which country','t'],['fTrust','You dealt with a foreign trust','b'],
 ['invInt','Interest paid on money borrowed to invest','m'],['invIntCo','Investment interest carried from 2025','m'],['invIncOther','Other investment income','m'],['invExp','Investment expenses that are not interest (Form 4952, line 5)','m',{hint:'Depreciation or depletion on what earns investment income. Not advice, fees or a safe deposit box: those are not deductible.'}],['elect4g','Dividends and gains you choose to count as investment income','m'],['annuityNii','Annuities that count as investment income','m'],['niiOther','Other investment income for Form 8960','m'],['niiGainOut','Gain that is not investment income','m']]},
 {id:'losses',topic:'invest',title:'Capital losses carried from last year, and unusual gains',qs:[
-['coST','Short-term capital loss carried from 2025','m'],['coLT','Long-term capital loss carried from 2025','m'],['c1256','Other section 1256 gain or loss','m'],['stOther','Other short-term gain or loss','m'],['ltOther','Other long-term gain or loss','m'],['qsbs28','Small-business stock gain taxed at 28%','m'],['collOther','Other collectibles gain','m'],['u1250Other','Other unrecaptured section 1250 gain','m'],['loss1231','Section 1231 losses of the last five years, not yet made up','m'],['x1231','Section 1231 gain or loss from Form 8824 or 4684','m'],['xOrd','Ordinary gain or loss from Form 8824 or 4684','m'],['iso','Incentive stock options exercised and kept: value over price paid','m'],['options','Stock option income not on a W-2','m']]},
+['coST','Short-term capital loss carried from 2025','m'],['coLT','Long-term capital loss carried from 2025','m'],['c1256','Other section 1256 gain or loss','m'],['stOther','Other short-term gain or loss','m'],['ltOther','Other long-term gain or loss','m'],['qsbs28','Small-business stock gain taxed at 28%','m'],['collOther','Other collectibles gain','m'],['u1250Other','Other unrecaptured section 1250 gain','m'],['loss1231','Section 1231 losses of the last five years, not yet made up','m'],['x1231','Section 1231 gain or loss from Form 8824 or 4684','m'],['xOrd','Ordinary gain or loss from Form 8824 or 4684','m'],['iso','Incentive stock options exercised and kept: value over price paid','m'],['options','Stock option income not on a W-2','m'],
+['qof','You sold or exchanged an investment in a qualified opportunity fund','b']]},
 {id:'ira',topic:'retire',title:'IRAs',qs:[
 ['ira_','Put into a traditional IRA for 2026','m',{per:1,hint:'Until April 15, 2027.'}],['roth_','Put into a Roth IRA for 2026','m',{per:1}],['covered_','Covered by a plan at work that no W-2 shows','b',{per:1}],['iraLess_','Deduct only this much of it','m',{per:1}],['iraLate_','Of it, put in from January to April 2027','m',{per:1}],['iraBasis_','After-tax money already in your IRAs (last Form 8606, line 14)','m',{per:1}],['iraValue_','Value of all traditional IRAs on December 31','m',{per:1}]]},
 {id:'iramore',topic:'retire',title:'Roth withdrawals, too much put in, and required withdrawals',qs:[
@@ -342,7 +352,7 @@ const TR_ASKS=[
 {id:'help',topic:'family',title:'Taxes for help at home',qs:[
 ['hhWh','Other household employment tax withheld','m'],['hhFuta','You paid $1,000 or more in a quarter to household employees','b'],['hhCal','In California','b',{only:'hhFuta'}],['hhSectB','State unemployment was late, in more than one state, or not on all of the pay','b',{only:'hhFuta'}],['hhState','State unemployment tax paid by April 15, 2027','m',{only:'hhFuta'}],['hhLate','Paid after that','m',{only:'hhFuta'}],['hhRate','Your state unemployment tax rate, percent','n',{only:'hhFuta'}],['hhStWages','Pay your state taxes, if not the first $7,000 of each person','m',{only:'hhFuta'}],['hhStName','The state you pay unemployment tax to','t',{only:'hhFuta'}],['hhPeriod','The dates your state rate covers, if not all of 2026','t',{only:'hhFuta'}]]},
 {id:'adjust',topic:'adjust',title:'Alimony, moving, legal fees and the rest',qs:[
-['alimOut','Alimony paid, agreement before 2019','m'],['alimOutDate','Month and year of that agreement','t'],['military','You moved on military orders','b'],['move','Moving costs','m',{only:'military'}],['moveMiles1','Miles driven to move, January to June','n',{only:'military'}],['moveMiles2','Miles driven to move, July to December','n',{only:'military'}],['f2106','Reservist, performing artist or fee-basis official costs','m'],['ableOwn_','You put into your own ABLE account','m',{per:1}],
+['alimOut','Alimony paid, agreement before 2019','m'],['alimOutDate','Month and year of that agreement','t'],['military','You moved on military orders','b',{hint:'On active duty in the Armed Forces, moving with your family to a permanent change of station; or in the intelligence community, moving for a change of assignment. Form 3903 has you certify it.'}],['move','Moving costs','m',{only:'military'}],['moveMiles1','Miles driven to move, January to June','n',{only:'military'}],['moveMiles2','Miles driven to move, July to December','n',{only:'military'}],['f2106','Reservist, performing artist or fee-basis official costs','m'],['ableOwn_','You put into your own ABLE account','m',{per:1}],
 ['reforest','Reforestation','m'],['subRepay','Supplemental unemployment repaid','m'],['chaplain','Chaplain\'s 403(b) contributions','m'],['attyDisc','Attorney fees, discrimination case','m'],['attyIrs','Attorney fees, IRS whistleblower award','m'],['otherAdj','Other adjustments','m']]},
 {id:'item',topic:'adjust',title:'Itemizing',qs:[
 ['nol','Net operating loss carried from earlier years','m'],['nolOld','Of it, from years before 2018','m',{only:'nol'}],['itemize','Standard or itemized','c',{of:[['','Whichever leaves you more'],['std','Standard deduction'],['item','Itemize']]}],['casInc','Losses of income-producing property','m'],['irdTax','Estate tax on inherited income','m'],['bondPrem','Bond premium carried forward','m'],['tipsLoss','Ordinary loss on inflation-indexed bonds','m'],['claimRight','Income repaid, over $3,000','m'],['penUnrec','Pension cost never recovered','m'],['impair','Work costs of a disability','m']]},
@@ -434,6 +444,7 @@ const care=half&&d.released!=='toMe'&&((qc&&!claimed&&age!=null&&(age<13||age===
 return {d:d,age:age,younger:younger,rel:rel[0],qc:qc,qr:qr,dep:dep,ctc:ctc,odc:odc,eic:eic,care:care,half:half,why:why};
 }
 function trDeps(R){ if(!R._deps) R._deps=R.deps.map(function(d){ return trDep(d,R); }); return R._deps; }
+function trHohBy(R){ return trDeps(R).filter(function(d){ return d.half&&(d.qc||d.d.released==='toOther')||d.qr&&d.d.rel!=='other'&&(d.half||d.d.rel==='parent'); }); }
 function trLeast(){ return Math.min.apply(Math,arguments); }
 function trQdSheet(x,C,k){
 const w=[]; w[1]=x.ti; w[2]=x.qd; w[3]=x.cg; w[4]=w[2]+w[3]; w[5]=trPos(w[1]-w[4]); w[6]=C.cg0[k]; w[7]=trLeast(w[1],w[6]); w[8]=trLeast(w[5],w[7]); w[9]=w[7]-w[8];
@@ -497,6 +508,7 @@ trForm('1040',{name:'Form 1040',title:'U.S. Individual Income Tax Return',seq:'0
 ['2b','Taxable interest',function(l,v){ return v('SB','4'); }],
 ['3a','Qualified dividends',function(l,v,R){ return R.docs('1099div').reduce(function(t,d){ return t+trQdiv(d); },0)+trK1(R,'qdiv')+(R.on('8814')?R.all('8814','9'):0); }],
 ['3b','Ordinary dividends',function(l,v){ return v('SB','6'); }],
+['3c','Your child\'s dividends are in these lines (Form 8814)',function(l,v,R){ return R.on('8814')&&R.all('8814','9')>0?'Line 3a, Line 3b':''; },'t'],
 ['4a','IRA distributions',function(l,v,R){ const x=trIra(R); return x.show?x.gross:0; }],
 ['4b','Taxable amount',function(l,v,R){ return trIra(R).tax; }],
 ['4c','Rollover, a gift straight to charity (QCD), or a move to an HSA (HFD)',function(l,v,R){ return trIra(R).say; },'t'],
@@ -510,6 +522,7 @@ trForm('1040',{name:'Form 1040',title:'U.S. Individual Income Tax Return',seq:'0
 ['6d','Married filing separately and lived apart all year',function(l,v,R){ return R.mfs&&R.yes('apart')&&l('6a')>0; },'b'],
 ['7a','Capital gain or (loss)',function(l,v,R){ if(!R.on('SD')) return trCapDist(R)+(R.on('8814')?R.all('8814','10'):0); const x=v('SD','16'); return x<0?-v('SD','21'):x; }],
 ['7b','Schedule D not required',function(l,v,R){ return !R.on('SD')&&l('7a')>0; },'b'],
+['7bc','Your child\'s capital gain in line 7a (Form 8814, line 10)',function(l,v,R){ return R.on('8814')?R.all('8814','10'):0; },'m','7b'],
 ['8','Additional income from Schedule 1, line 10',function(l,v){ return v('S1','10'); }],
 ['9','Total income: add lines 1z, 2b, 3b, 4b, 5b, 6b, 7a, and 8',function(l){ return trAdd(l,['1z','2b','3b','4b','5b','6b','7a','8']); }],
 ['10','Adjustments to income from Schedule 1, line 26',function(l,v){ return v('S1','26'); }],
@@ -808,7 +821,7 @@ return Object.keys(by).reduce(function(t,id){ return t+Math.min(by[id],id?trBizN
 ['25','Line 24 divided by $1,000, down to a whole number',function(l){ return Math.floor(l('24')/1000); },'x'],
 ['26','Multiply line 25 by $100',function(l,v,R){ return l('25')*R.C.ot.per; }],
 ['27','Qualified overtime compensation deduction',function(l){ return trPos(l('21')-l('26')); }],
-['29','Qualified passenger vehicle loan interest',function(l,v,R){ return R.docs('1098vli').reduce(function(t,d){ return t+(trCarOk(R,d)?trPos(d.n('1')-d.n('biz')):0); },0); }],
+['29','Qualified passenger vehicle loan interest',function(l,v,R){ return trCarRows(R).reduce(function(t,x){ return t+x.own; },0); }],
 ['30','The smaller of line 29 or $10,000',function(l,v,R){ return Math.min(l('29'),R.C.car.cap); }],
 ['31','Amount from line 3',function(l){ return l('3'); }],
 ['32','$100,000, or $200,000 if joint',function(l,v,R){ return R.C.car.over[R.joint?'j':'s']; }],
@@ -828,6 +841,13 @@ return Object.keys(by).reduce(function(t,id){ return t+Math.min(by[id],id?trBizN
 ]});
 function trCarOk(R,d){ const day=d.s('3a'), late=!day||trDate(day)>=Date.UTC(2025,0,1), ok=late&&d.b('new')&&d.b('usa')&&d.b('per');
 if(!ok&&d.n('1')) R.note('look','car-'+d.id,'The car loan interest from '+(d.s('pay')||'your lender')+' is not counted: the loan must have started after 2024, for a vehicle bought new, finally assembled in the United States, and for personal use. Tick those that are true on the 1098-VLI.','S1A'); return ok; }
+function trVin(s){ const t=String(s||'').toUpperCase().replace(/[\s-]/g,''); return /^[A-HJ-NPR-Z0-9]{17}$/.test(t)?t:''; }
+function trVinSum(v){ const L='ABCDEFGHJKLMNPRSTUVWXYZ', N=[1,2,3,4,5,6,7,8,1,2,3,4,5,7,9,2,3,4,5,6,7,8,9], W=[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];
+const r=v.split('').reduce(function(t,c,i){ return t+(L.indexOf(c)<0?Number(c):N[L.indexOf(c)])*W[i]; },0)%11; return v.charAt(8)===(r===10?'X':String(r)); }
+function trCarRows(R){ return R.docs('1098vli').filter(function(d){ return trCarOk(R,d); }).map(function(d){ const biz=trPos(d.n('biz')), x={d:d,vin:trVin(d.s('vin')),biz:biz,own:d.n('1')-biz}, from=d.s('pay')||'your lender';
+if(x.own>0&&!x.vin) R.note('look','carvin-'+d.id,'Type the vehicle\'s VIN on the 1098-VLI from '+from+': seventeen letters and digits, with no I, O or Q. The deduction needs it on the return, on line 28 of Schedule 1-A.','S1A');
+if(x.own>0&&x.vin&&!trVinSum(x.vin)) R.note('look','carsum-'+d.id,'Read the VIN on the 1098-VLI from '+from+' once more: its ninth character does not fit the other sixteen, as a VIN\'s own check has it.','S1A');
+return x; }).filter(function(x){ return x.own>0; }); }
 trForm('S2',{name:'Schedule 2',title:'Additional Taxes',seq:'02',on:function(R){ return R.v('S2','3')!==0||R.v('S2','21')!==0; },lines:[
 ['1a','Excess advance premium tax credit repayment',function(l,v,R){ return R.on('8962')?v('8962','27'):0; }],
 ['1b','Repayment of new clean vehicle credit(s) transferred to a dealer',function(l,v,R){ return R.a('evBackNew')+trCleanCars(R).backN; }],
@@ -1201,7 +1221,8 @@ trForm('S8812',{name:'Schedule 8812',title:'Credits for Qualifying Children and 
 ]});
 function trFicaPaid(R){ const v=R.v, base=R.sum('w2',['4','6']); return R.on('8959')?trPos(base+v('8959','7')+trRound(v('8959','18')*.5)-v('8959','22')):base; }
 function trCtcEarned(R){ return trPos(trEarned(R)+trW12(R,'Q')); }
-function trCtcB(l){ return l('16b')>=5100&&l('20')<l('17'); }
+function trCtcMany(l){ return l('16b')>=5100; }
+function trCtcB(l){ return trCtcMany(l)&&l('20')<l('17'); }
 function trClwB14(R){
 const v=R.v, l=function(i){ return v('S8812',i); }; if(!R.on('S8812')||R.on('2555')||!l('4')) return R.on('S8812')?l('12'):0;
 const l1=l('12'), l2=l('4')*R.C.ctc.act, five=trRound(trPos(trCtcEarned(R)-R.C.ctc.floor)*.15); let eleven=0;
@@ -1260,12 +1281,18 @@ let off=R.v('2441','15')>0?R.v('2441','28'):0; const rows=trCareKids(R).map(func
 if(R.joint&&R.a('careSpouse')>0) rows.push({name:R.person('spouse').name||'Your spouse',paid:trRound(R.a('careSpouse')),who:'spouse'});
 rows.forEach(function(x){ const cut=Math.min(off,x.paid); x.paid-=cut; off-=cut; }); return rows;
 }
+function trCarers(R){ const all=R.docs('carer'); return all.length>3?all.slice().sort(function(a,b){ return b.n('paid')-a.n('paid'); }):all; }
+const TR_CARENUM={exempt:'Tax-Exempt',abroad:'LAFCP',asked:'See Attached Statement'};
 function trCarePaid(R){ return trCareKids(R).reduce(function(t,d){ return t+trNum(d.d.care); },0)+(R.joint?R.a('careSpouse'):0); }
 function trCareP3(l){ return l('12')+l('13')>0; }
 function trCareTop(R){ return trCareCount(R)>1?R.C.care.two:R.C.care.one; }
 function trCareYou(R){ return trEarnedBy(R,'you',Math.max(1,trCareCount(R))); }
 function trCareSpouse(R,you){ return trCareApart(R)?R.a('spEarned'):R.joint?trEarnedBy(R,'spouse',Math.max(1,trCareCount(R))):you; }
 trForm('2441',{name:'Form 2441',title:'Child and Dependent Care Expenses',seq:'21',list:trCareRows,on:function(R){ return R.sum('w2','10')>0||R.a('dcapIn')>0||R.a('careLast')>0||trCarePaid(R)>0&&!trCareApart(R); },lines:[
+['1a','Who provided the care',function(l,v,R){ return trCarers(R).map(function(d){ return d.s('name'); }).join('; '); },'t'],
+['1b','Where',function(l,v,R){ return trCarers(R).map(function(d){ return d.b('work')?'See W-2':d.s('addr'); }).filter(Boolean).join('; '); },'t'],
+['1c','Their tax numbers',function(l,v,R){ return trCarers(R).map(function(d){ return d.b('work')?'':TR_CARENUM[d.s('num')]||'typed when you print'; }).filter(Boolean).join('; '); },'t'],
+['1e','Paid to them in 2026',function(l,v,R){ return trCarers(R).reduce(function(t,d){ return t+(d.b('work')?0:d.n('paid')); },0); }],
 ['12','Dependent care benefits you received (Form W-2, box 10), not what your plan\'s limit put in box 1',function(l,v,R){ const top=R.a('dcapPlan')?Math.min(R.C.care.dcap,R.a('dcapPlan')):R.C.care.dcap; return R.docs('w2').reduce(function(t,d){ return t+Math.min(d.n('10'),top); },0)+R.a('dcapSelf'); }],
 ['13','Carried over from 2025 and used in the grace period',function(l,v,R){ return R.a('dcapIn'); }],
 ['14','Forfeited or carried forward to 2027',function(l,v,R){ return -R.a('dcapOut'); }],
@@ -2106,6 +2133,7 @@ trForm('8995A',{name:'Form 8995-A',title:'Qualified Business Income Deduction',s
 ['C','Business (loss) carryforward to 2027',function(l,v,R){ return trQbiParts(R).left; }]
 ]});
 const TR_CATS={A:['s','1b'],B:['s','2'],C:['s','3'],G:['s','1b'],H:['s','2'],I:['s','3'],D:['l','8b'],E:['l','9'],F:['l','10'],J:['l','8b'],K:['l','9'],L:['l','10']};
+function trDigital(R){ return R.docs('1099da').length>0||trLots(R).some(function(x){ return 'GHIJKL'.indexOf(x.cat)>=0; })||R.a('cryptoIncome')>0; }
 function trLots(R){
 if(R._lots) return R._lots; const out=[];
 R.docs(['1099b','1099da','lot']).forEach(function(d){ const rows=(d.raw.f||{}).lots; d.b('lots'); (Array.isArray(rows)?rows:[]).forEach(function(r,i){ if(!r||!(trNum(r.p)||trNum(r.b)||trNum(r.adj))) return;
@@ -2122,6 +2150,7 @@ trForm('8949',{name:'Form 8949',title:'Sales and Other Dispositions of Capital A
 });
 trForm('SD',{name:'Schedule D',title:'Capital Gains and Losses',seq:'12',on:function(R){
 return trLots(R).length>0||R.a('coST')!==0||R.a('coLT')!==0||['st','lt','s1231','coll','u1250'].some(function(w){ return trK1(R,w)!==0; })||R.sum('1099div',['2b','2c','2d'])>0||R.docs('2439').length>0||R.on('6781')||R.a('stOther')!==0||R.a('ltOther')!==0||(R.on('4684')&&R.v('4684','G')>0)||(R.on('4797')&&R.v('4797','D')>0)||R.on('6252'); },lines:[
+['Q','An investment in a qualified opportunity fund was sold or exchanged this year',function(l,v,R){ return R.yes('qof'); },'b','Top'],
 ['1a','Short-term, basis reported to the IRS, no adjustments',function(l,v,R){ return trLotSum(R,function(x){ return x.plain&&x.term==='s'; }); }],
 ['1b','Short-term, Form(s) 8949 with Box A or Box G checked',function(l,v,R){ return trLotLine(R,'1b'); }],
 ['2','Short-term, Form(s) 8949 with Box B or Box H checked',function(l,v,R){ return trLotLine(R,'2'); }],
@@ -2339,7 +2368,9 @@ const t=trPos(v('1040','11b')-v('1040','14')+(R.on('S1A')?v('S1A','43'):0)), A=t
 ['21','Multiply line 20 by line 19',function(l){ return l('20')*l('19'); }],
 ['23','The most the credit can be',function(l){ return l('21'); }],
 ['24','The smaller of line 14 or line 23',function(l){ return Math.min(l('14'),l('23')); }],
-['C','Carried to other years',function(l){ return l('14')-l('24'); }]
+['C','Carried to other years',function(l,v,R){ const c=l('14')-l('24'), was=l('10')>0;
+if(was||c>0) R.note('look','ftSchB','Foreign tax is carried '+(was&&c>0?'in from earlier years and on to later ones':was?'in from earlier years':'on to later years')+'. Schedule B (Form 1116) must go with the return when it is: it lists the carryover year by year, and this return does not fill it. Fill it on the IRS\'s form and send it with Form 1116.','1116');
+return c; }]
 ]});
 function trForeignPart(R,k){ const out=trAbroadOut(R,'G'), all=R.v('1116','3e',k)-out; return all>0?Math.min(1,Math.round((trForeignSrc(R,k)-(k==='G'?out:0))/all*10000)/10000):0; }
 function trFtcTax(R){ const v=R.v; return trPos(v('1040','16')-v('W16','4')+v('S2','1z')); }
@@ -2510,7 +2541,7 @@ const late=trRound(Math.min(trPos(l('22')-l('19')),R.a('hhLate'))*.9); return tr
 ['25','Amount from line 8',function(l,v,R){ return R.yes('hhFuta')?l('8'):0; }],
 ['26','Household employment taxes',function(l,v,R){ return R.yes('hhFuta')?trAdd(l,['16','24','25']):0; }]
 ]});
-function trHhB(R){ return R.yes('hhFuta')&&(R.yes('hhSectB')||R.yes('hhCal')); }
+function trHhB(R){ return R.yes('hhFuta')&&(R.yes('hhSectB')||R.yes('hhCal')||R.a('hhLate')>0||R.has('hhStWages')&&R.a('hhStWages')<trHhFuta(R)); }
 function trHhFuta(R){ return R.yes('hhFuta')?R.docs('hhe').reduce(function(t,d){ return t+(d.b('kin')?0:Math.min(R.C.hh.futa,d.n('wages'))); },0):0; }
 function trHhLow(R){ return trHhB(R)&&R.has('hhRate')&&R.v('SH','17d')<.054; }
 function trGbc(R){ return R.a('gbc')+(R.on('8911')?R.v('8911','1'):0)+(R.on('8936')?R.v('8936','6'):0); }
@@ -2535,12 +2566,19 @@ trForm('3800',{name:'Form 3800',title:'General Business Credit',seq:'22',on:func
 ]});
 function trChargers(R){ return R.docs('charger').filter(function(d){
 const day=trParts(d.s('date')), ok=d.b('tract')&&(!day||day.y===R.year&&day.m<=6)&&(d.b('home')||d.n('pct')>0);
-if(!ok) R.note('look','charger-'+d.id,'No credit is taken for '+(d.s('what')||'the charger')+'. It must have gone into use from January to June 2026, in a census tract that qualifies, at your main home or in a business. Tick what is true of it.','8911'); return ok; }); }
+if(ok&&trPwa(d)) R.note('look','pwa-'+d.id,trPwaSay(d),'8911');
+if(!ok) R.note('look','charger-'+d.id,'No credit is taken for '+(d.s('what')||'the charger')+'. It must have been placed in service (ready to use) from January to June 2026, in a census tract that qualifies, at your main home or in a business. Tick what is true of it.','8911'); return ok; }); }
+function trPwa(d){ return d.b('pwa')&&d.n('pct')>0&&d.n('cost')>0; }
+function trPwaSay(d){ return (d.s('what')||'The charger')+': the 30% on its business part (Schedule A (Form 8911), line 13) needs Form 7220, Prevailing Wage and Apprenticeship (PWA) Verification and Corrections, filled in and filed with the return, unless its construction began before January 29, 2023. The Ledger does not make that form.'; }
+function trUsDay(s){ const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s||'')); return m?m[2]+'/'+m[3]+'/'+m[1]:''; }
 trForm('8911A',{name:'Schedule A (Form 8911)',title:'Alternative Fuel Vehicle Refueling Property',seq:'151A',need:['16','21'],each:function(R){ return trChargers(R).map(function(d){ return d.id; }); },on:function(R){ return R.on('8911'); },show:function(R){ return R.copies('8911A').length>0; },lines:[
+['2a','What the property is',function(l,v,R,k){ return R.doc(k).s('what'); },'t'],
+['5','Placed in service on',function(l,v,R,k){ return trUsDay(R.doc(k).s('date')); },'t'],
 ['8','What it cost, installed',function(l,v,R,k){ return R.doc(k).n('cost'); }],
 ['9','Business use, percent',function(l,v,R,k){ return Math.min(100,R.doc(k).n('pct')); },'x'],
 ['10','Business part of the cost',function(l){ return l('8')*l('9')/100; }],
-['14','6% of it, or 30% if the wage and apprenticeship rules were met',function(l,v,R,k){ return l('10')*(R.doc(k).b('pwa')?.3:.06); }],
+['12','Less a section 179 deduction (line 11, which the Ledger does not ask for)',function(l){ return l('10'); }],
+['14','6% of it, or 30% if the wage and apprenticeship rules were met',function(l,v,R,k){ return l('12')*(R.doc(k).b('pwa')?.3:.06); }],
 ['16','Business part of the credit, at most $100,000',function(l){ return Math.min(l('14'),100000); }],
 ['18','The rest of the cost, at your main home',function(l,v,R,k){ return R.doc(k).b('home')?l('8')-l('10'):0; }],
 ['19','30% of it',function(l){ return l('18')*.3; }],
@@ -2725,7 +2763,8 @@ let q, g; if(l('5')<l('3')){ const four=r3(qd/(qd+cg)), ded=R.itemize()?R.v('SA'
 else { const base=l('2'), one=l('1'); q=qd-trRound(base*r3(one>0?qd/one:0)); g=cg-trRound(base*Math.min(r3(one>0?cg/one:0),1-r3(one>0?qd/one:0))); }
 q=Math.max(0,Math.min(q,l('5'))); g=Math.max(0,Math.min(g,l('5')-q)); return {qd:q,cg:g};
 }
-trForm('8814',{name:'Form 8814',title:'Parents\' Election To Report Child\'s Interest and Dividends',seq:'40',each:function(R){ return R.docs('k14').map(function(d){ return d.id; }); },on:function(R){ return R.docs('k14').length>0; },lines:[
+function trK14s(R){ return R.docs('k14').filter(function(d){ return trRound(d.n('int'))+trRound(d.n('div'))+trRound(d.n('cg'))>R.C.kiddie; }); }
+trForm('8814',{name:'Form 8814',title:'Parents\' Election To Report Child\'s Interest and Dividends',seq:'40',each:function(R){ return trK14s(R).map(function(d){ return d.id; }); },on:function(R){ return trK14s(R).length>0; },lines:[
 ['1a','Child\'s taxable interest',function(l,v,R,k){ return R.doc(k).n('int'); }],
 ['1b','Child\'s tax-exempt interest',function(l,v,R,k){ return R.doc(k).n('exint'); }],
 ['2a','Child\'s ordinary dividends',function(l,v,R,k){ return R.doc(k).n('div'); }],
@@ -3334,8 +3373,8 @@ if(!d.d.dob||!TR_REL[d.d.rel]) say('stop','dep-'+i,n+' needs a birth date and a 
 else if(!d.dep&&d.d.released!=='toOther') say('look','depno-'+i,n+' does not count as your dependent: '+(d.why.map(function(x){ return x[1]; }).join('; ')||'the tests are not met')+'.',w);
 else if(d.why.some(function(x){ return x[0]==='ssn'; })) say('look','depssn-'+i,n+' is under 17, but the child tax credit needs a social security number good for work. The $500 credit is counted instead.',w);
 else if(d.qr&&!d.qc&&d.why.some(function(x){ return x[0]==='home'; })&&!d.why.some(function(x){ return x[0]==='age'; })) say('look','depaway-'+i,n+' lived with you '+trMonthsHome(d.d,R.year)+' months, so counts as a relative you support, not as your child: the $500 credit, and no child tax credit for them. A child who lived longer with their other parent is that parent\'s to claim. If so, say on their card that they are somebody else\'s qualifying child, or that the parent gave you Form 8332.',w); });
-const lives=function(d){ return d.half&&(d.qc||d.d.released==='toOther')||d.qr&&d.d.rel!=='other'&&(d.half||d.d.rel==='parent'); };
-if(R.hoh&&!deps.some(lives)) say('stop','hoh','Head of household needs somebody who makes you one: a child or relative who lived with you more than half the year, or a parent you support. Add them, or file as single.','you');
+const hohBy=trHohBy(R);
+if(R.hoh&&!hohBy.length) say('stop','hoh','Head of household needs somebody who makes you one: a child or relative who lived with you more than half the year, or a parent you support. Add them, or file as single.','you');
 if(R.qss){ const died=Number(String((F.spouse||{}).died||'').slice(0,4)); if(died!==R.year-1&&died!==R.year-2) say('stop','qss','Surviving spouse is for the two years after the year your spouse died. Type the date; for '+R.year+' it must be in '+(R.year-2)+' or '+(R.year-1)+'.','you'); else if(!deps.some(function(d){ return d.dep&&d.half&&(d.d.rel==='child'||d.d.rel==='step'); })) say('stop','qssKid','Surviving spouse needs a child you claim living with you. Without one, file as single.','you'); }
 if(R.a('adoptCarry21')>R.a('adoptCarry')) say('stop','adopt21','More of the adoption credit is said to come from 2021 ('+trDol(R.a('adoptCarry21'))+') than is carried in all ('+trDol(R.a('adoptCarry'))+'). The 2021 part is a part of the whole: mend one of the two.','form:8839');
 if(R.docs('1095a').length&&!v('8962','ok')){ const back=v('8962','27'), why=v('1040','12a')?'someone can claim you as a dependent':R.mfs?'married people filing separately cannot take it, unless one left an abusive spouse or was abandoned (Marketplace insurance asks)':v('8962','3')>v('8962','4')?'your household income is over four times the poverty line':'your household income is under the poverty line and nothing was paid ahead';
@@ -3343,6 +3382,10 @@ if(back>0) say('tell','ptcBack','No premium tax credit this year: '+why+'. All '
 else say('tell','ptcNone','No premium tax credit this year: '+why+'. Nothing was paid ahead, so nothing is paid back and Form 8962 is not filed.','papers');
 if(back>0&&v('1040','12a')) say('look','ptcDep','If the person who can claim you does claim you, what was paid ahead is settled on their return, not yours: take the 1095-A off this return, and no Form 8962 goes with it.','form:8962'); }
 if(v('1040','4s')) say('look','iraStmt','More than one box is ticked on Form 1040, line 4c, and the IRS asks for a statement with the return that shows the amount of each. It can read: "'+v('1040','4s')+'".','form:1040');
+if(R.yes('qof')) say('stop','qof','An investment in a qualified opportunity fund sold or exchanged goes on Form 8949 with a code of its own, and Form 8997 goes with the return. Neither is made here: Schedule D answers Yes, and the rest is yours to add.','ask:losses');
+if(R.on('2441')){ const cs=R.docs('carer'), paid=cs.reduce(function(t,d){ return t+d.n('paid'); },0), cost=trCarePaid(R);
+if(!cs.length&&trCareCount(R)>0) say('look','carers','Form 2441 asks who provided the care (Part I): add each one under Family, Care provider. Until then that part prints empty, and the credit can be refused without it.','papers');
+else if(cs.length&&trRound(paid)<trRound(cost)) say('look','carerPaid','You typed '+dol(cost)+' of care costs, and the providers listed were paid '+dol(paid)+'. Form 2441 shows what each one was paid, so check both.','papers'); }
 if(R.on('SH')&&trHhB(R)) say('look','hhRows','Schedule H, Section B, is worked here as one line: one state and one rate for all of '+R.year+'. If you paid into more than one state\'s fund, or your state rate changed in the year, each needs a line of its own (line 17): work those by hand.','form:SH');
 if(R.mfs) say('tell','mfs','Married filing separately usually costs more: it loses the student loan, education and most child care credits. Try joint on About you and compare.','you');
 const W2=C.ssWage, seen={}; (F.docs||[]).forEach(function(d,i){
@@ -3363,6 +3406,8 @@ if(n('1')>5000&&!n('2')) put('look','w20',N+' shows no federal tax held back. Ch
 (Array.isArray(f['12'])?f['12']:[]).forEach(function(r){ const c=String(r&&r.c||'').trim().toUpperCase(); if(c&&TR_12OK.indexOf(c)<0) put('look','w12'+c,N+': box 12 has no code '+c+'. The codes are printed on the back of the form.'); }); }
 if(d.kind==='1099div'){ if(n('1b')>n('1a')) put('look','div',N+': qualified dividends (1b) are part of box 1a, so they cannot be more.'); if(n('2b')+n('2c')+n('2d')>n('2a')) put('look','div2',N+': boxes 2b to 2d are parts of box 2a, so together they cannot be more.'); }
 if(d.kind==='1099r'){ if(!String(f['7']||'').trim()) put('stop','code',N+' needs its distribution code (box 7a). It decides the tax and the 10% penalty.'); if(n('2a')>n('1')) put('look','r2',N+': the taxable amount is more than the whole distribution.'); }
+if(d.kind==='carer'&&f.hh&&!f.work&&n('paid')>=C.hh.ss&&!(F.docs||[]).some(function(x){ return x.kind==='hhe'; })) put('look','hh',N+' is your household employee and was paid '+dol(C.hh.ss)+' or more, so social security and Medicare taxes are owed on that pay (Schedule H). Add them under Family, Household employee.');
+if(d.kind==='k14'&&trRound(n('int'))+trRound(n('div'))+trRound(n('cg'))<=C.kiddie) put('tell','small',N+' had '+dol(C.kiddie)+' or less of interest and dividends. A child with so little need not file a return, so none of it goes on yours and Form 8814 is left out.');
 if(d.kind==='1099sa'&&n('1')>0&&!has('med')&&!has('roll')) put('look','sa',N+': type how much went to medical care. Until then all of it is taxed.');
 if(d.kind==='1099q'&&n('2')>0&&!has('aqee')&&!f['4a']&&!f['4b']) put('look','q',N+': type the school costs it paid. Until then its earnings are taxed.');
 if(d.kind==='1095a'){ const rows=Array.isArray(f.mo)?f.mo:[]; if(rows.some(function(r){ return r&&trNum(r.a)&&!trNum(r.b); })) put('stop','slcsp',N+': a month has a premium but no second lowest silver plan (column B). The credit cannot be worked without it. HealthCare.gov has a lookup for it.'); }
@@ -3385,7 +3430,7 @@ if(d.kind==='prop'&&n('share')>100) put('look','share',(f.addr||'A rental')+': i
 });
 const how={}; (F.docs||[]).forEach(function(d){ const h=d.kind==='biz'&&(d.who!=='spouse'||R.joint)&&(d.f||{}).ho; if(h){ how[d.who||'you']=how[d.who||'you']||{}; how[d.who||'you'][h]=1; } });
 Object.keys(how).forEach(function(w){ if(how[w].simple&&how[w].real) say('look','hoBoth-'+w,(w==='you'?'You':'Your spouse')+' use the simplified home office for one business and actual costs for another. In one home the choice covers every business.','papers'); });
-if(R.single&&deps.some(lives)){ const H=trWork(Object.assign({},F,{filing:'hoh'})), save=Math.round(trNet(R)-trNet(H)); if(save>0) say('look','tryHoh','You may be head of household, and it would save '+dol(save)+'. You need to be unmarried on December 31 and to pay more than half the cost of the home '+(deps.find(lives).d.name||'your dependent')+' lived in with you. A parent need not live with you.','you'); }
+if(R.single&&hohBy.length){ const H=trWork(Object.assign({},F,{filing:'hoh'})), save=Math.round(trNet(R)-trNet(H)); if(save>0) say('look','tryHoh','You may be head of household, and it would save '+dol(save)+'. You need to be unmarried on December 31 and to pay more than half the cost of the home '+(hohBy[0].d.name||'your dependent')+' lived in with you. A parent need not live with you.','you'); }
 R.notes.forEach(function(x){ if(x.code!=='theirs') say(x.level,x.code,x.text,/^(loose-|lot-|refundYear)/.test(x.code)?'papers':x.form?'form:'+x.form:''); });
 trUnused(R).forEach(function(u,i){ if(u.doc&&out.some(function(x){ return x.code==='asset-'+u.doc||x.code==='veh-'+u.doc; })) return;
 const amt=u.label+(typeof u.value==='number'||/^[\d.,$]+$/.test(String(u.value))?' ('+dol(trNum(u.value))+')':'');
@@ -3402,7 +3447,7 @@ const ks=Object.keys(by); return and(ks.map(function(k){ return (k?k+(by[k].leng
 }
 const TR_DRAFT=[['SA','Schedule A'],['S3A','Schedule 3-A'],['2210','Form 2210'],['2210F','Form 2210-F'],['4562','Form 4562'],['4562B','Form 4562-B'],['4797','Form 4797'],['8615','Form 8615'],['8814','Form 8814'],['8949','Form 8949'],['8995','Form 8995'],['8995A','Form 8995-A'],['8936','Form 8936']];
 const TR_NOT=[
-['Sending the return to the IRS','No app may e-file without an IRS licence. Copy the lines into the IRS\'s own Free File Fillable Forms, or print and mail.'],
+['Sending the return to the IRS','No app may e-file without an IRS licence. Copy the lines into the IRS\'s own Free File Fillable Forms, or print the return on the IRS\'s forms (on Forms here, and on File it) and mail it.'],
 ['Every box of every form','The totals are worked; some boxes behind them are not. File it names those under each form, so you can fill in the ones that apply.'],
 ['Farm income averaging (Schedule J)','Work it on the IRS form and compare its tax with line 16.'],
 ['Annualized income for the late-payment penalty (Form 2210, Schedule AI)','If most of your income came late in the year, the penalty may be lower than shown.'],
@@ -3412,6 +3457,571 @@ const TR_NOT=[
 ['Losses on business property from a casualty (Form 4684, Section B)','Work the form, and type its result in the same place as Form 8824\'s.'],
 ['Farm and business losses that become next year\'s net operating loss (Form 172)','This return stops at zero taxable income and does not carry the rest.'],
 ['Nonresident returns (Form 1040-NR), estates, trusts and gifts','They are separate returns.']];
+function trAnd(a){ return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+const TR_GAPS={
+'461':'8', '1040':'35b 35d', '1116':'5 13 22 25 26 29-31 34', '2210':'9a-18 21-36', '2555':'1-25 27 29a 31',
+'3800':'1-5 10-10b 18-28 30-35', '3903':'1 2', '4137':'1', '4562':'14b-15 23a 23b', '4684':'1-11 19-41 43-57',
+'4797':'1a-3 7 15 18-20a 22-31b 35-37', '5329':'26-31 37 45 52a-53b 55-59', '6251':'2d 2n-2t 12-40', '6252':'1-2b 23 27-37', '6781':'1-6 11a-13b',
+'8396':'4-6 10-17', '8606':'15a 15b 25a 25b', '8615':'12a', '8801':'1-20 27-55', '8815':'1', '8829':'3-6 9 12 13 29 35',
+'8839':'1-6 8 10-11c 19-22 26 27', '8853':'6b 14a-19', '8863':'13-17 20-31', '8880':'1 2 5', '8889':'19', '8911':'2 3 6c', '8919':'1-5',
+'8936':'1a-1e 3a-3e 5 7 8 10 11 15 16 19-21', '8959':'9', '8960':'5c 6 9c 18a-21', '8962':'30-36', 'S1':'19b',
+'S1A':'4a-4e 6a-6e 16a-16e 18a-18e', 'S2':'1d-1f 10 12 13g 13i 13j 13l-13o 19a 19b', 'S3':'6h 6i 6k 6l 13c 13d', 'SA':'17c', 'S8812':'2a-2c',
+'SC':'43-44c', 'SE1':'1-2 28-29b 33-34b 42 43', '8995A':'3-15 17-27', 'SF':'1a 1b 3a 4a 5b-6a 32b-32f 37-50',
+'8911A':'1 2b-4 6b 7 11 15 20', 'SR':'13a 13b',
+'N201':'82', 'N196':'37', 'N201A':'1 4 9 9a 11 14 16-17a 19 20 22-28 32-34', 'N112R':'1-21 31 32 35-37', 'N214':'16', 'N215':'11 17-26 28', 'N216':'22-27', 'N272':'4 6',
+'N225':'2 3 6 7 11 12 15 16', 'N398':'2', 'N2105':'18 20 22-39'};
+const TR_GAPSAY={'1040':'Your names, address, social security numbers and bank account are yours to write: the Ledger does not keep them.','8949':'Each sale goes on a row of its own, in the part and under the box it says.',SEIC:'It names each child, with the social security number.',
+N201:'Your names, address, county, school district and social security numbers are yours to write.',N213:'It names each child, with a number and birth date.',N216:'It names who cared for them, and each child.',N215:'It names each child.',N272:'It names each student and school.'};
+function trGapLines(form){ const g=TR_GAPS[form]; if(form==='1040'||!g) return ''; const L=g.split(' ').map(function(x){ return x.replace('-',' to '); }); return 'Not worked here: line'+(L.length>1||/ to /.test(L[0])?'s ':' ')+trAnd(L)+'. Fill in any that apply to you.'; }
+function trGapSay(form){ return [TR_GAPSAY[form]||'',trGapLines(form)].filter(Boolean).join(' '); }
+function trFigure(x){ return x[3]==='b'?(x[2]?'\u2713':''):x[3]==='t'?x[2]:x[3]==='x'?(x[2]?String(Math.round(x[2]*1e6)/1e6):''):x[2]===Infinity?'no limit':x[2]?Math.round(x[2]).toLocaleString('en-US').replace('-','\u2212'):''; }
+function trRows(X,f){
+const R=X.R, at={}, put=function(before,no,words,val,type){ if(val===0||val===''||val==null) return; (at[before]=at[before]||[]).push([no,words,val,type||'m',no,true]); }, day=function(s){ return String(s||'').trim(); };
+if(f.form==='SB'){ const L=TR_FORMS.SB.list(R); L.int.forEach(function(x){ put('2','1',x[0],trRound(x[1])); }); L.div.forEach(function(x){ put('6','5',x[0],trRound(x[1])); }); }
+if(f.form==='8949') TR_FORMS['8949'].list(R).forEach(function(x){ put('A','1','Box '+x.cat+': '+(x.desc||'a sale')+(day(x.acq)?', acquired '+day(x.acq):'')+(day(x.sold)?', sold '+day(x.sold):'')+', proceeds '+trPlain(trRound(x.p))+', cost '+trPlain(trRound(x.b))+(x.code?', code '+x.code:'')+(x.adj?', adjustment '+trPlain(trRound(x.adj)):'')+'; gain or loss (h)',trRound(x.p)-trRound(x.b)+trRound(x.adj)); });
+if(f.form==='SD') [['1a','s'],['1b','s'],['2','s'],['3','s'],['8a','l'],['8b','l'],['9','l'],['10','l']].forEach(function(q){ const L=trLots(R).filter(function(x){ return q[0]==='1a'||q[0]==='8a'?x.plain&&x.term===q[1]:!x.plain&&TR_CATS[x.cat][1]===q[0]; }), sum=function(k){ return trRound(L.reduce(function(t,x){ return t+x[k]; },0)); }; if(!L.length) return;
+put(q[0],q[0]+' (d)','Proceeds',sum('p')); put(q[0],q[0]+' (e)','Cost or other basis',sum('b')); put(q[0],q[0]+' (g)','Adjustments',sum('adj')); });
+let n=0; const deps=trDeps(R); if(f.form==='1040'){ if(TR_FS[X.F.filing]) put('1a','Top','Filing status: '+TR_FS[X.F.filing].name,true,'b'); deps.forEach(function(d,i){ if(d.dep) put('1a','Top','Dependent '+(++n)+': '+(d.d.name||'name to come')+', '+String((TR_REL[d.d.rel]||[''])[0]).toLowerCase()+(d.ctc?', child tax credit':d.odc?', credit for other dependents':''),true,'b'); }); }
+if(f.form==='N225') trNyMods(R).forEach(function(x){ put(/^E?A/.test(x[0])?'9':'18',x[0],x[1],x[2]); });
+if(f.form==='N398') TR_FORMS.N398.list(R).forEach(function(x){ put('1F','A',x[0]+': New York '+trPlain(x[2])+', federal '+trPlain(x[1]),true,'b'); });
+if(f.form==='N272') trNyTuition(R).forEach(function(x){ put('3','I','Tuition counted for '+(x.name||'a student'),x.paid); });
+if(f.form==='8962') trPtcRows(R).forEach(function(r){ const mo=r[0]==='11'?'The year: ':TR_MON[Number(r[0])-12]+': '; r[1].forEach(function(x,i){ put('24',r[0]+' ('+'abcdef'.charAt(i)+')',mo+TR_PTCCOL[i],x); }); });
+if(f.form==='S1A') trCarRows(R).forEach(function(x,i){ put('29','28'+'ab'.charAt(i),'The vehicle on the loan from '+(x.d.s('pay')||'your lender')+(x.vin?', VIN '+x.vin:', its VIN to come')+(x.biz?'; deducted by a business (ii) '+trPlain(trRound(x.biz)):'')+'; the rest (iii)',trRound(x.own)); });
+if(f.form==='2441') trCareRows(R).forEach(function(x){ put('3','2 (d)','Paid for the care of '+x.name,x.paid||'-0-',x.paid?'m':'t'); });
+return at;
+}
+function trWithRows(X,f){ const at=trRows(X,f), out=[]; f.lines.forEach(function(x){ if(at[x[0]]) out.push.apply(out,at[x[0]]); out.push(x); }); return out; }
+const TR_PAPER={"2026":{"1040":"f1040","S1":"f1040s1","S1A":"f1040s1a","S2":"f1040s2","S3":"f1040s3","SB":"f1040sb","SC":"f1040sc","SD":"f1040sd","SE1":"f1040se","SEP":"f1040se","SEIC":"f1040sei","SF":"f1040sf","SH":"f1040sh","SR":"f1040sr","SSE":"f1040sse","S8812":"f1040s8","8911A":"f8911sa","1116S":"f1116","461":"f461","1116":"f1116","2441":"f2441","2555":"f2555","3800":"f3800","3903":"f3903","4137":"f4137","4684":"f4684","4952":"f4952","5329":"f5329","5695":"f5695","6251":"f6251","6252":"f6252","6781":"f6781","8396":"f8396","8582":"f8582","8606":"f8606","8801":"f8801","8815":"f8815","8829":"f8829","8839":"f8839","8853":"f8853","8863":"f8863","8880":"f8880","8889":"f8889","8911":"f8911","8919":"f8919","8959":"f8959","8960":"f8960","8962":"f8962","1040V":"f1040v","4868":"f4868"}};
+const TR_PAPER_WAIT={"2026":["2210","2210F","4562","4562B","4797","8615","8814","8936","8949","8995","8995A","S3A","SA","SAD"]};
+const TR_HELV=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+function trWide(s,size){ let t=0; for(let i=0;i<s.length;i++) t+=TR_HELV[s.charCodeAt(i)-32]||556; return t*size/1000; }
+function trPdfText(s){ return String(s==null?'':s).replace(/[\u2018\u2019\u02bc]/g,'\'').replace(/[\u201c\u201d]/g,'"').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\u2026/g,'...').replace(/[\s\u00a0]+/g,' ').replace(/[^\x20-\x7e\xa1-\xff]/g,'?'); }
+function trPdfBytes(s){ const b=new Uint8Array(s.length); for(let i=0;i<s.length;i++) b[i]=s.charCodeAt(i)&255; return b; }
+function trPdfNum(x){ return String(Math.round(x*100)/100); }
+function trInkFit(b){ let s=trPdfText(b.s), z=Math.min(b.size||9.5,b.h*.82); if(b.comb) return {s:s.slice(0,b.comb),z:z}; while(z>5&&trWide(s,z)>b.w-3) z-=.25; while(s.length>1&&trWide(s,z)>b.w-1) s=s.slice(0,-1); return {s:s,z:z}; }
+function trInk(list){
+const n=trPdfNum; let out='Q q 0.05 0.05 0.4 rg 0.05 0.05 0.4 RG\n'; const put=function(s,x,y,z){ out+='BT /LdgF '+n(z)+' Tf '+n(x)+' '+n(y)+' Td ('+s.replace(/[\\()]/g,'\\$&')+') Tj ET\n'; };
+list.forEach(function(b){
+if(b.tick){ const m=Math.min(b.w,b.h)*.18; out+='1.2 w '+n(b.x+m)+' '+n(b.y+m)+' m '+n(b.x+b.w-m)+' '+n(b.y+b.h-m)+' l '+n(b.x+m)+' '+n(b.y+b.h-m)+' m '+n(b.x+b.w-m)+' '+n(b.y+m)+' l S\n'; return; }
+if(b.rule){ out+='0.6 w '+n(b.x)+' '+n(b.y)+' m '+n(b.x+b.w)+' '+n(b.y)+' l S\n'; return; }
+if(b.box){ out+='0.6 w '+n(b.x)+' '+n(b.y)+' '+n(b.w)+' '+n(b.h)+' re S\n'; return; }
+const fit=trInkFit(b), s=fit.s, z0=Math.min(b.size||9.5,b.h*.82); if(!s) return; const up=Math.max(1.5,Math.min(3,(b.h-z0*.72)/2));
+if(b.comb){ const c=b.w/b.comb; s.split('').forEach(function(ch,i){ put(ch,b.x+c*i+(c-trWide(ch,z0))/2,b.y+(b.h-z0*.72)/2,z0); }); return; }
+put(s,b.right?b.x+b.w-1.5-trWide(s,fit.z):b.x+2,b.y+up,fit.z); });
+return out+'Q\n';
+}
+function trFrmIndex(u){ const n=new DataView(u.buffer,u.byteOffset).getUint32(0); return {ix:JSON.parse(new TextDecoder().decode(u.subarray(4,4+n))),from:4+n}; }
+function trWrap(s,size,w){
+const out=[]; let cur=''; const fit=function(t){ while(t.length>1&&trWide(t,size)>w){ let n=t.length-1; while(n>1&&trWide(t.slice(0,n),size)>w) n--; out.push(t.slice(0,n)); t=t.slice(n); } return t; };
+trPdfText(s).split(' ').forEach(function(word){ if(!word) return; const t=cur?cur+' '+word:word; if(!cur||trWide(t,size)<=w) cur=fit(t); else { out.push(cur); cur=fit(word); } }); if(cur) out.push(cur); return out;
+}
+function trLay(blocks,top,foot){
+const pages=[], X0=54, X1=558; let y=0; const cur=function(){ return pages[pages.length-1]; };
+const room=function(h){ if(pages.length&&y-h>=52) return; pages.push([]); y=744; if(foot) cur().push({x:X0,y:26,w:X1-X0,h:10,s:foot,size:7.5}); if(top){ cur().push({x:X0,y:750,w:X1-X0,h:11,s:top,size:8}); y=738; } };
+const line=function(s,size,x,w,right){ const h=size*1.3; room(h); y-=h; cur().push(Object.assign({x:x,y:y,w:w,h:h,s:s,size:size},right?{right:true}:{})); return y; };
+const text=function(s,size,x,gap){ trWrap(s,size,X1-x-4).forEach(function(t){ line(t,size,x,X1-x); }); y-=gap; };
+blocks.forEach(function(b){ const x=X0+(b.in?14:0);
+if(b.page){ y=0; return; }
+if(b.big!=null) return text(b.big,17,X0,3); if(b.who!=null) return text(b.who,11,X0,7); if(b.sub!=null){ room(44); return text(b.sub,10,X0,1.5); }
+if(b.h!=null){ room(60); y-=9; text(b.h,12,X0,2); cur().push({rule:true,x:X0,y:y,w:X1-X0}); y-=7; return; }
+if(b.p!=null) return text(b.p,9.5,x,b.tight?2.5:5);
+if(b.li!=null){ trWrap(b.li,9.5,X1-x-20).forEach(function(t,i){ const at=line(t,9.5,x+16,X1-x-16); if(!i) cur().push(b.box?{box:true,x:x+2,y:at+2.4,w:7.5,h:7.5}:{x:x,y:at,w:17,h:12.35,s:b.n?b.n+'.':'-',size:9.5}); }); y-=3; return; }
+if(b.row){ const a=b.row[1], wa=a===''||a==null?0:100, t=trWrap(b.row[0],9.5,X1-x-wa-4); t.forEach(function(q,i){ const at=line(q,9.5,x,X1-x-wa); if(wa&&i===t.length-1) cur().push({x:X1-wa,y:at,w:wa,h:12.35,s:String(a),size:9.5,right:true}); }); y-=2.5; } });
+return pages;
+}
+function trPdf(list){
+const parts=[], off=[0], base=new Map(), kids=[]; let at=0, last=0, font=0; const add=function(u){ parts.push(u); at+=u.length; }, text=function(s){ add(trPdfBytes(s)); };
+const put=function(k,body,data){ off[k]=at; text(k+' 0 obj\n'+body); if(data){ text('\nstream\n'); add(data); text('\nendstream'); } text('\nendobj\n'); return k; }, obj=function(body,data){ return put(++last,body,data); };
+text('%PDF-1.7\n%\xe2\xe3\xcf\xd3\n'); const root=++last, tree=++last, open=obj('<</Length 2>>',trPdfBytes('q\n'));
+list.forEach(function(f){ let B=base.get(f.frm);
+if(!f.frm){ font=font||obj('<</Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding>>');
+f.pages.forEach(function(p){ const ink=trPdfBytes(trInk(p)), o=obj('<</Length '+ink.length+'>>',ink); kids.push(obj('<</Type /Page /Parent '+tree+' 0 R /MediaBox [0 0 612 792] /Resources <</Font <</LdgF '+font+' 0 R>>>> /Contents ['+open+' 0 R '+o+' 0 R]>>')); }); return; }
+if(!B){ const q=trFrmIndex(f.frm), first=last+1, fix=function(s){ return s.replace(/\x01(\d+)\x02/g,function(m,i){ return (first+Number(i))+' 0 R'; }); }; last+=q.ix.o.length;
+q.ix.o.forEach(function(o,i){ put(first+i,fix(o[0]),o[2]?f.frm.subarray(q.from+o[1],q.from+o[1]+o[2]):null); }); B={ix:q.ix,fix:fix}; base.set(f.frm,B); }
+B.ix.p.forEach(function(p,i){ if(!f.pages[i]) return; const ink=trPdfBytes(trInk(f.pages[i])), o=obj('<</Length '+ink.length+'>>',ink); kids.push(obj('<</Type /Page /Parent '+tree+' 0 R '+B.fix(p[0])+' /Contents ['+open+' 0 R '+B.fix(p[1])+' '+o+' 0 R]>>')); }); });
+put(tree,'<</Type /Pages /Count '+kids.length+' /Kids ['+kids.map(function(k){ return k+' 0 R'; }).join(' ')+']>>'); put(root,'<</Type /Catalog /Pages '+tree+' 0 R>>');
+const x=at; text('xref\n0 '+(last+1)+'\n0000000000 65535 f \n'); for(let k=1;k<=last;k++) text(String(off[k]).padStart(10,'0')+' 00000 n \n'); text('trailer\n<</Size '+(last+1)+' /Root '+root+' 0 R>>\nstartxref\n'+x+'\n%%EOF\n');
+const out=new Uint8Array(at); let i=0; parts.forEach(function(u){ out.set(u,i); i+=u.length; }); return out;
+}
+const TR_FRM={};
+function trFrmGet(y,file){ const k=y+'/'+file; return TR_FRM[k]||(TR_FRM[k]=fetch('forms/'+k+'.frm').then(function(r){ if(!r.ok) throw new Error('forms/'+k+'.frm: '+r.status); return r.arrayBuffer(); }).then(function(b){ const u=new Uint8Array(b); return {frm:u,ix:trFrmIndex(u).ix}; }).catch(function(e){ delete TR_FRM[k]; throw e; })); }
+function trSheet(form,ix){
+const S={form:form,by:{},at:{},pages:ix.p.map(function(){ return []; }),count:ix.p.map(function(){ return 0; }),done:{}};
+ix.b.forEach(function(b){ const o={p:b[0],x:b[1],y:b[2],w:b[3],h:b[4],name:b[5],line:b[6],kind:b[7],comb:b[8],paren:b[9],seen:b[10],given:b[11]}, k=o.line+'|'+o.kind; S.by[o.name]=o; (S.at[k]=S.at[k]||[]).push(o); S.count[o.p]++; });
+S.box=function(q){ const o=typeof q==='string'?S.by[q]:q; if(!o) throw new Error('no box '+q+' on '+form); return o; };
+S.put=function(q,s,more){ const o=S.box(q); if(s===''||s==null) return; S.pages[o.p].push(Object.assign({x:o.x,y:o.y,w:o.w,h:o.h,s:String(s),comb:o.comb,line:o.line},more||{})); };
+S.tick=function(q){ const o=S.box(q); S.pages[o.p].push({x:o.x,y:o.y,w:o.w,h:o.h,tick:true}); };
+S.money=function(q,n){ const o=S.box(q); if(n&&n!==Infinity) S.put(o,trInkMoney(n,o.paren),{right:true}); };
+S.ssn=function(q,s){ const o=S.box(q); S.put(o,trSsn(s,o.comb)); };
+S.cols=function(line){ const out=[]; let row=[]; const end=function(){ row.sort(function(a,b){ return a.x-b.x; }).forEach(function(o){ out.push(o); }); row=[]; };
+(S.at[line+'|t']||[]).filter(function(o){ return !o.comb; }).sort(function(a,b){ return a.p-b.p||b.y-a.y; }).forEach(function(o){ if(row.length&&(o.p!==row[0].p||row[0].y-o.y>=6)) end(); row.push(o); }); end(); return out; };
+S.row=function(line){ const c=S.cols(line), n=c.filter(function(o){ return o.seen; })[0]; return n?c.filter(function(o){ return o.p===n.p&&Math.abs(o.y-n.y)<6; }):c; };
+return S;
+}
+function trInkAsk(S,s){ (S.ask=S.ask||[]).push(s); }
+function trInkMoney(n,paren){ const x=trRound(n), s=Math.abs(x).toLocaleString('en-US'); return !x?'':x<0&&!paren?'('+s+')':s; }
+const TR_PCT={'8829|7':1,'8829|41':0,'8396|2':1,'8911A|9':0};
+function trInkRate(S,line,x){
+const c=S.row(line); if(!c.length||!x) return false; const key=S.form+'|'+line, last=c[c.length-1], n=function(v,d){ return String(Math.round(v*Math.pow(10,d))/Math.pow(10,d)); };
+if(key in TR_PCT) S.put(last,n(TR_PCT[key]?x*100:x,3),{right:true}); else if(c.length===2&&c[1].w<45){ const t=(Math.round(x*1000)/1000).toFixed(3).split('.'); S.put(c[0],t[0],{right:true}); S.put(c[1],t[1]); }
+else if(last.w<30) S.put(last,n(x,4).split('.')[1]||'0'); else S.put(last,n(x,4),{right:true}); return true;
+}
+function trInkLines(S,f){
+const left=[], has=function(line,kind){ return (S.at[line+'|'+kind]||[]).some(function(o){ return S.pages[o.p].some(function(i){ return i.x===o.x&&i.y===o.y; }); }); };
+f.lines.forEach(function(x){ const line=x[4], v=x[2]; if(!line||!v||v===Infinity) return; if(S.done[x[0]]){ if(S.done[x[0]]==='left') left.push(x); return; } if(S.at[line+'|p']) return;
+if(x[3]==='t'){ if(!has(line,'t')) left.push(x); return; }
+if(x[3]==='b'){ const c=S.at[line+'|b']||[]; if(c.length===1) S.tick(c[0]); else if(!has(line,'b')) left.push(x); return; } if(x[3]==='x'){ if(!trInkRate(S,line,v)&&!has(line,'t')) left.push(x); return; }
+const c=S.row(line); if(!c.length){ left.push(x); return; } const far=Math.max.apply(null,c.map(function(o){ return o.x; })), o=c.filter(function(q){ return q.x>=far-1; })[0]; if(x[3]==='n') S.put(o,trPlain(v),{right:true}); else S.money(o,v); });
+return left;
+}
+function trNameParts(name,typed){ if(typed&&(typed.first||typed.last)) return {first:String(typed.first||'').trim(),last:String(typed.last||'').trim()};
+const w=String(name||'').trim().split(/\s+/), n=w.length>2&&/^(jr|sr|ii|iii|iv)\.?$/i.test(w[w.length-1])?2:1; return w.length<2?{first:w[0]||'',last:''}:{first:w.slice(0,-n).join(' '),last:w.slice(-n).join(' ')}; }
+function trPrintWho(F,P){ P=P||{}; const one=function(name,t){ const n=trNameParts(name,t); return Object.assign({},t,n,{name:(n.first+' '+n.last).trim()}); }, out=Object.assign({},P,{you:one((F.you||{}).name,P.you),spouse:one((F.spouse||{}).name,P.spouse),deps:{}});
+(F.deps||[]).forEach(function(d){ out.deps[d.id]=one(d.name,(P.deps||{})[d.id]); }); return out; }
+function trBothNames(R,P){ const a=P.you, b=R.joint&&P.spouse.name?P.spouse:null; return !b?a.name:a.last&&a.last===b.last?a.first+' & '+b.first+' '+a.last:a.name+' & '+b.name; }
+function trDigits(s){ return String(s||'').replace(/\D/g,''); }
+function trSsn(s,comb){ const d=trDigits(s); return d.length!==9?'':comb?d:d.slice(0,3)+'-'+d.slice(3,5)+'-'+d.slice(5); }
+function trCopyWho(R,f){ if(f.k==='spouse') return 'spouse'; if(f.k==='you') return 'you'; if(f.form==='SC') return trBizWho(R,String(f.k));
+const d=R.doc(String(f.k||'')); return ['SF','8829'].indexOf(f.form)>=0&&d?d.who||'you':''; }
+const TR_HEAD_ALL={'8889':1,'8853':1};
+function trInkHead(S,R,f,P){
+const who=trCopyWho(R,f), all=TR_HEAD_ALL[f.form], name=who&&!all?P[who].name:trBothNames(R,P), msa=f.form==='8853';
+const each=function(L){ return R.joint&&R.people.every(function(w){ return L.some(function(l){ return R.v('8853',l,w); }); }); }, first=msa&&(each(['1','2','6a'])||each(['10']));
+const ssn=P[first?'you':who||'you'].ssn, care=msa&&f.lines.some(function(x){ return /^2[0-6]$/.test(x[0])&&x[2]; }), back=function(o){ return msa&&o.p>0; };
+(S.at['@name|t']||[]).forEach(function(o){ if(!back(o)) S.put(o,name); else if(care) S.put(o,P[who].name); });
+(S.at['@ssn|t']||[]).forEach(function(o){ S.put(o,trSsn(back(o)?(care?P[who].ssn:''):ssn,o.comb)); });
+}
+function trPagesOf(S){ return S.pages.map(function(p,i){ return i===0||p.length||S.count[i]>=10?p:null; }); }
+function trCutOf(S){ const cut=[]; S.pages.forEach(function(pg,i){ pg.forEach(function(w){ if(w.tick) return; const all=trPdfText(w.s), on=trInkFit(w).s; if(on!==all) cut.push({form:S.form,name:S.name,page:i+1,line:w.line||'',s:all,wrote:on}); }); }); return cut; }
+function trPrintList(X,P,files){
+P=trPrintWho(X.F,P); const R=X.R, y=X.F.year, have=TR_PAPER[y]||{}, out=[], wait=[], left=[], group={}, real=trInOrder(X.forms.filter(function(f){ return !f.ws; }));
+real.forEach(function(f){ const file=have[f.form], hand=TR_HAND[f.form]; if(!file||f.st){ wait.push(f); return; }
+const A=files[file]; if(!A) throw new Error('not loaded: '+file); const key=hand&&hand.group?file:'', L=key?(group[key]=group[key]||[]):[];
+let S=!L.length?null:hand.full?L[L.length-1]:hand.pick?hand.pick(L,R):L[0]; const fresh=!S||hand.full&&hand.full(S,f);
+if(fresh){ S=trSheet(f.form,A.ix); S.n=0; S.k=f.k; S.file=file; S.frm=A.frm; S.name=f.name; out.push(S); trInkHead(S,R,f,P); L.push(S); } S.form=f.form; S.done={};
+if(hand) hand.ink(S,R,f,P,X); trInkLines(S,f).forEach(function(x){ left.push({form:f.form,name:f.name,k:f.k,line:x[4],id:x[0],words:x[1],v:x[2],type:x[3]}); }); S.n++; });
+return {pages:out.map(function(S){ return {frm:S.frm,form:S.form,name:S.name,pages:trPagesOf(S)}; }),wait:wait,left:left,cut:[].concat.apply([],out.map(trCutOf)),ask:[].concat.apply([],out.map(function(S){ return S.ask||[]; })).filter(function(s,i,a){ return a.indexOf(s)===i; }),more:[].concat.apply([],out.map(function(S){ return S.more||[]; }))};
+}
+function trInkRows(S,pairs,list,title){
+const fit=list.length<=pairs.length, n=fit?list.length:pairs.length-1; list.slice(0,n).forEach(function(x,i){ S.put(pairs[i][0],x[0]); S.money(pairs[i][1],x[1]); }); if(fit) return;
+const rest=list.slice(n), r=pairs[pairs.length-1]; S.put(r[0],'See the list with this return'); S.money(r[1],rest.reduce(function(t,x){ return t+x[1]; },0)); S.more=(S.more||[]).concat([[title,rest,1]]);
+}
+function trExact(s,n){ const d=trDigits(s); return d.length===n?d:''; }
+const TR_HAND={
+'1040':{ink:function(S,R,f,P,X){
+const F=X.F, you=P.you, sp=P.spouse, two=F.filing==='mfj'||F.filing==='mfs', put=S.put, tick=S.tick, at={single:1,mfj:2,mfs:3,hoh:4,qss:5}[F.filing], typed=function(d){ return P.deps[d.d.id]||{}; };
+put('f1_14',you.first); put('f1_15',you.last); if(two) S.ssn('f1_19',sp.ssn); if(R.joint){ put('f1_17',sp.first); put('f1_18',sp.last); } if(R.mfs) put('f1_28',sp.name); if(at) tick('c1_8='+at);
+const kid=trHohKid(R); if(kid) put('f1_29',typed(kid).name);
+['f1_20','f1_21','f1_22','f1_24'].forEach(function(n,i){ put(n,P[['street','apt','city','zip'][i]]); }); put('f1_23',trStateInk(P.state));
+[['you','f1_05','f1_06','f1_07'],['spouse','f1_08','f1_09','f1_10']].forEach(function(q){ const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String((F[q[0]]||{}).died||'')); if(!m||q[0]==='spouse'&&!R.joint) return; if(!S.dead) tick('c1_3=1'); S.dead=true; put(q[1],m[2]); put(q[2],m[3]); put(q[3],m[1]); });
+const dig=trDigital(R)?'yes':P.digital; if(!R.yes('homeAbroad')) tick('c1_5=1'); if(dig) tick('c1_10='+(dig==='yes'?1:2)); if(you.works) tick('c1_11='+(you.works==='yes'?1:2)); if(R.joint&&sp.works) tick('c1_12='+(sp.works==='yes'?1:2));
+const deps=trDeps(R).filter(function(d){ return d.dep; }), lived=function(d){ return trMonthsHome(d.d,R.year)>6; };
+if(deps.length>4){ tick('c1_13=1'); S.more=(S.more||[]).concat([['Form 1040, Dependents: the others',deps.slice(4).map(function(d){ const n=typed(d);
+return [[n.name||d.d.name||'A dependent','social security number '+(trSsn(n.ssn)||'________'),(TR_REL[d.d.rel]||[''])[0],lived(d)?'lived with you more than half of 2026'+(d.d.abroad?'':', and in the U.S.'):'',d.d.student?'full-time student':'',d.d.disabled?'permanently and totally disabled':'',d.ctc?'child tax credit':d.odc?'credit for other dependents':''].filter(Boolean).join(', '),'']; })]]); }
+deps.slice(0,4).forEach(function(d,i){ const n=typed(d), q=function(k,j){ return k+(j<10?'0'+j:j); }; put(q('f1_',31+i),n.first); put(q('f1_',35+i),n.last); S.ssn(q('f1_',39+i),n.ssn); put(q('f1_',43+i),(TR_REL[d.d.rel]||[''])[0]);
+if(lived(d)){ tick('c1_'+(14+2*i)+'=1'); if(!d.d.abroad) tick('c1_'+(15+2*i)+'=1'); } if(d.d.student) tick('c1_'+(22+2*i)+'=1'); if(d.d.disabled) tick('c1_'+(23+2*i)+'=1'); if(d.ctc||d.odc) tick('c1_'+(30+i)+'='+(d.ctc?1:2)); });
+if((R.mfs||R.hoh)&&(R.yes('apart')||R.yes('apart6'))) tick('c1_34=1');
+if(R.v('1040','7b')) tick('c1_45=1'); if(R.v('1040','7bc')>0) tick('c1_46=1');
+const words=function(line,say,box){ let all=true; String(say||'').split(', ').forEach(function(w){ if(!w) return; if(box[w]) tick(box[w]); else all=false; }); if(all) S.done[line]=1; };
+words('3c',R.v('1040','3c'),{'Line 3a':'c1_35=1','Line 3b':'c1_36=1'}); words('4c',trIra(R).say,{Rollover:'c1_37=1',QCD:'c1_38=1',HFD:'c1_39=1'}); if(/HFD/.test(trIra(R).say)) put('f1_64','HFD'); words('5c',trPension(R).say,{Rollover:'c1_40=1',PSO:'c1_41=1'});
+if(R.yes('depYou')) tick('c2_1=1'); if(R.joint&&R.yes('depSpouse')) tick('c2_2=1');
+trStdBoxes(R).forEach(function(b){ tick({you:{old:'c2_5=1',blind:'c2_6=1'},spouse:{old:'c2_7=1',blind:'c2_8=1'}}[b[0]][b[1]]); }); S.done['12d']=1;
+const acct=trAcct(P.account); if(R.on('8814')&&R.all('8814','15')>0) tick('c2_9=1');
+if(R.v('1040','35a')>0&&trRouteOk(P.route)&&acct){ put('f2_37',trDigits(P.route)); put('f2_38',acct); tick('c2_15='+(P.kind==='savings'?2:1)); }
+const third=P.third||{}; if(P.designee==='no') tick('c2_16=2'); else if(P.designee==='yes'){ tick('c2_16=1'); put('f2_42',third.name); put('f2_43',third.phone); put('f2_44',trExact(third.pin,5)); }
+put('f2_45',you.job); put('f2_46',trExact(you.pin,6)); if(R.joint){ put('f2_47',sp.job); put('f2_48',trExact(sp.pin,6)); } put('f2_49',P.phone); put('f2_50',P.email); }},
+S1:{ink:function(S,R){ const v=R.v; S.money('f1_03',v('S1','K')); S.done.K=1; S.put('f1_06',v('S1','2b')); S.put('f2_11',v('S1','19c')); if(v('S1','7r')>0){ S.tick('c1_3=1'); S.money('f1_11',v('S1','7r')); } S.done['7r']=1;
+if(R.on('4797')&&v('4797','20b')!==0) S.tick('c1_1=1');
+if(R.mfs&&R.yes('apart')&&v('S1','20')>0) S.tick('c2_2=1'); }},
+S1A:{ink:function(S,R){ if(!(R.v('S1A','29')>0)) return; trCarRows(R).forEach(function(x,i){ const from=x.d.s('pay')||'your lender', n=1+3*i;
+if(i>1) return trInkAsk(S,'Schedule 1-A, line 28: the vehicle on the loan from '+from+' has no row, the form having two. Complete line 28 of another Schedule 1-A for it, as the instructions say, and attach it: '+(x.vin?'VIN '+x.vin:'its VIN')+' in column (i), '+(x.biz?trDol(x.biz)+' in column (ii), ':'')+trDol(x.own)+' in column (iii), and Yes to both questions. Line 29 already counts it.');
+S.put('f3_0'+n,x.vin); S.money('f3_0'+(n+1),x.biz); S.money('f3_0'+(n+2),x.own); S.tick('c3_'+(1+2*i)+'=1'); S.tick('c3_'+(2+2*i)+'=1');
+if(!x.vin) trInkAsk(S,'Schedule 1-A, line 28'+'ab'.charAt(i)+', column (i): the vehicle identification number (VIN) of the vehicle on the loan from '+from+'. The deduction is not allowed without it on the return.'); }); }},
+SB:{ink:function(S,R){
+const L=TR_FORMS.SB.list(R), fill=function(line,list,title){ const rows=[]; S.cols(line).forEach(function(o){ const r=rows.find(function(q){ return Math.abs(q[0].y-o.y)<3&&q[0].p===o.p; }); if(r) r.push(o); else rows.push([o]); });
+trInkRows(S,rows.filter(function(r){ return r.length>1; }).map(function(r){ return [r[0],r[r.length-1]]; }),list,title); };
+fill('1',L.int,'Schedule B, line 1: interest'); fill('5',L.div,'Schedule B, line 5: ordinary dividends'); const v=R.v;
+if(v('SB','7a')) S.tick('c1_1=1'); if(v('SB','7an')) S.tick('c1_1=2'); if(v('SB','7a2')) S.tick('c1_2=1'); if(v('SB','7a2n')) S.tick('c1_2=2'); S.put('f1_65',v('SB','7b')); if(v('SB','8')) S.tick('c1_3=1'); if(v('SB','8n')) S.tick('c1_3=2'); }},
+SC:{ink:function(S,R,f){ const d=R.doc(f.k), biz=!!d&&d.kind==='biz'; S.tick('c1_1=1'); S.tick('c1_2='+(biz&&d.b('passive')?2:1));
+if(biz||/^w2:/.test(String(f.k))) S.tick('c1_4='+(biz&&d.b('pay1099')?1:2)); if(!biz) return;
+S.put('f1_3',d.s('what')); S.put('f1_4',trExact(d.s('naics'),6)); S.put('f1_5',d.s('name')); S.put('f1_6',trExact(d.s('ein'),9));
+if(d.b('began')) S.tick('c1_3=1'); if(d.b('pay1099')) S.tick('c1_5='+(d.b('filed1099')?1:2)); if(R.v('SC','N',f.k)<0) S.tick(d.b('risk')?'c1_7=2':'c1_7=1');
+const rows=(Array.isArray((d.raw.f||{}).xother)?d.raw.f.xother:[]).filter(function(r){ return r&&trNum(r.a); }).map(function(r){ return [String(r.d||'').trim()||'Other expense',trNum(r.a)]; }), am=trAmortFor(R,f.k); if(am) rows.push(['Amortization',am]);
+trInkRows(S,[0,1,2,3,4,5,6,7,8].map(function(i){ return ['f2_'+(15+2*i),'f2_'+(16+2*i)]; }),rows,'Schedule C, Part V: other expenses'+(d.s('name')?' of '+d.s('name'):'')); }},
+SF:{ink:function(S,R,f){ const d=R.doc(f.k), am=trAmortFor(R,f.k); S.put('f1_3',d.s('what')); S.put('f1_4',trExact(d.s('code'),6)); S.put('f1_5',trExact(d.s('ein'),9)); S.tick('c1_1=1'); S.tick('c1_2='+(d.b('passive')?2:1));
+S.tick('c1_3='+(d.b('pay1099')?1:2)); if(d.b('pay1099')) S.tick('c1_4='+(d.b('filed1099')?1:2)); S.put('f1_48',d.n('f32')?(d.s('f32what')?d.s('f32what')+(am?', amortization':''):''):am?'Amortization':'');
+if(R.v('SF','9',f.k)<R.v('SF','33',f.k)) S.tick(d.b('risk')?'c1_6=2':'c1_6=1'); }},
+SD:{ink:function(S,R){
+S.tick(R.v('SD','Q')?'c1_1=1':'c1_1=2'); S.done.Q=1;
+[['1a','s'],['1b','s'],['2','s'],['3','s'],['8a','l'],['8b','l'],['9','l'],['10','l']].forEach(function(q){ const L=trLots(R).filter(function(x){ return q[0]==='1a'||q[0]==='8a'?x.plain&&x.term===q[1]:!x.plain&&TR_CATS[x.cat][1]===q[0]; }), c=S.cols(q[0]), sum=function(k){ return L.reduce(function(t,x){ return t+x[k]; },0); }; if(!L.length) return; S.money(c[0],sum('p')); S.money(c[1],sum('b')); S.money(c[2],sum('adj')); });
+const v=R.v, a=v('SD','15')>0&&v('SD','16')>0; if(v('SD','16')>0){ S.tick('c2_1='+(a?1:2)); if(a) S.tick('c2_2='+(v('SD','18')||v('SD','19')||R.on('4952')?2:1)); } if(!(v('SD','16')>0&&a)) S.tick('c2_3='+(v('1040','3a')>0?1:2)); }},
+SEP:{group:true,full:function(S){ return (S.props||0)>=3; },ink:function(S,R,f){
+const i=S.props=(S.props||0)+1, d=R.doc(f.k)||{}, n=i-1, abc=['A','B','C'][n]; f.lines.forEach(function(x){ if(!x[4]||x[3]==='t'||x[3]==='b') return; const row=S.row(x[4]).slice(-3); S.done[x[0]]=row[n]?1:'left'; if(row[n]) S.money(row[n],x[2]); });
+if(d.kind!=='prop') return; const ad=/^(.*?),\s*([^,]+),\s*([A-Za-z]{2})\s+(\d{5}(?:-\d{4})?)$/.exec(d.s('addr').trim()), b=3+5*n;
+if(ad){ S.put('f1_'+b,ad[1]); S.put('f1_'+(b+2),ad[2]); S.put('f1_'+(b+3),ad[3].toUpperCase()); S.put('f1_'+(b+4),ad[4]); } else S.put('f1_'+b,d.s('addr')); S.put('f1_'+(18+n),d.s('type')); if(d.has('days')) S.put('f1_'+(21+2*n),d.n('days')); if(d.has('own')) S.put('f1_'+(22+2*n),d.n('own')); return abc; }},
+SE1:{group:true,ink:function(S,R){ const all=R.docs('prop'), pay=all.filter(function(d){ return d.b('pay1099'); }); if(!all.length) return; S.tick('c1_1='+(pay.length?1:2)); if(pay.length) S.tick('c1_2='+(pay.every(function(d){ return d.b('filed1099'); })?1:2)); }},
+S8812:{ink:function(S,R){ const l=function(i){ return R.v('S8812',i); }; S.tick(l('8')>l('11')?'c1_1=2':'c1_1=1'); if(l('16b')>0) S.put('f2_3',trPlain(l('4')),{right:true});
+if(l('17')>0){ S.tick(l('18a')>R.C.ctc.floor?'c2_1=2':'c2_1=1'); S.tick(trCtcMany(l)?'c2_2=2':'c2_2=1'); } }},
+SEIC:{ink:function(S,R,f,P){ trDeps(R).filter(function(d){ return d.eic; }).slice(0,3).forEach(function(d,i){ const y=String(d.d.dob||d.d.born||'').slice(0,4), age=R.year-Number(y); S.put('f1_0'+(3+i),(P.deps[d.d.id]||{}).name); S.ssn('f1_0'+(6+i),(P.deps[d.d.id]||{}).ssn); y.split('').forEach(function(c,j){ const n=9+4*i+j; S.put('f1_'+(n<10?'0'+n:n),c); });
+if(!(age<19&&d.younger)){ const a=age<24&&!!d.d.student&&d.younger; S.tick('c1_'+(1+i)+'='+(a?1:2)); if(!a) S.tick('c1_'+(4+i)+'='+(d.d.disabled?1:2)); } S.put('f1_'+(21+i),(TR_REL[d.d.rel]||[''])[0]); S.put('f1_'+(24+i),trMonthsHome(d.d,R.year)); }); }},
+'2441':{ink:function(S,R,f,P){ const all=trCareRows(R), rows=all.length>3?all.slice().sort(function(a,b){ return b.paid-a.paid; }):all;
+if(R.mfs&&!trCareApart(R)) S.tick('c1_1=1'); if(R.people.some(function(w){ return R.a('stuMonths_'+w)>0&&trEarnedBy(R,w,Math.max(1,trCareCount(R)))>trRound(trEarnedReal(R,w)); })) S.tick('c1_2=1');
+const p3=function(i){ return R.v('2441',i); }; if(trCareP3(p3)) S.tick(p3('22')>0?'c2_1=2':'c2_1=1');
+const whoOf=function(x){ return x.who?P[x.who]:P.deps[x.dep.d.id]||{}; }, grown=function(x){ return !!(x.who||x.dep.d.disabled&&x.dep.age>12); };
+if(rows.length>3){ S.tick('c1_7=1'); S.more=(S.more||[]).concat([['Form 2441, line 2: the other people cared for',rows.slice(3).map(function(x){ const n=whoOf(x); return [[n.name||x.name,'social security number '+(trSsn(n.ssn)||'________'),grown(x)?'over age 12 and disabled':''].filter(Boolean).join(', '),x.paid||'-0-']; })]]); }
+const cs=trCarers(R), tins=P.carers||{}; if(!cs.length&&!all.length) S.put('f1_3','none');
+const numOf=function(d){ return trCareNum(d,tins); }, shy=cs.filter(function(d){ return d.s('num')==='asked'&&!d.b('work'); });
+if(cs.length>3){ S.tick('c1_3=1'); S.more=(S.more||[]).concat([['Form 2441, Part I: the other care providers',cs.slice(3).map(function(d){ const w=d.b('work');
+return [[d.s('name'),w?'See W-2':d.s('addr'),w?'':'identifying number '+(numOf(d)||'________'),'your household employee: '+(d.b('hh')&&!w?'Yes':'No')].filter(Boolean).join(', '),w?'-0-':d.n('paid')]; })]]); }
+if(shy.length) S.more=(S.more||[]).concat([['Form 2441, Part I: a number that was asked for and not given',shy.map(function(d){ return [[d.s('name'),d.s('addr')].filter(Boolean).join(', ')+': I asked this care provider for a taxpayer identification number, and it was not given to me.','']; })]]);
+cs.slice(0,3).forEach(function(d,i){ const w=d.b('work'); S.put('f1_'+(3+i),d.s('name')); S.put('f1_'+(6+i),w?'See W-2':d.s('addr'));
+S.put('f1_'+(9+i),numOf(d)); S.tick('c1_'+(4+i)+'='+(d.b('hh')&&!w?1:2)); if(w) S.put('f1_'+(12+i),'-0-',{right:true}); else S.money('f1_'+(12+i),d.n('paid')); });
+['1a','1b','1c','1e'].forEach(function(l){ S.done[l]=1; });
+rows.slice(0,3).forEach(function(x,i){ const n=whoOf(x), b=15+4*i; S.put('f1_'+b,n.first); S.put('f1_'+(b+1),n.last); S.ssn('f1_'+(b+2),n.ssn);
+if(grown(x)) S.tick('c1_'+(8+i)+'=1'); if(x.paid) S.money('f1_'+(b+3),x.paid); else S.put('f1_'+(b+3),'-0-',{right:true}); }); }},
+'8829':{ink:function(S,R,f){ const v=function(l){ return R.v('8829',l,f.k); }, two=function(line,a,b){ const c=S.cols(line); S.money(c[0],a); S.money(c[1],b); }, d=R.doc(f.k), day=trHoDay(R,f.k), sq=v('2')?v('1')/v('2'):0, w=function(b){ return trHoWhole(R,f.k,b); };
+if(sq) S.put(S.cols('3')[0],String(Math.round(sq*1e4)/100),{right:true}); if(day<1) S.put(S.cols('6')[0],String(Math.round(day*1e4)/1e4).split('.')[1]||''); two('10',0,v('10')); two('11',v('11a'),v('11')); two('12',v('11a'),v('10')+v('11')); S.money(S.cols('13')[0],trRound((v('10')+v('11'))*v('7')));
+two('16',0,v('16')); two('17',v('17a'),v('17')); ['18','19','20','21'].forEach(function(l){ two(l,0,v(l)); }); two('22',v('23a')-v('17a'),v('22')); two('23',v('23a'),v('23')); S.money(S.cols('35')[0],0); ['10','10i','10p','11','11a','16','17','17a','18','19','20','21','22','23','23a'].forEach(function(l){ S.done[l]=1; }); return d&&w; }},
+'8863':{ink:function(S,R,f,P){ const ssn=trDigits(P.you.ssn), three=function(a,s){ if(s.length!==9) return; S.by[a[0]]&&S.put(a[0],s.slice(0,3)); S.put(a[1],s.slice(3,5)); S.put(a[2],s.slice(5)); };
+[['f1_2','f1_3','f1_4'],['f2_2','f2_3','f2_4']].forEach(function(a){ S.pages[S.by[a[0]].p]=S.pages[S.by[a[0]].p].filter(function(b){ return !(b.x===S.by[a[0]].x&&b.y===S.by[a[0]].y); }); three(a,ssn); }); }},
+'8880':{ink:function(S,R){ R.people.forEach(function(w,i){ const c=function(l){ return S.cols(l)[i]; }, own=trSaver(R,w), one=own?trIraPut(R,w)+trRothPut(R,w)+R.a('ableOwn_'+w):0, three=R.v('8880',['3a','3b'][i]), six=R.v('8880',['6a','6b'][i]), four=R.v('8880','4'); S.money(c('1'),one); S.money(c('2'),three-trRound(one)); S.money(c('3'),three); S.money(c('4'),four); S.money(c('5'),trPos(three-four)); S.money(c('6'),six); });
+['3a','3b','4','6a','6b'].forEach(function(l){ S.done[l]=1; }); }},
+'3903':{ink:function(S,R){ S.tick('c1_1=1'); S.tick(R.v('3903','3')>R.v('3903','4')?'c1_2=2':'c1_2=1'); }},
+'8911':{ink:function(S,R){ S.put('f1_03',trPlain(R.copies('8911A').length),{right:true}); }},
+'8911A':{ink:function(S,R,f){ const d=R.doc(f.k), l=function(i){ return R.v('8911A',i,f.k); }, who=trCopySay(R,f), me=f.name+(who?' ('+who+')':'');
+S.put('f1_04',l('2a')); S.put('f1_15',l('5')); S.tick('c1_1=1'); if(!l('2a')) trInkAsk(S,me+', line 2a: a description of the refueling property.'); if(!l('5')) trInkAsk(S,me+', line 5: the date the property was placed in service.');
+if(l('10')>0) S.tick(d.b('pwa')?'c1_2=1':'c1_2=2'); if(l('9')<100) S.tick(d.b('home')?'c1_3=1':'c1_3=2'); if(trPwa(d)) trInkAsk(S,trPwaSay(d)); }},
+'8839':{ink:function(S,R){ const one=trAdopts(R).length<2; ['24','28'].forEach(function(l){ if(one) S.money(S.cols(l)[0],R.v('8839',l)); S.done[l]=one?1:'left'; }); }},
+'8889':{ink:function(S,R,f){ const c=R.v('8889','1',f.k); if(c){ S.tick(c==='Family'?'c1_1=2':'c1_1=1'); S.done['1']=1; } }},
+SR:{ink:function(S,R){ const b=R.v('SR','box'); if(b) S.tick('c1_1='+b); }},
+'3800':{ink:function(S){ S.tick('c1_1=2'); }},
+SH:{ink:function(S,R,f,P){ const v=R.v, a=v('SH','1')>0, wh=v('SH','7')>0, futa=R.yes('hhFuta'); S.put('f1_1',P.you.name); S.put('f1_3',trExact(P.ein,9));
+S.tick(a?'c1_1=1':'c1_1=2'); if(!a) S.tick(wh?'c1_2=1':'c1_2=2'); S.tick(a||wh?(futa?'c1_4=2':'c1_4=1'):futa?'c1_3=2':'c1_3=1');
+if(futa){ const b=trHhB(R), late=b&&R.a('hhLate')>0, less=b&&R.has('hhStWages')&&R.a('hhStWages')<trHhFuta(R);
+S.tick('c2_1='+(b&&(R.yes('hhCal')||!late&&!less)?2:1)); S.tick('c2_2='+(late?2:1)); S.tick('c2_3='+(less?2:1));
+if(late||b&&R.yes('hhCal')) S.tick('c2_4=1');
+S.tick('c2_5=1');    } S.put('f2_1',v('SH','13'));
+if(trHhB(R)){ const per=String(v('SH','17c')).split(' to '), rate=v('SH','17d'); S.put('f2_5',v('SH','17a')); S.money('f2_6',v('SH','17b')); S.put('f2_7',per[0]); S.put('f2_8',per[1]); if(per[0]) S.put('f2_9',String(rate),{right:true});
+S.money('f2_10',v('SH','17e')); S.money('f2_11',v('SH','17f')); S.money('f2_12',v('SH','17g')); S.money('f2_13',v('SH','17h')); S.money('f2_23',v('SH','18g')); S.money('f2_24',v('SH','18h')); }
+['17a','17b','17c','17d','17e','17f','17g','17h','18g','18h'].forEach(function(l){ S.done[l]=1; }); }},
+'1116':{group:true,full:function(){ return true; },ink:function(S,R,f){ S.tick(f.k==='P'?'c1_1=3':'c1_1=4'); if(!R.yes('homeAbroad')&&!R.on('2555')) S.put('f1_03','United States'); S.tick('c2_1=1');  ['1a','6'].forEach(function(l){ const c=S.cols(l).slice(-4), x=R.v('1116',l,f.k);    S.money(c[0],x); S.money(c[c.length-1],x); S.done[l]=1; });
+f.lines.forEach(function(x){ if(/^(2|3[a-g]|4[ab])$/.test(x[4])&&x[2]){ const c=S.cols(x[4]); if(x[3]==='x') S.put(c[0],String(x[2]),{right:true}); else S.money(c[0],x[2]); S.done[x[0]]=1; } }); }},
+'1116S':{group:true,pick:function(L,R){ return L.slice().sort(function(a,b){ return R.v('1116','24',b.k)-R.v('1116','24',a.k); })[0]; },ink:function(){}},
+'8962':{ink:function(S,R){ const v=function(l){ return R.v('8962',l); }; S.tick({ak:'c1_2=1',hi:'c1_2=2'}[String(R.t('fplState')).toLowerCase()]||'c1_2=3'); if(R.mfs&&R.yes('ptcAbuse')) S.tick('c1_1=1');
+[['6n','c1_3=1'],['6','c1_3=2'],['9','c1_4=1'],['9n','c1_4=2'],['11','c1_5=1'],['11n','c1_5=2']].forEach(function(q){ if(v(q[0])) S.tick(q[1]); });
+trPtcRows(R).forEach(function(r){ const c=S.cols(r[0]); r[1].forEach(function(x,i){ S.money(c[i],x); }); }); }}
+};
+const TR_BYHAND={
+'1040':[
+['fiscal','a tax year that is not the calendar year: its dates, at the top'],
+['special','the boxes above your name: filed under section 301.9100-2, combat zone, other'],
+['foreign','a foreign address: the country, the province and the postal code'],
+['pecf','the Presidential Election Campaign boxes ($3 to the fund; it changes neither your tax nor your refund)'],
+['nra','the box and the name for a nonresident alien spouse treated as a U.S. resident'],
+['1h','line 1h: the type of other earned income, in the space beside the amount',function(R){ return R.v('1040','1h')!==0; }],
+['5c3','line 5c: box 3 and its words, where a pension is not all taxable for another reason'],
+['16','line 16: boxes 2 and 3, for tax from Form 4972 or another form'],
+['26','line 26: a former spouse\'s social security number, if you paid estimated tax together'],
+['27b','line 27b: the box for clergy filing Schedule SE'],
+['8888','line 35a: the box for Form 8888, to split a refund between accounts']],
+S1:[
+['4','line 4: the box for Form 4684, if any of the amount is a casualty or theft of business property'],
+['8z','line 8z: the type of other income',function(R){ return R.v('S1','8z')!==0; }],
+['14','line 14: the box for a move claimed for storage fees only'],
+['24z','line 24z: the type of other adjustment',function(R){ return R.v('S1','24z')!==0; }]],
+S2:[
+['1y','line 1y: what the other addition to tax is',function(R){ return R.v('S2','1y')!==0; }],
+['4','line 4: the boxes for an exemption from self-employment tax (Form 4361, Form 4029 or another)'],
+['5','line 5: the box for an additional tax on a retirement account when Form 5329 is not required'],
+['13a','line 13a: the type of credit recaptured, and its form number',function(R){ return R.v('S2','13a')!==0; }],
+['13z','line 13z: the type of other tax',function(R){ return R.v('S2','13z')!==0; }]],
+S3:[
+['6z','line 6z: the type of other nonrefundable credit',function(R){ return R.v('S3','6z')!==0; }],
+['13z','line 13z: what the other payment or refundable credit is',function(R){ return R.v('S3','13z')!==0; }]],
+SC:[
+['addr','line E: the business address, where it is not your home\'s'],
+['method','line F: Accrual or Other, if the books are not kept in cash'],
+['sqft','line 30: the square feet of your home, and of the part used for the business',function(R,f){ const d=R.doc(f.k); return !!d&&d.kind==='biz'&&d.s('ho')==='simple'; }],
+['stock','lines 33 and 34: how the closing inventory is valued, and whether that changed in the year',function(R,f){ return R.v('SC','42',f.k)!==0; }],
+['car','Part IV, lines 43 to 47b: when the vehicle was placed in service, its miles and the four questions, unless Form 4562 is filed for this business',function(R,f){ return R.v('SC','9',f.k)>0; }]],
+SE1:[
+['27','line 27: Yes or No',function(R){ return R.docs(['k1p','k1s']).length>0; }],
+['k1rows','Part II, line 28: a row for each partnership and S corporation, with its name, P or S, its employer identification number, the boxes of columns (c), (e) and (f), and its own amounts in columns (g) to (k). The Ledger prints the first name and the totals',function(R){ return R.docs(['k1p','k1s']).length>0; }],
+['trustrows','Part III, line 33: each estate\'s or trust\'s employer identification number and its own amounts in columns (c) to (f), and the name of a second one. The Ledger prints the first name and the totals',function(R){ return R.docs('k1e').length>0; }],
+['remic','Part IV, line 38: the conduit\'s name, its employer identification number and its amounts',function(R){ return R.a('remic')!==0; }]],
+SEP:[
+['qjv','the QJV box of a rental owned with a spouse as a qualified joint venture'],
+['other8','the kind of property, beside "8 Other", for a property of type 8',function(R,f){ const d=R.doc(f.k); return !!d&&d.s('type')==='8'; }],
+['other19','line 19: what the other expenses were',function(R,f){ return R.v('SEP','19',f.k)!==0; }]],
+SF:[
+['method','line C: Accrual, if the books are not kept in cash'],
+['6c','line 6c: the box for an election to put crop insurance proceeds off to 2027']],
+SH:[['state2','line 17: a second row, for wages a second state taxes']],
+SR:[['stmt','Part II: the box that says a physician\'s statement of the disability is already on file; without one, have a physician complete the statement in the instructions and keep it',function(R){ return [2,4,5,6,9].indexOf(Number(R.v('SR','box')))>=0; }]],
+SSE:[['church','the box at the top for a minister or member of a religious order who filed Form 4361']],
+'1116':[
+['category','a category of income other than passive or general (boxes a, b, e, f and g)'],
+['country','line i: the name of the foreign country or U.S. territory, above each column',1],
+['cols','Part I, columns B and C: the Ledger puts all of a category\'s income and deductions in column A; where they came from more than one country, give each country its own column',1],
+['1b','line 1b: the box for pay sourced on an alternative basis'],
+['accrued','Part II: the box for taxes accrued, if that is how you claim them'],
+['taxes','Part II: for each country, the date the tax was paid and the tax itself, in columns (l) to (w). The Ledger prints the total on line 8',1],
+['10','line 10: the box for a carryover that needs no Schedule B']],
+'2555':[['all','page 1 and the tables of Parts II and III: your address abroad, your employer, the questions and the dates of your travel. The Ledger works the exclusion\'s figures only',1]],
+'3800':[
+['top','lines A and B at the top: a corporation\'s question, and any credit transfer elections'],
+['rows','Parts III to VI: the row of each credit, by the form it comes from, with its columns; and the carryovers',1]],
+'4137':[['rows','line 1: each employer\'s employer identification number, the tips you received and the tips you reported; and the names of employers after the first',1]],
+'4684':[
+['disaster','the box and the declaration number for a federally or state-declared disaster'],
+['props','line 1: each property\'s city, state, ZIP code and date acquired, and the kind of each one after the first',1],
+['bizrows','Section B, lines 29 and 34: each casualty or theft of business property, with its loss or gain'],
+['ponzi','Section C, lines 42 to 57: a loss in a Ponzi-type scheme, and who ran it']],
+'5329':[['2','line 2: the number of the exception, from the instructions',function(R,f){ return R.v('5329','2',f.k)!==0; }]],
+'6252':[
+['3-4','lines 3 and 4: Yes or No',1],
+['related','Part III, lines 28 and 29: a sale to a related party who sold the property on']],
+'6781':[
+['elect','the election boxes A to D at the top'],
+['rows','line 1, and Parts II and III: each account or straddle on a row of its own',1]],
+'8396':[['cert','the issuer of the mortgage credit certificate, its number and its issue date; and the home\'s address, if it is not the return\'s',1]],
+'8582':[['acts','Parts IV to IX: each activity on a row of its own, with its income, its loss and what waited from earlier years, and how the loss allowed is shared among them. The Ledger prints Parts I to III',1]],
+'8815':[['rows','line 1: who went to school, and the name and address of each school',1]],
+'8829':[['direct','column (a), lines 10 to 21: expenses of the office alone. The Ledger takes every expense as the whole home\'s, in column (b)']],
+'8839':[
+['kids','Part I, line 1: each child\'s last name, year of birth and identifying number, the boxes of columns (c) to (e) and (g), and the names of a second and third child',1],
+['more','lines 24 and 28 for a second and third child, and Yes or No on lines 24 and 31',function(R){ return R.v('8839','23')>0; }]],
+'8853':[
+['except','lines 9a and 13a: the box for a distribution that meets an exception to the additional tax'],
+['ltc','Section C: the box for more than one Section C, and Yes or No on lines 15 and 16',function(R,f){ return ['20','21','22','24','26'].some(function(l){ return R.v('8853',l,f.k)!==0; }); }]],
+'8863':[
+['7','line 7: the box for one under 24 who cannot take the refundable part of the credit',function(R){ return R.v('8863','7')>0&&!R.v('8863','8'); }],
+['students','Part III, a page for each student: the student\'s name and number, the school\'s name, address and employer identification number, Yes or No on lines 23 to 26, and the student\'s own lines 27 to 31',1]],
+'8889':[['17a','line 17a: the box for a distribution that meets an exception to the additional 20% tax']],
+'8911A':[['where','line 3: where the property is (its address, or its coordinates), and line 6b: the 11-digit GEOID of its census tract',1]],
+'8960':[['elect','the election boxes of Part I (sections 6013(g) and 6013(h), and regulations section 1.1411-10(g))']],
+'8962':[
+['alloc','Part IV: a policy shared with another tax family, a row for each'],
+['marry','Part V: the alternative calculation for the year of marriage']]
+};
+function trRouteOk(s){ const d=trDigits(s), n=Number(d.slice(0,2)); return d.length===9&&(n>=1&&n<=12||n>=21&&n<=32); }
+function trAcct(s){ const a=String(s||'').replace(/[^0-9A-Za-z-]/g,''); return a.length<=17?a:''; }
+function trHohKid(R){ if(!R.hoh) return null; const by=trHohBy(R), kid=by.filter(function(d){ return !d.dep&&(TR_REL[d.d.rel]||['',0])[1]===1; })[0]; return kid&&!by.some(function(d){ return d.dep; })?kid:null; }
+function trCareNum(d,tins){ const tin=String(((tins||{})[d.id]||{}).tin||'').trim(); return d.b('work')?'':TR_CARENUM[d.s('num')]||(trDigits(tin).length===9?tin:''); }
+const TR_TYPEDWHY={ssn:'A social security number has nine digits.',ein:'An employer identification number has nine digits.',tin:'A social security or employer identification number has nine digits.',
+route:'A routing number has nine digits, and begins 01 to 12 or 21 to 32.',acct:'An account number has at most 17 letters and digits.',pin:'An Identity Protection PIN has six digits.',pin5:'A designee\'s PIN is five digits.',money:'An amount is in dollars, like 1,250 or 1250.00.',state:'A state is its two letters or its name, like NY or New York.'};
+function trTypedOk(q,v){
+const s=String(v==null?'':v).trim(), n=trDigits(s).length; if(!s) return false;
+return q.kind==='ssn'||q.kind==='ein'||q.kind==='tin'?n===9:q.kind==='route'?trRouteOk(s):q.kind==='acct'?!!trAcct(s):q.kind==='pin'?n===6:q.kind==='pin5'?n===5:q.kind==='money'?trTypedMoney(s)!=null:q.kind==='state'?!!trStateBox(s):q.kind==='pick'?q.of.some(function(o){ return o[0]===s; }):true;
+}
+function trTypedGet(P,q){ let o=P; for(let i=0;i<q.at.length&&o!=null;i++) o=o[q.at[i]]; return o==null?'':o; }
+function trTypedSet(P,q,v){ let o=P; q.at.slice(0,-1).forEach(function(k){ o=o[k]=o[k]&&typeof o[k]==='object'?o[k]:{}; }); o[q.at[q.at.length-1]]=v; }
+function trTypedList(X){
+const R=X.R, F=X.F, out=[], joint=F.filing==='mfj', two=joint||F.filing==='mfs', yn=[['yes','Yes'],['no','No']], top=', at the top of Form 1040 and of each form and statement after it';
+const add=function(at,g,label,kind,o){ out.push(Object.assign({at:at,g:g,label:label,kind:kind},o||{})); };
+const works=function(w){ add([w,'works'],w==='you'?'You':'Your spouse','At the time you file your return, '+(w==='you'?'are you':'is your spouse')+' a U.S. citizen, U.S. national, or an alien lawfully authorized to work in the U.S.?','pick',{of:yn,must:1,
+miss:'Form 1040, page 1: Yes or No for '+(w==='you'?'you':'your spouse')+', to the question that begins "At the time you file your return"'}); };
+add(['you','first'],'You','First name and middle initial','text',{must:1,miss:'your name'+top}); add(['you','last'],'You','Last name','text');
+add(['you','ssn'],'You','Social security number','ssn',{must:1,miss:'your social security number'+top});
+add(['you','job'],'You','Occupation','text',{must:1,miss:'your occupation, beside your signature on page 2 of Form 1040'}); add(['you','pin'],'You','Identity Protection PIN, if the IRS sent you one','pin',{any:'Your Identity Protection PIN, beside your occupation on page 2, if the IRS sent you one'}); works('you');
+if(two){ const g='Your spouse';
+add(['spouse','first'],g,'First name and middle initial','text',{must:1,miss:'your spouse\'s name, '+(joint?'at the top of Form 1040':'under the filing status on page 1 of Form 1040')}); add(['spouse','last'],g,'Last name','text');
+add(['spouse','ssn'],g,'Social security number','ssn',{must:1,miss:'your spouse\'s social security number, at the top of Form 1040'});
+if(joint){ add(['spouse','job'],g,'Occupation','text',{must:1,miss:'your spouse\'s occupation, beside the signature on page 2 of Form 1040'}); add(['spouse','pin'],g,'Identity Protection PIN, if the IRS sent one','pin',{any:'Your spouse\'s Identity Protection PIN, beside their occupation on page 2, if the IRS sent one'}); works('spouse'); } }
+const care={}, hoh=trHohKid(R); if(R.on('2441')) trCareRows(R).forEach(function(x){ if(x.dep) care[x.dep.d.id]=1; });
+trDeps(R).forEach(function(d){ const id=d.d.id, on=[d.dep?'Form 1040':'',d.eic&&R.on('SEIC')?'Schedule EIC':'',care[id]?'Form 2441':''].filter(Boolean), g=d.d.name||'A dependent'; if(!on.length&&d!==hoh) return;
+add(['deps',id,'first'],g,'First name','text',{must:1,miss:'the name of '+(d.d.name||'a dependent')+' ('+(on.length?trAnd(on):'Form 1040, under the filing status')+')'}); add(['deps',id,'last'],g,'Last name','text');
+if(on.length) add(['deps',id,'ssn'],g,'Social security number','ssn',{must:1,miss:'the social security number of '+(d.d.name||'a dependent')+' ('+trAnd(on)+')'}); });
+const home='your home address, at the top of Form 1040';
+add(['street'],'Your home','Number and street','text',{must:1,miss:home}); add(['apt'],'Your home','Apartment number','text',{any:'Your apartment number, beside your street address'}); add(['city'],'Your home','City, town or post office','text',{must:1,miss:home});
+add(['state'],'Your home','State','text',{must:1,miss:home}); add(['zip'],'Your home','ZIP code','text',{must:1,miss:home}); add(['phone'],'Your home','Phone number','text',{any:'Your phone number, beside your signature on page 2'}); add(['email'],'Your home','Email address','text',{any:'Your email address, beside your signature on page 2'});
+if(R.v('1040','35a')>0){ const g='Your refund, sent to an account';
+add(['route'],g,'Routing number','route'); add(['account'],g,'Account number','acct'); add(['kind'],g,'Type of account','pick',{of:[['savings','Savings']],none:'Checking'}); }
+if(!trDigital(R)) add(['digital'],'Questions on Form 1040','At any time during 2026, did you: (a) receive (as a reward, award, or payment for property or services); or (b) sell, exchange, or otherwise dispose of a digital asset (or a financial interest in a digital asset)?','pick',{of:yn,must:1,miss:'Form 1040, page 1: Yes or No to the question on digital assets'});
+const dz='With Yes: the person the IRS may talk to', isYes=function(P){ return P.designee==='yes'; }, under=', under Third Party Designee on page 2 of Form 1040';
+add(['designee'],'Questions on Form 1040','Do you want to allow another person to discuss this return with the IRS (a third party designee)?','pick',{of:yn,must:1,miss:'Form 1040, page 2, Third Party Designee: Yes or No; with Yes, the person\'s name, phone number and any five digits they choose as a PIN'});
+add(['third','name'],dz,'Name','text',{need:isYes,miss:'the designee\'s name'+under}); add(['third','phone'],dz,'Phone number','text',{need:isYes,miss:'the designee\'s phone number'+under});
+add(['third','pin'],dz,'Any five digits they choose as a PIN','pin5',{need:isYes,miss:'the designee\'s five-digit PIN'+under});
+if(R.on('SH')) add(['ein'],'Schedule H','Your employer identification number','ein',{must:1,miss:'your employer identification number, at the top of Schedule H'});
+if(R.on('2441')) trCarers(R).forEach(function(d){ if(d.b('work')||TR_CARENUM[d.s('num')]) return; const n=d.s('name')||'a care provider';
+add(['carers',d.id,'tin'],'Form 2441, who gave the care',n+': social security or employer identification number','tin',{must:1,miss:'the identifying number of '+n+' (Form 2441, Part I)'}); });
+return out;
+}
+function trTypedMiss(X,P){ P=trPrintWho(X.F,P); const out=[]; trTypedList(X).forEach(function(q){ if((q.must||q.need&&q.need(P))&&!trTypedOk(q,trTypedGet(P,q))&&out.indexOf(q.miss)<0) out.push(q.miss); }); return out; }
+function trCopySay(R,f){ if(f.k==='spouse') return 'your spouse\'s'; if(f.k==='you') return TR_FORMS[f.form].each?'yours':''; const d=R.doc(String(f.k||'').replace(/^w2:/,'')); return d?trDocName(d.raw):''; }
+function trLongDate(s){ const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s||'')); return m?['January','February','March','April','May','June','July','August','September','October','November','December'][Number(m[2])-1]+' '+Number(m[3])+', '+m[1]:''; }
+function trCutSay(c){ return c.name+', page '+c.page+(c.line&&c.line.charAt(0)!=='@'?', line '+c.line:'')+': "'+c.s+'" is too long for its box, and only "'+c.wrote+'" is printed. Write the rest beside it.'; }
+function trCoverSay(X,P,L,more){
+P=trPrintWho(X.F,P); const R=X.R, v=R.v, y=X.F.year, cap=function(s){ return s.charAt(0).toUpperCase()+s.slice(1); }, money=function(a){ return '$'+trRound(a).toLocaleString('en-US'); };
+const count=function(list){ const out=[]; list.forEach(function(q){ const o=out.filter(function(x){ return x[0]===q[0]; })[0]; if(o){ o[1]++; o[2]+=q[1]; } else out.push([q[0],1,q[1]]); }); return out; };
+const printed=trInOrder(X.forms.filter(function(f){ return !f.ws&&L.wait.indexOf(f)<0; })), fed=L.wait.filter(function(f){ return !f.st; }), st=L.wait.filter(function(f){ return f.st; });
+const inFile=count(L.pages.map(function(S){ return [S.name,S.pages.filter(Boolean).length]; })), forms=inFile.reduce(function(t,q){ return t+q[2]; },0), named=function(f){ const who=trCopySay(R,f); return f.name+(who?' ('+who+')':''); };
+const hand=trTypedMiss(X,P).map(function(s){ return cap(s)+'.'; }), put=function(s){ if(hand.indexOf(s)<0) hand.push(s); };
+L.left.forEach(function(x){ put(x.name+', line '+x.line+' ('+x.words+'): '+(x.type==='b'?'a box to tick':x.type==='t'?String(x.v):trFigure([x.id,x.words,x.v,x.type]))+'. The Ledger worked this and the form has no one box for it: write it where the form asks.'); });
+L.cut.forEach(function(c){ put(trCutSay(c)); });
+(L.ask||[]).forEach(put);
+printed.forEach(function(f){ (TR_BYHAND[f.form]||[]).forEach(function(q){ if(q[2]===1||typeof q[2]==='function'&&q[2](R,f,X,P)) put(named(f)+', '+q[1]+'.'); }); });
+if(v('1040','35a')>0&&!(trRouteOk(P.route)&&trAcct(P.account))) put('Form 1040, lines 35b to 35d: the routing number, the account number and its type, for your refund.');
+const loose=(L.loose||[]).reduce(function(t,q){ return t+q.pages.filter(Boolean).length; },0), vm=loose?trVoucherMiss(X,P):[]; if(vm.length) put('Form 1040-V, the payment voucher: '+trAnd(vm)+'.');
+const blank=[], mine=[]; trTypedList(X).forEach(function(q){ if(q.any&&!trTypedOk(q,trTypedGet(P,q))&&mine.indexOf(q.any+'.')<0) mine.push(q.any+'.'); });
+printed.forEach(function(f){ const any=(TR_BYHAND[f.form]||[]).filter(function(q){ return q[2]==null; }).map(function(q){ return cap(q[1])+'.'; }).concat(f.form==='1040'?mine:[]), gaps=trGapLines(f.form); if(!gaps&&!any.length) return;
+let o=blank.filter(function(b){ return b.name===f.name; })[0]; if(!o) blank.push(o={name:f.name,forms:[],gaps:[],any:[]}); if(o.forms.indexOf(f.form)>=0) return; o.forms.push(f.form); if(gaps) o.gaps.push(gaps); o.any=o.any.concat(any); });
+const steps=[], owe=v('1040','37'), back=v('1040','35a'), acct=back>0&&trRouteOk(P.route)&&trAcct(P.account), wh=function(kind){ return R.docs(kind).some(function(d){ return d.n('4')>0; }); }, att=[R.docs('w2').length?'W-2':'',R.docs('2439').length?'2439':''].filter(Boolean), att2=[wh('w2g')?'W-2G':'',wh('1099r')?'1099-R':''].filter(Boolean);
+steps.push('Read every page against your papers and against File it in the Ledger. The Ledger is not a tax preparer, and it cannot promise that a return is right: where it and the IRS\'s instructions differ, the instructions are right.');
+steps.push('Print the pages to send on standard Letter paper, at actual size, and do not cut them. Keep them in the order of this file: Form 1040, then the schedules and forms in the order of the "Attachment Sequence No." in the upper right corner of each, and the statements last.');
+if(hand.length||blank.length) steps.push('Write in what is listed above, in ink.');
+steps.push('Sign and date Form 1040 on page 2'+(R.joint?', and have your spouse sign it too: a joint return is not valid unless both sign':': it is not a valid return unless you sign it')+'. Sign by hand. The IRS does not accept a digital, electronic or typed signature on a paper return.');
+if(att.length) steps.push('Attach your Form'+(att.length>1?'s ':' ')+trAnd(att)+' to Form 1040.'); if(att2.length) steps.push('Attach your Form'+(att2.length>1?'s ':' ')+trAnd(att2)+' to Form 1040 too, because federal income tax was withheld.');
+if(R.a('whOther')>0) steps.push('Attach the form that shows the other federal tax withheld that is on line 25c (a Form 1042-S, 8805 or 8288-A).');
+if(owe>0) steps.push('You owe '+money(owe)+' (Form 1040, line 37). '+(loose?'Pay online at IRS.gov/Payments, and then send no voucher: Form 1040-V says "If paying online at www.irs.gov/Payments, don\'t complete this form." Or mail a check or money order payable to "United States Treasury" with Form 1040-V, which is the last page of this file, filled in for '+money(owe)+': cut it off where its page says "Separate here". If your check is for another amount, fill in a blank one instead (IRS.gov/Form1040V).'
+:'Pay online at IRS.gov/Payments; or mail a check or money order payable to "United States Treasury" with Form 1040-V (IRS.gov/Form1040V).')+' On the check: your name and address, your daytime phone number, your social security number'+(R.joint?' (the one shown first on the return)':'')+' and "'+y+' Form 1040". Do not staple or attach the payment or Form 1040-V to the return or to each other: put them loose in the envelope.');
+if(back>0) steps.push('Your refund is '+money(back)+' (Form 1040, line 35a). '+(acct?'It is to go to the '+(P.kind==='savings'?'savings':'checking')+' account on lines 35b to 35d: check the routing and account numbers there against a check or your bank\'s own page.'
+:(String(P.route||'').trim()||String(P.account||'').trim()?'What was typed is not a routing number of nine digits beginning 01 to 12 or 21 to 32 with an account number of at most 17 letters and digits, so no account is printed. ':'No account is printed on lines 35b to 35d. ')
++'The IRS says it "will generally stop issuing paper checks for federal disbursements, including tax refunds, unless an exception applies" (IRS.gov/ModernPayments): write the account in, or print again with it typed.'));
+const due=trLongDate((TR_C[y]||{}).due), ext=trLongDate((TR_C[y]||{}).ext);
+steps.push('Mail it'+(due?' by '+due+(ext?', or by '+ext+' if you asked for more time with Form 4868 (which gives more time to file, not to pay),':''):'')+(trMailSay(R,P,y,owe)||' to the address for your state under "Where Do You File?" at the back of the Instructions for Form 1040 (IRS.gov/Form1040). The address depends on your state, and on whether a payment is enclosed.')+' An envelope of more than five pages may need extra postage.');
+if(st.length) steps.push(trAnd(count(st.map(function(f){ return [f.name,0]; })).map(function(q){ return q[0]; }))+(st.length>1?' are':' is')+' not in this file: the Ledger prints the IRS\'s forms only. The figures are on the Forms step of Prepare, for the state\'s own forms or its software.');
+steps.push('Keep a copy of everything you send, and the papers behind it.');
+const figures=fed.map(function(f){ return {name:named(f),title:f.title,rows:trWithRows(X,f).filter(function(x){ return x[4]&&trFigure(x)!==''; }).map(function(x){ return [x[4],x[1],x[3]==='b'?'Yes':trFigure(x)]; })}; });
+return {year:y,who:trBothNames(R,P),inFile:inFile,forms:forms,more:more||0,loose:loose,wait:count(fed.map(function(f){ return [f.name,0]; })).map(function(q){ return q[0]+(q[1]>1?', '+q[1]+' copies':''); }),hand:hand,blank:blank,steps:steps,figures:figures};
+}
+function trCoverBlocks(S){
+const B=[], n=function(k,w){ return k+' '+w+(k===1?'':'s'); };
+B.push({big:'Your '+S.year+' federal return, on the IRS\'s forms'}); if(S.who) B.push({who:S.who});
+B.push({p:'These first pages are the Ledger\'s, for you: each says so at its foot. Do not send them. Behind them are '+n(S.forms+S.more,'page')+' to send'+(S.more?': '+n(S.forms,'page')+' of forms, then '+n(S.more,'page')+' of statements that go with them.':'.')+(S.loose?' After them, the last page of the file is Form 1040-V, the payment voucher: it goes in the envelope only with a check or money order, and loose.':'')});
+B.push({h:'What is in this file'}); S.inFile.forEach(function(q){ B.push({li:q[0]+(q[1]>1?', '+q[1]+' copies':'')+': '+n(q[2],'page')}); }); if(S.more) B.push({li:'Statements: '+n(S.more,'page')+', after the last form'}); if(S.loose) B.push({li:'Form 1040-V, the payment voucher: '+n(S.loose,'page')+', the last of the file'});
+if(S.wait.length){ B.push({h:'Forms that are not in this file'}); B.push({p:'The IRS has not put out the '+S.year+' page of '+(S.wait.length>1?'these forms':'this form')+', and the Ledger does not draw a return on last year\'s. The figures are on the last of these pages: copy them onto the form when it is out (IRS.gov/Forms), and put it in its place by its sequence number.'}); S.wait.forEach(function(w){ B.push({li:w}); }); }
+if(S.hand.length){ B.push({h:'Write these in by hand'}); B.push({p:'The Ledger does not have them. A square to tick as each is done:'}); S.hand.forEach(function(s){ B.push({li:s,box:1}); }); }
+if(S.blank.length){ B.push({h:'Left blank: fill in any that apply to you'}); B.push({p:'An empty box reads as "none". These are the lines and boxes of your forms that the Ledger never fills, so each is yours to look at once.'});
+S.blank.forEach(function(b){ B.push({sub:b.name}); b.gaps.forEach(function(g){ B.push({p:g,in:1,tight:1}); }); b.any.forEach(function(s){ B.push({li:s,in:1}); }); }); }
+B.push({h:'Before you mail it'}); S.steps.forEach(function(s,i){ B.push({li:s,n:i+1}); });
+S.figures.forEach(function(g,i){ if(!i) B.push({page:1}); B.push({h:g.name+': '+g.title}); B.push({p:'Not in this file. Its figures, to copy onto the form:'}); g.rows.forEach(function(r){ B.push({row:[(/^\d/.test(r[0])?'Line ':'')+r[0]+': '+r[1],r[2]]}); }); });
+return B;
+}
+function trStatementBlocks(L){
+const B=[], fig=function(a,c){ return a.toLocaleString('en-US',{minimumFractionDigits:c,maximumFractionDigits:c}); };
+L.more.forEach(function(m){ const nums=m[1].filter(function(r){ return typeof r[1]==='number'; }), c=m[2]&&nums.some(function(r){ return Math.round(r[1]*100)/100!==Math.round(r[1]); })?2:0; B.push({h:m[0]});
+m[1].forEach(function(r){ B.push({row:[r[0],r[1]===''||r[1]==null?'':typeof r[1]==='number'?fig(c?r[1]:trRound(r[1]),c):r[1]]}); });
+if(m[2]&&nums.length) B.push({row:['Total, on the form beside "See the list with this return"',fig(trRound(nums.reduce(function(t,r){ return t+r[1]; },0)),0)]}); });
+return B;
+}
+function trPrintAll(X,P,files){
+const L=trPrintList(X,P,files), W=trPrintWho(X.F,P), ssn=trSsn(W.you.ssn), top=X.F.year+' Form 1040. Statements. Name'+(X.R.joint?'s':'')+' shown on return: '+(trBothNames(X.R,W)||'________________')+'. Social security number: '+(ssn||'___-__-____');
+const V=trVoucher(X,P,files); if(V){ L.loose=[{frm:V.frm,form:V.form,name:V.name,pages:trPagesOf(V)}]; L.cut=L.cut.concat(trCutOf(V)); }
+const more=L.more.length?trLay(trStatementBlocks(L),top,''):[], say=trCoverSay(X,P,L,more.length), mine=trLay(trCoverBlocks(say),'','The Ledger: for you, not for the IRS. Do not send this page.');
+return {L:L,say:say,mine:mine.length,more:more.length,loose:say.loose,list:[{pages:mine}].concat(L.pages,more.length?[{pages:more}]:[],L.loose||[])};
+}
+const TR_POSTAL='AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,DC District of Columbia,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming'
+.split(',').map(function(s){ return [s.slice(0,2),s.slice(3)]; });
+function trStateCode(s){ const t=String(s||'').replace(/[.,\s]+/g,' ').trim().toUpperCase(), c=t.replace(/ /g,''), hit=TR_POSTAL.filter(function(q){ return q[0]===c||q[1].toUpperCase()===t; })[0]; return hit?hit[0]:''; }
+function trStateName(c){ const hit=TR_POSTAL.filter(function(q){ return q[0]===c; })[0]; return hit?hit[1]:''; }
+const TR_POSTAL_MORE='AA AE AP AS GU MP PR VI';
+function trStateBox(s){ const t=String(s==null?'':s).replace(/[.\s]/g,'').toUpperCase(); return trStateCode(s)||(t.length===2&&(' '+TR_POSTAL_MORE+' ').indexOf(' '+t+' ')>=0?t:''); }
+function trStateInk(s){ return trStateBox(s)||String(s==null?'':s).trim(); }
+const TR_MAIL={
+'1040':{head:'Department of the Treasury, Internal Revenue Service, ',box:'Internal Revenue Service, ',
+none:[['Austin, TX 73301-0002','AL AZ FL GA LA MS NC SC TN TX AR NM OK'],['Ogden, UT 84201-0002','AK CA HI ID IL IN KS MI MN MT NE NV ND OH SD UT WI WY CO OR WA'],['Kansas City, MO 64999-0002','CT DE DC IA KY ME MD MA MO NH NJ NY RI VT VA WV PA'],['Austin, TX 73301-0215','']],
+pay:[['P.O. Box 1214, Charlotte, NC 28201-1214','AL AZ CO FL GA LA MS NC OR PA SC TN TX WA'],['P.O. Box 931000, Louisville, KY 40293-1000','AK AR CA CT DE DC HI ID IL IN IA KS KY ME MD MA MI MN MO MT NE NV NH NJ NM NY ND OH OK RI SD UT VT VA WV WI WY'],['P.O. Box 1303, Charlotte, NC 28201-1303','']]},
+'4868':{head:'Department of the Treasury, Internal Revenue Service Center, ',box:'Internal Revenue Service, ',
+none:[['Austin, TX 73301-0045','AL FL GA LA MS NC SC TN TX AZ AR NM OK'],['Kansas City, MO 64999-0045','CT DE DC IL IN IA KY ME MD MA MN MO NH NJ NY PA RI VT VA WV WI'],['Ogden, UT 84201-0045','AK CA CO HI ID KS MI MT NE NV ND OH OR SD UT WA WY'],['Austin, TX 73301-0215 USA','']],
+pay:[['P.O. Box 1302, Charlotte, NC 28201-1302','AL FL GA LA MS NC SC TN TX'],['P.O. Box 931300, Louisville, KY 40293-1300','AZ AR NM OK CT DE DC IL IN IA KY ME MD MA MN MO NH NJ NY PA RI VT VA WV WI AK CA CO HI ID KS MI MT NE NV ND OH OR SD UT WA WY'],['P.O. Box 1303, Charlotte, NC 28201-1303 USA','']]}};
+function trMailTo(what,state,pay,abroad){
+const T=TR_MAIL[what], rows=T[pay?'pay':'none'], c=trStateCode(state), far=abroad||(/^A[AEP]$/.test(trStateBox(state))?'an APO or FPO address':''), row=far?rows[rows.length-1]:c?rows.filter(function(r){ return (' '+r[1]+' ').indexOf(' '+c+' ')>=0; })[0]:null;
+return row?{to:(pay?T.box:T.head)+row[0],of:far||trStateName(c)}:null;
+}
+function trMailSay(R,P,y,owe){
+const abroad=R.on('2555')?'a return with Form 2555':'', none=trMailTo('1040',P.state,false,abroad), pay=owe>0?trMailTo('1040',P.state,true,abroad):null; if(!none) return '';
+const dft='from the IRS\'s draft of the '+y+' Instructions for Form 1040: the final ones were not out when this was made, so check it against "Where Do You File?" at their back';
+return pay?' to one of two addresses for '+none.of+'. With your check and Form 1040-V in the envelope: '+pay.to+' (Form 1040-V\'s own "Mailing Address for Payments"; only the U.S. Postal Service can deliver to a P.O. box). If you paid online and nothing is enclosed: '+none.to+' ('+dft+', IRS.gov/Form1040, before you mail).'
+:' to: '+none.to+'. That is the address for '+none.of+' with no payment in the envelope, '+dft+' (IRS.gov/Form1040) before you mail.';
+}
+const TR_LOOSE={'1040V':'Form 1040-V','4868':'Form 4868'};
+function trLooseSheet(id,X,files){ const file=(TR_PAPER[X.F.year]||{})[id], A=file&&files[file]; if(!A) return null; const S=trSheet(id,A.ix); S.file=file; S.frm=A.frm; S.name=TR_LOOSE[id]; return S; }
+function trVoucher(X,P,files){
+const R=X.R, owe=R.v('1040','37'), S=owe>0?trLooseSheet('1040V',X,files):null; if(!S) return null; P=trPrintWho(X.F,P);
+S.ssn('f1_1',P.you.ssn); S.put('f1_3',trInkMoney(owe)+'.00',{right:true}); S.put('f1_5',P.you.first); S.put('f1_6',P.you.last);
+if(R.joint){ S.ssn('f1_2',P.spouse.ssn); S.put('f1_7',P.spouse.first); S.put('f1_8',P.spouse.last); }
+S.put('f1_9',P.street); S.put('f1_10',P.apt); S.put('f1_11',P.city); S.put('f1_12',trStateInk(P.state)); S.put('f1_13',P.zip);
+return S;
+}
+function trVoucherMiss(X,P){
+P=trPrintWho(X.F,P); const R=X.R, out=[], no=function(k){ return !String(P[k]||'').trim(); }; if(!trSsn(P.you.ssn)) out.push('your social security number (line 1)'); if(R.joint&&!trSsn(P.spouse.ssn)) out.push('your spouse\'s social security number (line 2)');
+if(!P.you.name||R.joint&&!P.spouse.name) out.push(R.joint?'both your names (line 4)':'your name (line 4)'); if(no('street')||no('city')||no('state')||no('zip')) out.push('your address (line 4)'); return out;
+}
+function trTypedMoney(s){ const t=String(s==null?'':s).trim().replace(/^\$\s*/,''); return /^(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/.test(t)?trRound(Number(t.replace(/,/g,''))):null; }
+function trExtTyped(X){
+const joint=X.F.filing==='mfj', y=X.F.year, due=trSayDay((TR_C[y]||{}).due), out=[], add=function(at,g,label,kind,o){ out.push(Object.assign({at:at,g:g,label:label,kind:kind},o||{})); }, yes=[['yes','Yes']], home='your address (line 1)', g='Form 4868', here=function(P){ return (P.ext||{}).away!=='yes'; };
+add(['you','first'],'You','First name and middle initial','text',{must:1,miss:joint?'both your names (line 1)':'your name (line 1)'}); add(['you','last'],'You','Last name','text'); add(['you','ssn'],'You','Social security number','ssn',{must:1,miss:'your social security number (line 2)'});
+if(joint){ add(['spouse','first'],'Your spouse','First name and middle initial','text',{must:1,miss:'both your names (line 1)'}); add(['spouse','last'],'Your spouse','Last name','text'); add(['spouse','ssn'],'Your spouse','Social security number','ssn',{must:1,miss:'your spouse\'s social security number (line 3)'}); }
+add(['street'],'Your home','Number and street','text',{must:1,miss:home}); add(['apt'],'Your home','Apartment number','text'); add(['city'],'Your home','City, town or post office','text',{must:1,miss:home});
+add(['state'],'Your home','State','state',{need:here,miss:'your state, as its two letters (line 1)'}); add(['zip'],'Your home','ZIP code','text',{need:here,miss:home});
+add(['ext','tax'],g,'Your own estimate of your total tax for '+y+' (line 4), if the papers in the Ledger are not all in','money'); add(['ext','paid'],g,'Your own estimate of your total payments for '+y+' (line 5)','money');
+add(['ext','pay'],g,'Amount you are paying with this form (line 7)','money');
+add(['ext','away'],g,'On '+due+', will you be "out of the country" (you live outside the United States and Puerto Rico and your main place of work is outside them, or you are in military or naval service on duty outside them) and a U.S. citizen or resident (line 8)?','pick',{of:yes,none:'No'});
+add(['ext','disaster'],g,'Was the due date of your return postponed by a state or federally declared disaster (line 10)?','pick',{of:yes,none:'No'});
+return out;
+}
+function trExtMiss(X,P){ P=trPrintWho(X.F,P); const out=[]; trExtTyped(X).forEach(function(q){ if((q.must||q.need&&q.need(P))&&!trTypedOk(q,trTypedGet(P,q))&&out.indexOf(q.miss)<0) out.push(q.miss); }); return out; }
+function trExtLines(R,E){
+E=E||{}; const t=trTypedMoney(E.tax), p=trTypedMoney(E.paid), l4=t!=null?t:R.v('1040','24a'), l5=p!=null?p:R.v('1040','33')-R.v('S3','10'), l6=trPos(l4-l5), most=Math.ceil(l4*.9-1e-6),
+paid=p!=null?p:R.v('1040','25d')+R.v('1040','26'), short=trPos(most-paid);
+return {4:l4,5:l5,6:l6,7:trTypedMoney(E.pay)||0,own4:t!=null,own5:p!=null,most:most,paid:paid,short:short,need:Math.min(l6,short)};
+}
+function trExtSheet(X,P,files){
+const S=trLooseSheet('4868',X,files); if(!S) return null; P=trPrintWho(X.F,P); const R=X.R, E=P.ext||{}, L=trExtLines(R,E), apt=String(P.apt||'').trim(), fig=function(q,n,zero){ S.put(q,n?trInkMoney(n):zero?'0':'',{right:true}); };
+S.put('f1_4',trBothNames(R,P)); S.put('f1_5',(String(P.street||'').trim()+(apt?(/^(apt|apartment|unit|suite|ste|#)/i.test(apt)?' ':' Apt. ')+apt:'')).trim()); S.put('f1_6',P.city); S.put('f1_7',trStateBox(P.state)); S.put('f1_8',P.zip);
+S.ssn('f1_9',P.you.ssn); if(R.joint) S.ssn('f1_10',P.spouse.ssn);
+fig('f1_11',L[4],true); fig('f1_12',L[5]); fig('f1_13',L[6],true); fig('f1_14',L[7]);
+if(E.away==='yes') S.tick('c1_1=1'); if(E.disaster==='yes') S.tick('c1_3=1');
+return S;
+}
+function trExtSay(X,P,cut){
+P=trPrintWho(X.F,P); const R=X.R, y=X.F.year, C=TR_C[y]||{}, E=P.ext||{}, L=trExtLines(R,E), pay=L[7]>0, away=E.away==='yes', storm=E.disaster==='yes', due=trSayDay(C.due), ext=trSayDay(C.ext);
+const by=storm?'the day the IRS postponed your return to (IRS.gov/DisasterRelief)':away?trSayDay(C.away):due, far=R.on('2555')?'a return with Form 2555':away?'someone who lives in a foreign country or uses an APO or FPO address':'', to=trMailTo('4868',P.state,pay,far);
+const rows=[['Line 4, your estimate of your total tax for '+y+': '+(L.own4?'your own estimate, as you typed it':'Form 1040, line 24a, as the Ledger works it from the papers in it today'),trDol(L[4])],
+['Line 5, your total payments for '+y+': '+(L.own5?'your own estimate, as you typed it':'Form 1040, line 33, less anything already paid with a request for more time (Schedule 3, line 10)'),trDol(L[5])],
+['Line 6, the balance due: line 4 less line 5, and not below zero',trDol(L[6])],['Line 7, the amount you are paying with this form',trDol(L[7])]];
+const hand=trExtMiss(X,P).map(function(s){ return 'Form 4868: '+s+'.'; }), steps=[];
+[['tax','4','holds the Ledger\'s own figure'],['paid','5','holds the Ledger\'s own figure'],['pay','7','is left empty']].forEach(function(q){ const v=String(E[q[0]]==null?'':E[q[0]]).trim();
+if(v&&trTypedMoney(v)==null) hand.push('Form 4868, line '+q[1]+': what was typed for it could not be read, so the line '+q[2]+'. '+TR_TYPEDWHY.money+' Type it again and make this file again, or correct the line by hand.'); });
+(cut||[]).forEach(function(c){ hand.push(trCutSay(c)); });
+steps.push('Read lines 4 to 6 against what you know of your year. The IRS says: "Make your estimate as accurate as you can with the information you have. If we later find that the estimate wasn\'t reasonable, the extension will be null and void." If a paper is still to come, add it in the Ledger or type your own estimate, and make this file again.');
+steps.push('Print the form\'s page on standard Letter paper, at actual size. The form is the lower part of the page: cut it off where the page says "DETACH HERE".');
+if(hand.length) steps.push('Write in what is listed above, in ink.');
+if(pay) steps.push('Put a check or money order for '+trDol(L[7])+' in the envelope with the form, payable to "United States Treasury". The IRS asks for these on a check: your name, address and phone number, your social security number'+(R.joint?' (the one on line 2)':'')+', the form ("Form 4868") and the tax year ('+y+'). Do not staple or clip the check to the form, and do not mail cash.');
+else if(L[6]>0) steps.push('Nothing is paid with it, and line 6 is '+trDol(L[6])+'. The IRS says: "If you find you can\'t pay the amount shown on line 6, you can still get the extension. But you should pay as much as you can to limit the amount of interest you\'ll owe."');
+if(L[6]>0){ const when=storm?'the day the IRS postponed your return to':away?'the due date of your return':due;
+steps.push('To owe no late-payment penalty for the months of the extension, the IRS asks that "At least 90% of the total tax on your '+y+' return is paid on or before the due date of your return through withholding, estimated tax payments, or payments made with Form 4868" and that "The remaining balance is paid with your return." Ninety percent of line 4 is '+trDol(L.most)+', and '
++(L.own5?'line 5, as you typed it, is '+trDol(L[5])+' (count only the withholding and estimated tax payments in it)':'your withholding and estimated tax payments (Form 1040, lines 25d and 26) come to '+trDol(L.paid))
++(!L.short?', which is already that much.':L.short<=L[6]?': that takes '+trDol(L.short)+' more by '+when+'.':': that is '+trDol(L.short)+' short, which is more than line 6. Paying the whole of line 6, '+trDol(L[6])+', by '+when+' leaves nothing to be late.')
++(L.need>0&&pay?' Line 7 is '+trDol(L[7])+', which is '+(L[7]>=L.need?'enough':'less')+'.':'')
++(storm?' What a postponement does to interest and penalties is on the IRS\'s page for the disaster (IRS.gov/DisasterTaxRelief).'
+:away?' Of someone out of the country the IRS says: "you\'re allowed 2 extra months to file your return and pay any amount due without requesting an extension. Interest will still be charged, however, on payments made after the due date, without regard to the extension."'
+:' Interest is owed on whatever is not paid by '+due+'.')); }
+steps.push('Mail it by '+by+(away&&!storm?', which is when a return is due from someone out of the country,':'')+(to?' to: '+to.to+'. That is the form\'s own address for '+to.of+' with '+(pay?'a':'no')+' payment in the envelope (its page 4, "Where To File a Paper Form 4868"), and not where the return goes.'+(away&&!R.on('2555')&&!/^A[AEP]$/.test(trStateBox(P.state))?' If you live in a state and use no APO or FPO address, use the row for your state there instead.':'')+(pay?' Only the U.S. Postal Service can deliver to a P.O. box.':'')
+:' to the address for your state under "Where To File a Paper Form 4868" on page 4 of the form (IRS.gov/Form4868). It depends on your state, and on whether a payment is in the envelope.'));
+steps.push('Or do not mail it at all: pay some or all of what you expect to owe at IRS.gov/Payments and say that the payment is for an extension. The IRS says: "If you use an electronic payment method and indicate the payment is for an extension, you don\'t have to file Form 4868."');
+steps.push('It gives until '+ext+' to file, and no more time to pay. The IRS says: "Form 4868 doesn\'t extend the time to pay taxes. If you don\'t pay the amount due by the due date, you\'ll owe interest. You may also be charged penalties."');
+if(pay) steps.push('When you file the return, type what you paid with this form under "Paid with an extension request" (the Questions step of Prepare): it goes on Schedule 3, line 10.');
+if(R.on('2555')) steps.push('Your return has Form 2555. The IRS says: "If you don\'t expect to meet either of those tests by the due date of your return, request an extension to a date after you expect to meet the tests by filing Form 2350, Application for Extension of Time To File U.S. Income Tax Return." The tests are the bona fide residence test and the physical presence test. The Ledger does not make Form 2350.');
+steps.push('Keep a copy. The IRS says: "Don\'t attach a copy of Form 4868 to your return."');
+if(R.N) steps.push('New York asks on its own form. Its instructions for Form IT-370 say: "Do not submit a copy of the federal extension form. We will not accept it in place of Form IT-370 and your due date will not be extended." File Form IT-370 with New York on or before the day the return is due (tax.ny.gov). The Ledger does not make it. Those are the words of the 2025 instructions: New York had not put out the '+y+' form when this was made.');
+return {year:y,who:trBothNames(R,P),rows:rows,hand:hand,steps:steps,ext:ext};
+}
+function trExtBlocks(S){
+const B=[]; B.push({big:'More time to file your '+S.year+' return: Form 4868'}); if(S.who) B.push({who:S.who});
+B.push({p:'This first page is the Ledger\'s, for you: it says so at its foot. Do not send it. Behind it is the IRS\'s Form 4868, "Application for Automatic Extension of Time To File U.S. Individual Income Tax Return", filled in. The IRS says: "You don\'t have to explain why you\'re asking for the extension. We\'ll contact you only if your request is denied." And: "Don\'t file Form 4868 if you want the IRS to figure your tax or you\'re under a court order to file your return by the due date."'});
+B.push({h:'What is on the form'}); S.rows.forEach(function(r){ B.push({row:r}); });
+B.push({p:'Left empty: the dates at its top, which are for a tax year that is not the calendar year, and line 9, which is for Form 1040-NR.'});
+if(S.hand.length){ B.push({h:'Write these in by hand'}); B.push({p:'The Ledger does not have them. A square to tick as each is done:'}); S.hand.forEach(function(s){ B.push({li:s,box:1}); }); }
+B.push({h:'Before you mail it'}); S.steps.forEach(function(s,i){ B.push({li:s,n:i+1}); });
+return B;
+}
+function trExtAll(X,P,files){
+const S=trExtSheet(X,P,files); if(!S) throw new Error('not loaded: Form 4868'); const say=trExtSay(X,P,trCutOf(S));
+const mine=trLay(trExtBlocks(say),'','The Ledger: for you, not for the IRS. Do not send this page.'), pages=trPagesOf(S);
+return {S:S,say:say,mine:mine.length,forms:pages.filter(Boolean).length,list:[{pages:mine},{frm:S.frm,form:S.form,name:S.name,pages:pages}]};
+}
 const TR_FROM_OLD={'W-2':'w2','1099-INT':'1099int','1099-DIV':'1099div','1099-NEC':'1099nec','1099-MISC':'1099misc','1099-R':'1099r','1099-B':'1099b','1098':'1098'};
 function trFromOld(d){
 const kind=TR_FROM_OLD[d&&d.kind], K=TR_DOCS[kind]; if(!K) return null; const b=d.boxes||{}, f={}, num=function(k){ return typeof b[k]==='number'?b[k]:null; }; f[K.from]=String(d.payer||'');
@@ -3544,7 +4154,6 @@ return '<div class="sheet nofold trmeter"><h3>'+y+(R.N?' federal and New York re
 }
 function trNyLine(R){ const v=R.v, owe=v('N201','80'), back=v('N201','77'); return '<div class="trline trnyline">New York: <b class="'+(owe>0?'neg':'pos')+'">'+trDol(owe>0?owe:back)+'</b> '+(owe>0?'owed':'back')+' \u00b7 tax '+trDol(v('N201','62'))+' \u00b7 '+(v('N201','34i')?'itemized, ':'standard deduction, ')+trDol(v('N201','34'))+'</div>'; }
 function trEstSay(L){ const n=[]; L.forEach(function(d){ const k=(TR_DOCS[d.kind]||{}).name||d.kind; if(n.indexOf(k)<0) n.push(k); }); return 'Your '+trAnd(n)+(n.length>1?' are estimates until the papers come: add each one on Papers, and its estimate steps aside.':' is an estimate until the paper comes: add it on Papers, and the estimate steps aside.'); }
-function trAnd(a){ return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
 function trSteps(P,X){
 const n=X.review.filter(function(x){ return x.level==='stop'; }).length, c={papers:X.F.docs.length,review:n,forms:X.forms.filter(function(f){ return !f.ws; }).length};
 return '<div class="tabs trsteps" role="group" aria-label="Steps of the return">'+TR_STEPS.map(function(s){ return trBtn('step',s[1]+(c[s[0]]?' <span class="trn'+(s[0]==='review'?' bad':'')+'">'+c[s[0]]+'</span>':''),{cls:P.step===s[0]?'on':'',now:P.step===s[0],d:{v:s[0]}}); }).join('')+'</div>';
@@ -3564,7 +4173,6 @@ function trPair(it,F,val){
 const o=it[3]||{}, one=function(w,n){ return trField('ans.'+it[0]+w,[it[0]+w,n,it[2],{of:o.of}],val(it[0]+w)); };
 return '<div class="trf trpair" role="group" aria-label="'+esc(it[1])+'"><span class="trw">'+esc(it[1])+'</span><div class="trtwo">'+one('you',trFirst(F.you,'You'))+one('spouse',trFirst(F.spouse,'Spouse'))+'</div>'+(o.hint?'<span class="trh">'+esc(o.hint)+'</span>':'')+'</div>';
 }
-function trPlain(n){ return n==null||n===''?'':Number(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}); }
 const TR_SSN=[['','Social security number, good for work'],['itin','ITIN'],['none','None']];
 function trPersonHtml(w,p,title){
 const q=function(k,words,type,o){ return trField(w+'.'+k,[k,words,type,o],p[k]); }, more=!!(p.blind||p.died||p.disabled||p.ssn);
@@ -3638,17 +4246,16 @@ return '<div class="trcard">'+(rows||'<p class="pos">Nothing to fix or check.</p
 +'<div class="trcard"><h4>What this return does not do</h4>'+TR_NOT.concat(X.R&&X.R.N?TR_NYNOT:[]).map(function(n){ return '<div class="trnot"><b>'+esc(n[0])+'.</b> '+esc(n[1])+'</div>'; }).join('')
 +'<p class="mut trsmall">The figures and rules were read from the IRS\'s 2026 forms and instructions and checked against its test returns and printed tax tables. It is still your return: compare the totals with the official forms or a tax preparer before you file.</p></div>';
 }
-function trFigure(x){ return x[3]==='b'?(x[2]?'\u2713':''):x[3]==='t'?x[2]:x[3]==='x'?(x[2]?String(Math.round(x[2]*1e6)/1e6):''):x[2]===Infinity?'no limit':x[2]?Math.round(x[2]).toLocaleString('en-US').replace('-','\u2212'):''; }
 function trCopyName(f){ if(!f.k||f.k==='you'||f.k==='spouse') return f.k==='spouse'?'your spouse':f.k==='you'&&TR_FORMS[f.form].each?'you':''; const id=String(f.k).replace(/^w2:/,''), y=trCur(), d=trFacts(y).docs.find(function(x){ return x.id===id; }); return d?trDocName(d):f.k==='P'?'passive income':f.k==='G'?'wages and business income':''; }
 function trFormsHtml(y,X){
 const P=trP(), keyOf=function(f){ return f.form+'|'+f.k; }, one=function(f){
 const key=keyOf(f), open=P.form===key||P.form===f.form&&!X.forms.slice(0,X.forms.indexOf(f)).some(function(g){ return g.form===f.form; }), who=trCopyName(f);
 return '<section class="trform" data-form="'+esc(key)+'"><button type="button" class="pgsec" data-tract="form" data-v="'+esc(key)+'" aria-expanded="'+open+'"><span class="cv">'+(open?'\u25be':'\u25b8')+'</span><span class="pgn">'+esc(f.name)+(who?' \u00b7 '+esc(who):'')+' <span class="mut">'+esc(f.title)+'</span></span></button>'+(open?trFormHtml(P,X,f):'')+'</section>'; };
 const real=trInOrder(X.forms.filter(function(f){ return !f.ws; })), ws=X.forms.filter(function(f){ return f.ws; }), fed=real.filter(function(f){ return !f.st; }), ny=real.filter(function(f){ return f.st; });
-return '<div class="trcard"><p class="mut">Tap a figure to see what it was worked from.'+(real.length?' '+trBtn('allforms',P.allLines?'Hide empty lines':'Show empty lines',{cls:'tgo'}):'')+'</p>'+(ny.length?'<h4>Federal</h4>':'')+fed.map(one).join('')+(ny.length?'<h4>New York</h4>'+ny.map(one).join(''):'')+(ws.length?'<h4>Worksheets, kept and not filed</h4>'+ws.map(one).join(''):'')+'</div>';
+const print=TR_PAPER[y]&&fed.length?'<div class="trprintrow">'+trBtn('print','\ud83d\udda8\ufe0f Print on the IRS\u2019s forms',{cls:'btn sm'})+'<span class="mut">One PDF: each form on the IRS\u2019s own '+y+' page with your figures on it, and a first page that lists what is left to write in by hand.'+(X.R&&X.R.v('1040','37')>0&&TR_PAPER[y]['1040V']?' Its last page is the payment voucher, Form 1040-V, filled in for what you owe.':'')+'</span></div>'
++(TR_PAPER[y]['4868']?'<div class="trprintrow">'+trBtn('printext','\u23f3 More time to file: Form 4868',{cls:'btn ghost sm'})+'<span class="mut">Not ready by '+esc(trSayDay((TR_C[y]||{}).due))+'? A PDF of the IRS\u2019s own Form 4868, filled in from this return, asks for six more months to file. It gives no more time to pay.</span></div>':''):'';
+return '<div class="trcard">'+print+'<p class="mut">Tap a figure to see what it was worked from.'+(real.length?' '+trBtn('allforms',P.allLines?'Hide empty lines':'Show empty lines',{cls:'tgo'}):'')+'</p>'+(ny.length?'<h4>Federal</h4>':'')+fed.map(one).join('')+(ny.length?'<h4>New York</h4>'+ny.map(one).join(''):'')+(ws.length?'<h4>Worksheets, kept and not filed</h4>'+ws.map(one).join(''):'')+'</div>';
 }
-function trSeq(s){ const m=/^(\d+)([A-Z]?)$/.exec(String(s||'')); return m?Number(m[1])+(m[2]?.5:0):999; }
-function trInOrder(L){ return L.slice().sort(function(a,b){ return (a.st?1:0)-(b.st?1:0)||trSeq(a.seq)-trSeq(b.seq); }); }
 function trFormHtml(P,X,f){
 const rows=trWithRows(X,f).filter(function(x){ return P.allLines||(x[3]==='t'?!!x[2]:x[2]!==0&&x[2]!==false); }).map(function(x){ const key=f.form+'|'+x[0]+'|'+f.k, open=P.line===key, fig=trFigure(x);
 return '<tr'+(open?' class="on"':'')+'><td class="trno">'+esc(f.ws&&!x[4]?'':x[4])+'</td><td>'+esc(x[1])+(open?trFromHtml(X.R,key):'')+'</td><td class="n num">'+(fig&&x[5]?esc(fig):fig?trBtn('line',esc(fig),{cls:'trfig',d:{v:key},open:open,aria:x[1]+': '+fig+'. What it was worked from'}):'')+'</td></tr>'; }).join('');
@@ -3747,12 +4354,14 @@ if(TRD&&act==='rowsame'){ const r=TRD.d.f[d.box]||[], one=r[0]||{}; TRD.d.f[d.bo
 if(act==='form'){ if(P.step!=='forms'){ P.step='forms'; P.form=d.v; P.line=''; render(); const s=document.querySelector('.trform [aria-expanded=true]'); if(s) s.scrollIntoView({block:'start'}); return; } const on=b.getAttribute('aria-expanded')==='true'; P.form=on?'':d.v; P.line=''; return trDraw(); }
 if(act==='line'){ P.line=P.line===d.v?'':d.v; return trDraw(); }
 if(act==='allforms'){ P.allLines=!P.allLines; return trDraw(); }
+if(act==='print') return trPrintOpen(d.y?trYear(d.y):y); if(act==='printext') return trPrintOpen(y,'ext'); if(act==='printmake') return trPrintMake();
 }
 if(typeof document!=='undefined'&&!window.__trWired){
 window.__trWired=1;
 document.addEventListener('click',function(ev){ const b=ev.target&&ev.target.closest&&ev.target.closest('[data-tract]'); if(b) trAct(b.dataset.tract,b); });
 document.addEventListener('change',function(ev){ const e=ev.target; if(!e||!e.dataset) return;
 if(e.dataset.tractFile==='read'){ const L=e.files; if(L&&L.length) trRead([].slice.call(L)); e.value=''; return; }
+if(e.dataset.trp!=null) return trPrintTyped(e);
 const path=e.dataset.tr; if(!path) return; const type=e.dataset.type, y=trCur(), draft=/^(doc|dep)\./.test(path), bad=function(why){ e.setAttribute('aria-invalid','true'); toast(why,'warn'); };
 if(draft){ if(!TRD) return; const r=trDraft(path,type,trVal(e)); if(!r.ok) return bad(r.why); e.removeAttribute('aria-invalid'); return; }
 const c=trClean(type,trVal(e),trOptOf(path)); if(c.why) return bad(c.why); e.removeAttribute('aria-invalid'); if(!trSay(y,'a tax answer',function(){ return trSet(y,path,type,trVal(e),trOptOf(path)); })) return;
@@ -3769,38 +4378,6 @@ const flags=X.review.filter(function(n){ return n.level==='stop'; }).map(note), 
 if(!X.F.docs.length) flags.unshift({what:'No papers are on this return yet',why:'Add your W-2s and 1099s on Prepare, Papers.',text:true});
 if(!X.R.N) try{ const key=typeof taxYearKey==='function'?taxYearKey(y):String(y); if(X.F.st==='NYp') flags.push({what:'New York for part of the year is Form IT-203',why:'It is not worked here. New York\u2019s site has the form and free e-file.',text:true}); else if(!taxIsNY(key)) forms.push(taxFileStateBlock(taxReturn(key),key)); }catch(e){}
 return {year:year,forms:forms,flags:flags,notes:notes,prep:true,worked:true};
-}
-function trRows(X,f){
-const R=X.R, at={}, put=function(before,no,words,val,type){ if(val===0||val===''||val==null) return; (at[before]=at[before]||[]).push([no,words,val,type||'m',no,true]); }, day=function(s){ return String(s||'').trim(); };
-if(f.form==='SB'){ const L=TR_FORMS.SB.list(R); L.int.forEach(function(x){ put('2','1',x[0],trRound(x[1])); }); L.div.forEach(function(x){ put('6','5',x[0],trRound(x[1])); }); }
-if(f.form==='8949') TR_FORMS['8949'].list(R).forEach(function(x){ put('A','1','Box '+x.cat+': '+(x.desc||'a sale')+(day(x.acq)?', acquired '+day(x.acq):'')+(day(x.sold)?', sold '+day(x.sold):'')+', proceeds '+trPlain(trRound(x.p))+', cost '+trPlain(trRound(x.b))+(x.code?', code '+x.code:'')+(x.adj?', adjustment '+trPlain(trRound(x.adj)):'')+'; gain or loss (h)',trRound(x.p)-trRound(x.b)+trRound(x.adj)); });
-if(f.form==='SD') [['1a','s'],['1b','s'],['2','s'],['3','s'],['8a','l'],['8b','l'],['9','l'],['10','l']].forEach(function(q){ const L=trLots(R).filter(function(x){ return q[0]==='1a'||q[0]==='8a'?x.plain&&x.term===q[1]:!x.plain&&TR_CATS[x.cat][1]===q[0]; }), sum=function(k){ return trRound(L.reduce(function(t,x){ return t+x[k]; },0)); }; if(!L.length) return;
-put(q[0],q[0]+' (d)','Proceeds',sum('p')); put(q[0],q[0]+' (e)','Cost or other basis',sum('b')); put(q[0],q[0]+' (g)','Adjustments',sum('adj')); });
-let n=0; const deps=trDeps(R); if(f.form==='1040'){ if(TR_FS[X.F.filing]) put('1a','Top','Filing status: '+TR_FS[X.F.filing].name,true,'b'); deps.forEach(function(d,i){ if(d.dep) put('1a','Top','Dependent '+(++n)+': '+(d.d.name||'name to come')+', '+String((TR_REL[d.d.rel]||[''])[0]).toLowerCase()+(d.ctc?', child tax credit':d.odc?', credit for other dependents':''),true,'b'); }); }
-if(f.form==='N225') trNyMods(R).forEach(function(x){ put(/^E?A/.test(x[0])?'9':'18',x[0],x[1],x[2]); });
-if(f.form==='N398') TR_FORMS.N398.list(R).forEach(function(x){ put('1F','A',x[0]+': New York '+trPlain(x[2])+', federal '+trPlain(x[1]),true,'b'); });
-if(f.form==='N272') trNyTuition(R).forEach(function(x){ put('3','I','Tuition counted for '+(x.name||'a student'),x.paid); });
-if(f.form==='8962') trPtcRows(R).forEach(function(r){ const mo=r[0]==='11'?'The year: ':TR_MON[Number(r[0])-12]+': '; r[1].forEach(function(x,i){ put('24',r[0]+' ('+'abcdef'.charAt(i)+')',mo+TR_PTCCOL[i],x); }); });
-if(f.form==='2441') trCareRows(R).forEach(function(x){ put('3','2 (d)','Paid for the care of '+x.name,x.paid||'-0-',x.paid?'m':'t'); });
-return at;
-}
-function trWithRows(X,f){ const at=trRows(X,f), out=[]; f.lines.forEach(function(x){ if(at[x[0]]) out.push.apply(out,at[x[0]]); out.push(x); }); return out; }
-const TR_GAPS={
-'461':'8', '1040':'35b 35d', '1116':'5 13 22 25 26 29-31 34', '2210':'9a-18 21-36', '2441':'1-2', '2555':'1-25 27 29a 31',
-'3800':'1-5 10-10b 18-28 30-35', '3903':'1 2', '4137':'1', '4562':'14b-15 23a 23b', '4684':'1-11 19-41 43-57',
-'4797':'1a-3 7 15 18-20a 22-31b 35-37', '5329':'26-31 37 45 52a-53b 55-59', '6251':'2d 2n-2t 12-40', '6252':'1-2b 23 27-37', '6781':'1-6 11a-13b',
-'8396':'4-6 10-17', '8606':'15a 15b 25a 25b', '8615':'12a', '8801':'1-20 27-55', '8815':'1', '8829':'3-6 9 12 13 29 35',
-'8839':'1-6 8 10-11c 19-22 26 27', '8853':'6b 14a-19', '8863':'13-17 20-31', '8880':'1 2 5', '8889':'19', '8911':'2 3 6c', '8919':'1-5',
-'8936':'1a-1e 3a-3e 5 7 8 10 11 15 16 19-21', '8959':'9', '8960':'5c 6 9c 18a-21', '8962':'30-36', 'S1':'19b',
-'S1A':'4a-4e 6a-6e 16a-16e 18a-18e 28a 28b', 'S2':'1d-1f 10 12 13g 13i 13j 13l-13o 19a 19b', 'S3':'6h 6i 6k 6l 13c 13d', 'SA':'17c', 'S8812':'2a-2c',
-'SC':'43-44c', 'SE1':'1-2 28-29b 33-34b 42 43', '8995A':'3-15 17-27', 'SF':'1a 1b 3a 4a 5b-6a 32b-32f 37-50',
-'8911A':'1-7 11 12 15 20', 'SR':'13a 13b',
-'N201':'82', 'N196':'37', 'N201A':'1 4 9 9a 11 14 16-17a 19 20 22-28 32-34', 'N112R':'1-21 31 32 35-37', 'N214':'16', 'N215':'11 17-26 28', 'N216':'22-27', 'N272':'4 6',
-'N225':'2 3 6 7 11 12 15 16', 'N398':'2', 'N2105':'18 20 22-39'};
-const TR_GAPSAY={'1040':'Your names, address, social security numbers and bank account are yours to write: the Ledger does not keep them.','8949':'Each sale goes on a row of its own, in the part and under the box it says.',SEIC:'It names each child, with the social security number.',
-N201:'Your names, address, county, school district and social security numbers are yours to write.',N213:'It names each child, with a number and birth date.',N216:'It names who cared for them, and each child.',N215:'It names each child.',N272:'It names each student and school.'};
-function trGapSay(form){
-const g=TR_GAPS[form], out=[TR_GAPSAY[form]||'']; if(form!=='1040'&&g){ const L=g.split(' ').map(function(x){ return x.replace('-',' to '); }); out.push('Not worked here: line'+(L.length>1||/ to /.test(L[0])?'s ':' ')+trAnd(L)+'. Fill in any that apply to you.'); } return out.filter(Boolean).join(' ');
 }
 function trNyWith(R){
 const v=R.v, out=[], add=function(yes,s){ if(yes) out.push(s); }, held=function(kind){ return R.docs(kind).some(function(d){ const st=(d.raw.f||{}).st; return (Array.isArray(st)?st:[]).some(function(r){ return /^(NY|NEW YORK)/i.test(String(r&&r.s||'').trim())&&(trNum(r.t)>0||trNum(r.l)>0); }); }); };
@@ -3824,4 +4401,37 @@ return {err:X.err,ny:R&&R.N?{owe:R.v('N201','80')||-R.v('N201','77'),tax:R.v('N2
 ['docs','Papers',!F.docs.length?'todo':est.length?'part':'done',!F.docs.length?'none yet':F.docs.length+' on the return'+(est.length?', still estimates: '+trAnd(kinds):''),'papers'],
 ['asks','Questions',ans?'done':'todo',ans?ans+' answered':'answer the ones that apply to you','asks'],
 ['review','Review',X.err||stop?'todo':look?'part':'done',X.err||(stop?stop+' to fix':'')+(stop&&look?', ':'')+(look?look+' to check':'')||'nothing left to fix','review']]};
+}
+let TR_PRINT=null;
+function trPrintRows(X){ return TR_PRINT.what==='ext'?trExtTyped(X):trTypedList(X); }
+function trPrintOpen(y,what){
+const X=y?trResult(y):null; if(!X||!X.R||!TR_PAPER[y]){ toast(X&&X.err||'There is no return to print yet.','warn'); return; }
+if(!TR_PRINT||TR_PRINT.y!==y) TR_PRINT={y:y,P:{you:{},spouse:{},deps:{},carers:{}},said:'',busy:false}; if(TR_PRINT.what!==(what||'')) TR_PRINT.said=''; TR_PRINT.what=what||'';
+modal(what==='ext'?'More time to file: Form 4868':'Print on the IRS\u2019s forms',trPrintBody(),'<span id="trPrintSaid" role="status">'+esc(TR_PRINT.said)+'</span>'+trBtn('printmake','Make the PDF',{cls:'btn'}),'trbox trprint'); if(typeof uiDecorate==='function') uiDecorate();
+}
+function trPrintBody(){
+const X=trResult(TR_PRINT.y), P=trPrintWho(X.F,TR_PRINT.P), C=TR_C[TR_PRINT.y]||{}; let g='', html='<p class="mut trsmall">'+(TR_PRINT.what==='ext'?'Form 4868 asks the IRS for more time to file your return, until '+esc(trSayDay(C.ext))+'. It gives no more time to pay. Its lines are filled in from your return as it stands today, or from your own estimates typed below. ':'')+'The Ledger keeps no social security, bank account or employer numbers. What you type here stays in this window: it is not saved, backed up or synced, and it is gone when the page is closed. Whatever is left empty is listed on the first page of the file, to write in by hand.</p>';
+trPrintRows(X).forEach(function(q,i){ if(q.g!==g){ html+=(g?'</div>':'')+'<h5>'+esc(q.g)+'</h5><div class="trgrid">'; g=q.g; }
+const v=String(trTypedGet(P,q)), bad=!!v.trim()&&!trTypedOk(q,v), at=' id="trp'+i+'" data-trp="'+i+'"'+(bad?' aria-invalid="true"':'');
+html+='<label class="trf"><span class="trw">'+esc(q.label)+'</span>'+(q.kind==='pick'?'<select'+at+'><option value="">'+esc(q.none||'\u2014')+'</option>'+q.of.map(function(o){ return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'
+:'<input type="text"'+at+' autocomplete="off" spellcheck="false"'+(q.kind==='money'?' inputmode="decimal"':TR_TYPEDWHY[q.kind]&&q.kind!=='acct'&&q.kind!=='state'?' inputmode="numeric"':'')+' value="'+esc(v)+'">')+'<span class="trh" id="trph'+i+'">'+(bad?esc(TR_TYPEDWHY[q.kind]||''):'')+'</span></label>'; });
+return html+(g?'</div>':'');
+}
+function trPrintTyped(e){
+if(!TR_PRINT) return; const X=trResult(TR_PRINT.y), list=trPrintRows(X), i=Number(e.dataset.trp), q=list[i]; if(!q) return; const v=String(e.value||'').trim(), last=q.at[q.at.length-1];
+if(last==='first'||last==='last'){ const P=trPrintWho(X.F,TR_PRINT.P), mine=q.at.slice(0,-1).join('|'); list.forEach(function(z){ const k=z.at[z.at.length-1]; if((k==='first'||k==='last')&&z.at.slice(0,-1).join('|')===mine) trTypedSet(TR_PRINT.P,z,z===q?v:String(trTypedGet(P,z))); }); }
+else trTypedSet(TR_PRINT.P,q,v);
+const bad=!!v&&!trTypedOk(q,v), h=document.getElementById('trph'+i); if(bad) e.setAttribute('aria-invalid','true'); else e.removeAttribute('aria-invalid'); if(h) h.textContent=bad?TR_TYPEDWHY[q.kind]||'':'';
+}
+function trPrintSay(s){ if(TR_PRINT) TR_PRINT.said=s; const e=document.getElementById('trPrintSaid'); if(e) e.textContent=s; }
+function trPrintMake(){
+if(!TR_PRINT||TR_PRINT.busy) return; const y=TR_PRINT.y, X=trResult(y), have=TR_PAPER[y]||{}, need={}, ext=TR_PRINT.what==='ext'; if(!X.R) return trPrintSay(X.err||'The return cannot be worked.');
+if(ext) need[have['4868']]=1; else { X.forms.forEach(function(f){ if(!f.ws&&!f.st&&have[f.form]) need[have[f.form]]=1; }); if(X.R.v('1040','37')>0&&have['1040V']) need[have['1040V']]=1; } const names=Object.keys(need); TR_PRINT.busy=true; trPrintSay('Getting the IRS\u2019s forms\u2026');
+return Promise.all(names.map(function(n){ return trFrmGet(y,n); })).then(function(got){ const files={}; names.forEach(function(n,i){ files[n]=got[i]; });
+if(ext){ const E=trExtAll(X,TR_PRINT.P,files), k=E.say.hand.length; downloadText('Form-4868-'+y+'.pdf',trPdf(E.list),'application/pdf'); TR_PRINT.busy=false;
+trPrintSay('Made Form-4868-'+y+'.pdf: '+(E.mine+E.forms)+' pages. The first '+(E.mine>1?E.mine+' are':'is')+' the Ledger\u2019s, for you'+(k?', and list'+(E.mine>1?' ':'s ')+k+(k>1?' things':' thing')+' to write in by hand':'')+'.'); return E; }
+const A=trPrintAll(X,TR_PRINT.P,files), pdf=trPdf(A.list), n=A.say.hand.length;
+downloadText('Form-1040-'+y+'.pdf',pdf,'application/pdf'); TR_PRINT.busy=false;
+trPrintSay('Made Form-1040-'+y+'.pdf: '+(A.mine+A.say.forms+A.more+A.loose)+' pages. The first '+A.mine+(A.mine>1?' are':' is')+' the Ledger\u2019s, for you'+(n?', and list'+(A.mine>1?' ':'s ')+n+(n>1?' things':' thing')+' to write in by hand':'')+(A.loose?'. The last is the payment voucher, Form 1040-V':'')+'.'); return A; })
+.catch(function(e){ TR_PRINT.busy=false; trPrintSay('The file could not be made: '+String(e&&e.message||e)+'.'+(typeof navigator!=='undefined'&&navigator.onLine===false?' The forms are fetched the first time they are printed, and this device is offline.':'')); });
 }
