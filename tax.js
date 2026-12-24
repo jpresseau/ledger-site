@@ -1,6 +1,6 @@
 
 "use strict";
-const TR_BUILD="3607688";
+const TR_BUILD="79e3b2a";
 const TR_C={2026:{
 due:'2027-04-15', ext:'2027-10-15', away:'2027-06-15',
 br:{ s:[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]],
@@ -3356,6 +3356,7 @@ if(v('N201','80')>0) say('tell','nyOwe','You owe New York '+dol(v('N201','80'))+
 say('tell','nyDraft','New York has published its '+R.year+' instructions, rates and tax tables, and this return is worked from them. Its blank '+R.year+' Forms IT-201 and IT-196 are not out yet: the line numbers are the ones its instructions use.','');
 }
 const TR_NYNOT=[
+['Drawing New York\'s forms','The figures are listed, to copy onto the state\'s forms: Form IT-201 and what goes with it, the extension (IT-370), next year\'s withholding certificate (IT-2104) and an amended return (IT-201-X).'],
 ['Sending it to New York','Its site has free e-file for many incomes (tax.ny.gov, search: file now). Or mail Form IT-201 with its forms, and an IT-2 for each W-2.'],
 ['Part of a year in New York, or a nonresident (Form IT-203)','Only a full year in New York is worked.'],
 ['Part of a year in New York City or Yonkers (Form IT-360.1), and working in Yonkers without living there (Form Y-203)','Work the form, and type its tax.'],
@@ -3449,7 +3450,7 @@ const TR_DRAFT=[['SA','Schedule A'],['S3A','Schedule 3-A'],['2210','Form 2210'],
 const TR_NOT=[
 ['Sending the return to the IRS','No app may e-file without an IRS licence. Copy the lines into the IRS\'s own Free File Fillable Forms, or print the return on the IRS\'s forms (on Forms here, and on File it) and mail it.'],
 ['Every box of every form','The totals are worked; some boxes behind them are not. File it names those under each form, so you can fill in the ones that apply.'],
-['Drawing Form 1040-X, and an amended state return','The IRS has put out the Form 1040-X for a 2026 return only as a draft. The Ledger lists its figures line by line, to copy onto the final form, and prints the corrected forms that go behind it. It makes no amended state return.'],
+['Drawing Form 1040-X','The IRS has put out the Form 1040-X for a 2026 return only as a draft. The Ledger lists its figures line by line, to copy onto the final form, and prints the corrected forms that go behind it. New York\'s amended return, Form IT-201-X, is listed the same way.'],
 ['Farm income averaging (Schedule J)','Work it on the IRS form and compare its tax with line 16.'],
 ['Annualized income for the late-payment penalty (Form 2210, Schedule AI)','If most of your income came late in the year, the penalty may be lower than shown.'],
 ['Like-kind exchanges (Form 8824)','Work the form, and type the gain it gives under Capital losses carried from last year, and unusual gains.'],
@@ -4007,7 +4008,7 @@ steps.push('It gives until '+ext+' to file, and no more time to pay. The IRS say
 if(pay) steps.push('When you file the return, type what you paid with this form under "Paid with an extension request" (the Questions step of Prepare): it goes on Schedule 3, line 10.');
 if(R.on('2555')) steps.push('Your return has Form 2555. The IRS says: "If you don\'t expect to meet either of those tests by the due date of your return, request an extension to a date after you expect to meet the tests by filing Form 2350, Application for Extension of Time To File U.S. Income Tax Return." The tests are the bona fide residence test and the physical presence test. The Ledger does not make Form 2350.');
 steps.push('Keep a copy. The IRS says: "Don\'t attach a copy of Form 4868 to your return."');
-if(R.N) steps.push('New York asks on its own form. Its instructions for Form IT-370 say: "Do not submit a copy of the federal extension form. We will not accept it in place of Form IT-370 and your due date will not be extended." File Form IT-370 with New York on or before the day the return is due (tax.ny.gov). The Ledger does not make it. Those are the words of the 2025 instructions: New York had not put out the '+y+' form when this was made.');
+if(R.N) steps.push('New York asks on its own form. Its instructions for Form IT-370 say: "Do not submit a copy of the federal extension form. We will not accept it in place of Form IT-370 and your due date will not be extended." File Form IT-370 with New York on or before the day the return is due: its figures are a file of their own, under New York on the Forms step of Prepare. Those are the words of the 2025 instructions: New York had not put out the '+y+' form when this was made.');
 return {year:y,who:trBothNames(R,P),rows:rows,hand:hand,steps:steps,ext:ext};
 }
 function trExtBlocks(S){
@@ -4306,7 +4307,7 @@ if(I.se||R.on('SSE')) steps.push((R.on('SSE')?'Your '+R.year+' return had self-e
 if(W.status==='mfs'&&W.C) steps.push('You expect to file apart from your spouse. Of its Credits Worksheet the form says: '+q('If you are married filing separately, you may not be eligible for certain credits.')+' The Ledger worked each line from what was typed and did not test that: look each credit up where its line of the worksheet sends you.');
 steps.push('When your year changes (a job, a marriage, a child), make a new one. The form: '+q('Complete a new Form W-4 when changes to your personal or financial situation would change the entries on the form.'));
 steps.push('The form: '+q('If you\'re a nonresident alien, see Notice 1392, Supplemental Form W-4 Instructions for Nonresident Aliens, before completing this form.'));
-if(R.N) steps.push('New York has a certificate of its own for the state tax held back from pay: Form IT-2104, "Employee\'s Withholding Allowance Certificate". It says: '+q('Employee: Give this form to your employer and keep a copy for your records.')+' It is at tax.ny.gov, with a worksheet in its instructions. The Ledger does not make it.');
+if(R.N) steps.push('New York has a certificate of its own for the state tax held back from pay: Form IT-2104, "Employee\'s Withholding Allowance Certificate". It says: '+q('Employee: Give this form to your employer and keep a copy for your records.')+' Its figures are a file of their own, under New York on the Forms step of Prepare.');
 return {year:y,who:trBothNames({joint:W.joint},P),forms:forms,sheet:sheet,left:left,hand:hand,steps:steps,exempt:W.exempt,ws:!W.exempt&&!!(W.M||W.C||W.D)};
 }
 function trW4Blocks(S){
@@ -4495,7 +4496,7 @@ if(owe>0) steps.push('You owe '+money(owe)+' (line 20). "The IRS recommends payi
 if(back>0) steps.push('The change leaves '+money(back)+' overpaid (line 21)'+(W.one['23']?', of which '+money(W.one['22'])+' is to be refunded and '+money(W.one['23'])+' put toward estimated tax':'')+'. "The refund amount on line 22 will be sent separately from any refund you claimed on your original return". "You will receive a check for any refund due to you."'
 +(by?' The time to ask is limited: "Generally, for a credit or refund, you must file Form 1040-X within 3 years (including extensions) after the date you filed your original return or within 2 years after the date you paid the tax, whichever is later." By the first of those, counted from '+trLongDate(K.on0&&K.on0>TR_C[y].due?K.on0:TR_C[y].due)+', that is '+trLongDate(by)+'.':''));
 steps.push('Mail it '+(mail?'to '+mail.to+' (the instructions\' address for '+mail.of+(mail.far?'':', where you live now')+')':'to the address for where you live now under "Where To File" in the Instructions for Form 1040-X')+'. That is the address of the instructions of '+T.inst+': look at "Where To File" in the ones that come with the form you copy onto. If you are answering a notice from the IRS, it goes to "the address shown in the notice" instead.');
-if(D.st) steps.push('Your state return moved too: "If you are changing your federal return, you may also need to change your state return." The state\'s figures are on the Forms step of Prepare; the Ledger makes no amended state return.');
+if(D.st) steps.push('Your state return moved too: "If you are changing your federal return, you may also need to change your state return." The state\'s figures are on the Forms step of Prepare; '+(trNyxCan(K,R)?'New York\'s amended return, Form IT-201-X, is a file of its own there.':'the Ledger makes no amended return of a state\'s that was not filed with this one.'));
 steps.push('"Remember to keep a copy of this form for your records." "You should generally allow 8 to 12 weeks for Form 1040-X to be processed. However, in some cases, processing could take up to 16 weeks." Once it is mailed, tell the Ledger on the Forms step that the amended return was filed: it is then the return on file, which any later change is set beside.');
 return {year:y,who:C.who,rev:T.rev,inst:T.inst,draft:T.draft,made:T.made,on:K.on,on0:K.on0||K.on,n:n,changed:changed,moved:moved,top:top,info:W.info,rows:rows,one:one,notes:notes,way:way,box:box,part1:part1,part2:part2,why:In.why,blind:!ink,
 inFile:C.inFile,forms:C.forms,more:C.more,wait:C.wait,hand:C.hand,blank:C.blank,figures:C.figures,steps:steps,owe:owe,back:back,mail:mail?mail.to:'',by:by};
@@ -4544,6 +4545,379 @@ const top=X.F.year+' Form 1040, with Form 1040-X. Statements. Name'+(X.R.joint?'
 const more=L.more.length?trLay(trStatementBlocks(L),top,''):[], C=trCoverSay(X2,P2,L,more.length,{noAcct:1}), In=trAmendRead(X,Q,K,files), W=trAmendCols(trAmendWas(K),trAmendNow(X.R),In.o), say=trAmendSay(X,Q,K,D,W,In,C,ink);
 const mine=trLay(trAmendBlocks(say),'','The Ledger: for you, not for the IRS. Do not send this page.');
 return {say:say,W:W,D:D,ink:ink,In:In,L:L,mine:mine.length,forms:C.forms,more:more.length,list:[{pages:mine}].concat(L.pages,more.length?[{pages:more}]:[])};
+}
+const TR_NY2104_TABLE={
+"p5":[{"cols":[107650,129250,150750,172500,193850,236950,280100,323200,377100,430950,484900],"rows":[53800,75300,96800,118400,129250,140000,150750,161550,172500,193850,236950,280100,323200,377100,430950,484900],"cells":[
+[11,16,0,0,0,0,0,0,0,0,0],
+[10,17,25,29,0,0,0,0,0,0,0],
+[6,14,21,32,43,0,0,0,0,0,0],
+[2,8,16,27,41,40,0,0,0,0,0],
+[0,3,12,23,38,37,0,0,0,0,0],
+[0,2,9,20,35,37,34,0,0,0,0],
+[0,0,4,16,31,37,32,0,0,0,0],
+[0,0,2,11,26,34,30,34,0,0,0],
+[0,0,0,4,18,27,27,60,87,0,0],
+[0,0,0,0,5,11,19,57,85,89,0],
+[0,0,0,0,0,5,11,60,97,93,100],
+[0,0,0,0,0,0,5,53,102,106,100],
+[0,0,0,0,0,0,0,26,55,72,75],
+[0,0,0,0,0,0,0,0,8,24,42],
+[0,0,0,0,0,0,0,0,0,8,24],
+[0,0,0,0,0,0,0,0,0,0,8]]},
+{"cols":[538750,592650,646500,700400,754300,808200,862050,915950,969900,1023750,1077550,1131500],"rows":[236950,280100,323200,377100,430950,484900,538750,592650,646500,700400,754300,808200,862050,915950,969900,1023750,1077550,1131500],"cells":[
+[106,0,0,0,0,0,0,0,0,0,0,0],
+[111,116,0,0,0,0,0,0,0,0,0,0],
+[71,81,92,62,0,0,0,0,0,0,0,0],
+[45,40,51,62,61,5,0,0,0,0,0,0],
+[42,45,40,51,62,5,5,5,0,0,0,0],
+[24,42,45,40,51,62,5,5,5,5,0,0],
+[8,24,42,45,40,51,62,5,5,5,3,1],
+[0,9,24,42,45,40,51,62,5,5,3,1],
+[0,0,8,24,42,45,40,51,62,5,3,1],
+[0,0,0,8,24,42,45,40,51,62,3,1],
+[0,0,0,0,8,24,42,45,40,51,63,1],
+[0,0,0,0,0,8,24,42,45,40,53,67],
+[0,0,0,0,0,0,8,24,42,45,42,56],
+[0,0,0,0,0,0,0,9,24,42,46,45],
+[0,0,0,0,0,0,0,0,8,24,43,50],
+[0,0,0,0,0,0,0,0,0,8,26,46],
+[0,0,0,0,0,0,0,0,0,0,9,27],
+[0,0,0,0,0,0,0,0,0,0,0,9]]},
+{"cols":[1185400,1239250,1293200,1347050,1400950,1454850,1508700,1562550,1616450,1670400],"rows":[592650,646500,700400,754300,808200,862050,915950,969900,1023750,1077550,1131500,1185400,1239250,1293200,1347050,1400950,1454850,1508700,1562550,1616450,1670400],"cells":[
+[4,8,0,0,0,0,0,0,0,0],
+[5,8,11,14,0,0,0,0,0,0],
+[4,8,11,14,17,20,0,0,0,0],
+[4,8,11,14,17,20,23,26,0,0],
+[4,8,11,14,17,20,23,26,29,32],
+[70,8,11,14,17,20,23,26,29,32],
+[59,73,11,14,17,20,23,26,29,32],
+[48,62,76,14,17,20,23,26,29,32],
+[53,51,65,79,17,20,23,26,29,32],
+[48,54,53,67,81,19,22,25,28,31],
+[28,48,54,53,67,81,19,22,25,28],
+[9,28,48,54,53,67,81,19,22,25],
+[0,9,28,48,54,53,67,81,19,22],
+[0,0,9,28,48,54,53,67,81,19],
+[0,0,0,9,28,48,54,53,67,81],
+[0,0,0,0,9,28,48,54,53,67],
+[0,0,0,0,0,9,28,48,54,53],
+[0,0,0,0,0,0,9,28,48,54],
+[0,0,0,0,0,0,0,9,27,48],
+[0,0,0,0,0,0,0,0,9,28],
+[0,0,0,0,0,0,0,0,0,9]]},
+{"cols":[1724300,1778150,1832050,1885950,1939800,1993700,2047600,2101500,2155350,2209300],"rows":[862050,915950,969900,1023750,1077550,1131500,1185400,1239250,1293200,1347050,1400950,1454850,1508700,1562550,1616450,1670400,1724300,1778150,1832050,1885950,1939800,1993700,2047600,2101500,2155350,2209300],"cells":[
+[36,39,0,0,0,0,0,0,0,0],
+[36,39,42,45,0,0,0,0,0,0],
+[36,39,42,45,48,51,0,0,0,0],
+[36,39,42,45,48,51,54,57,0,0],
+[34,37,40,43,46,50,53,56,1233,1262],
+[31,34,37,40,43,46,50,53,1230,1262],
+[28,31,34,37,40,43,46,50,1227,1259],
+[25,28,31,34,37,40,43,46,1224,1256],
+[22,25,28,31,34,37,40,43,1221,1253],
+[19,22,25,28,31,34,37,40,1218,1250],
+[81,19,22,25,28,31,34,37,1215,1247],
+[67,81,19,22,25,28,31,34,1212,1244],
+[53,67,81,19,22,25,28,31,1208,1241],
+[54,53,67,81,19,22,25,28,1205,1237],
+[48,54,53,67,81,19,22,25,1202,1234],
+[28,48,54,53,67,81,19,22,1199,1231],
+[9,28,48,54,53,67,81,19,1196,1228],
+[0,9,28,48,54,53,67,81,1193,1225],
+[0,0,9,28,48,54,53,67,1255,1222],
+[0,0,0,9,28,48,54,53,1241,1284],
+[0,0,0,0,9,28,48,54,1227,1270],
+[0,0,0,0,0,9,28,48,1229,1256],
+[0,0,0,0,0,0,9,27,1222,1258],
+[0,0,0,0,0,0,0,9,1202,1251],
+[0,0,0,0,0,0,0,0,17,57],
+[0,0,0,0,0,0,0,0,0,17]]}],
+"p6":[{"cols":[107650,129250,150750,172500,193850,236950,280100,323200,377100,430950,484900],"rows":[53800,75300,96800,118400,129250,140000,150750,161550,172500,193850,236950,280100,323200,377100,430950,484900],"cells":[
+[13,19,0,0,0,0,0,0,0,0,0],
+[12,21,29,30,0,0,0,0,0,0,0],
+[7,16,24,29,30,0,0,0,0,0,0],
+[2,10,18,22,27,53,0,0,0,0,0],
+[0,4,13,18,24,66,0,0,0,0,0],
+[0,2,9,13,19,66,72,0,0,0,0],
+[0,0,3,9,15,66,72,0,0,0,0],
+[0,0,1,6,12,66,74,74,0,0,0],
+[0,0,0,3,9,64,77,79,84,0,0],
+[0,0,0,0,16,58,80,84,89,72,0],
+[0,0,0,0,0,13,26,44,46,54,25],
+[0,0,0,0,0,0,7,22,40,40,50],
+[0,0,0,0,0,0,0,8,24,41,41],
+[0,0,0,0,0,0,0,0,8,24,41],
+[0,0,0,0,0,0,0,0,0,8,24],
+[0,0,0,0,0,0,0,0,0,0,8]]},
+{"cols":[538750,592650,646500,700400,754300,808200,862050,915950,969900,1023750,1077550,1131500],"rows":[236950,280100,323200,377100,430950,484900,538750,592650,646500,700400,754300,808200,862050,915950,969900,1023750,1077550,1131500],"cells":[
+[14,0,0,0,0,0,0,0,0,0,0,0],
+[9,8,0,0,0,0,0,0,0,0,0,0],
+[51,8,8,8,0,0,0,0,0,0,0,0],
+[41,51,8,8,8,8,0,0,0,0,0,0],
+[41,41,51,8,8,8,8,8,0,0,0,0],
+[24,41,41,51,8,8,8,8,8,8,0,0],
+[8,24,41,41,51,8,8,8,8,8,604,636],
+[0,9,24,41,41,51,8,8,8,8,604,636],
+[0,0,8,24,41,41,51,8,8,8,604,636],
+[0,0,0,8,24,41,41,51,8,8,604,636],
+[0,0,0,0,8,24,41,41,51,8,604,636],
+[0,0,0,0,0,8,24,41,41,51,604,636],
+[0,0,0,0,0,0,8,24,41,41,647,636],
+[0,0,0,0,0,0,0,8,24,41,637,680],
+[0,0,0,0,0,0,0,0,8,24,637,669],
+[0,0,0,0,0,0,0,0,0,8,620,669],
+[0,0,0,0,0,0,0,0,0,0,16,56],
+[0,0,0,0,0,0,0,0,0,0,0,17]]},
+{"cols":[1185400,1239250,1293200,1347050,1400950,1454850,1508700,1562550,1616450,1670400],"rows":[592650,646500,700400,754300,808200,862050,915950,969900,1023750,1077550,1131500,1185400,1239250,1293200,1347050,1400950,1454850,1508700,1562550,1616450,1670400],"cells":[
+[668,700,0,0,0,0,0,0,0,0],
+[668,700,732,765,0,0,0,0,0,0],
+[668,700,732,765,797,829,0,0,0,0],
+[668,700,732,765,797,829,861,893,0,0],
+[668,700,732,765,797,829,861,893,925,957],
+[668,700,732,765,797,829,861,893,925,957],
+[668,700,732,765,797,829,861,893,925,957],
+[712,700,732,765,797,829,861,893,925,957],
+[701,744,732,765,797,829,861,893,925,957],
+[105,137,180,169,201,233,265,297,329,361],
+[57,105,137,180,169,201,233,265,297,329],
+[16,57,105,137,180,169,201,233,265,297],
+[0,16,57,105,137,180,169,201,233,265],
+[0,0,17,57,105,137,180,169,201,233],
+[0,0,0,16,57,105,137,180,169,201],
+[0,0,0,0,17,57,105,137,180,169],
+[0,0,0,0,0,17,57,105,137,180],
+[0,0,0,0,0,0,16,57,105,137],
+[0,0,0,0,0,0,0,16,56,105],
+[0,0,0,0,0,0,0,0,16,57],
+[0,0,0,0,0,0,0,0,0,16]]},
+{"cols":[1724300,1778150,1832050,1885950,1939800,1993700,2047600,2101500,2155350,2209300],"rows":[862050,915950,969900,1023750,1077550,1131500,1185400,1239250,1293200,1347050,1400950,1454850,1508700,1562550,1616450,1670400,1724300,1778150,1832050,1885950,1939800,1993700,2047600,2101500,2155350,2209300],"cells":[
+[989,1021,0,0,0,0,0,0,0,0],
+[989,1021,1053,1086,0,0,0,0,0,0],
+[989,1021,1053,1086,1118,1150,0,0,0,0],
+[989,1021,1053,1086,1118,1150,1182,1214,0,0],
+[393,425,457,490,522,554,586,618,650,70],
+[361,393,425,458,490,522,554,586,618,650],
+[329,361,393,425,458,490,522,554,586,618],
+[297,329,361,393,425,458,490,522,554,586],
+[265,297,329,361,393,425,458,490,522,554],
+[233,265,297,329,361,393,425,458,490,522],
+[201,233,265,297,329,361,393,425,457,490],
+[169,201,233,265,297,329,361,393,425,457],
+[180,169,201,233,265,297,329,361,393,425],
+[137,180,169,201,233,265,297,329,361,393],
+[105,137,180,169,201,233,265,297,329,361],
+[57,105,137,180,169,201,233,265,297,329],
+[17,57,105,137,180,169,201,233,265,297],
+[0,16,57,105,137,180,169,201,233,265],
+[0,0,17,57,105,137,180,169,201,233],
+[0,0,0,16,57,105,137,180,168,201],
+[0,0,0,0,16,57,105,137,180,168],
+[0,0,0,0,0,16,57,105,137,180],
+[0,0,0,0,0,0,16,56,105,137],
+[0,0,0,0,0,0,0,16,56,105],
+[0,0,0,0,0,0,0,0,17,57],
+[0,0,0,0,0,0,0,0,0,17]]}]};
+const TR_NYEXT={read:2025,to:{pay:'EXTENSION REQUEST, PO BOX 4125, BINGHAMTON NY 13902-4125',none:'EXTENSION REQUEST-NR, PO BOX 4126, BINGHAMTON NY 13902-4126'}};
+function trNyExtWork(R){
+const v=function(l){ return trNum(R.v('N201',l)); }, L={'1':v('46'),'2':v('54'),'3':v('55')+v('56')+v('57'),'4a':v('54c'),'4b':v('54d'),'5':v('59')};
+L['4c']=L['4a']+L['4b']; L['6']=L['1']+L['2']+L['3']+L['4c']+L['5']; L['7']=v('76')-trRound(R.a('nyExt')); L['8']=trPos(L['6']-L['7']);
+return {L:L,box:[['NYS tax','1'],['NYC tax','2'],['Yonkers tax','3'],['MCTMT','4c']].filter(function(b){ return L[b[1]]>0; }).map(function(b){ return b[0]; }),paid:trRound(R.a('nyExt'))};
+}
+const TR_NY2104={year:2027,low:107650,top:2263265,
+div:{rate:[58,68,96,100,110],single:[215400,1077550,5000000,25000000],hoh:[269300,1616450,5000000,25000000],married:[323200,2155350,5000000,25000000]},
+std:{single:8000,dep:3100,hoh:11200,qss:16050,mfj:16050,mfs:8000},one:{least:3100,over:2500},ecep:{over:40000},seven:7,many:14,nonwage:1000,neg:{ny:1.85,city:.8,yon:.1675}};
+function trNy2104Year(y){ return TR_NY[y]&&TR_NY2104.year===y+1?y+1:0; }
+function trNy2104Chart(married,high,total){
+const T=TR_NY2104_TABLE[married?'p5':'p6'], at=function(a,x){ let i=-1; a.forEach(function(lo,k){ if(x>=lo) i=k; }); return i; }; if(total<TR_NY2104.low||total>TR_NY2104.top) return null;
+const S=T[at(T.map(function(s){ return s.cols[0]; }),total)], r=at(S.rows,high); return r<0?null:S.cells[r][at(S.cols,total)]||null;
+}
+function trNyCents(x){ return Math.round(x*100+1e-6)/100; }
+function trNy2104Work(I){
+const K=TR_NY2104, st=I.status, married=st==='mfj'||st==='mfs', L={}, n0=function(x){ return x>0?x:0; }, thousand=function(x){ return Math.floor(n0(x)/1000); };
+const jobs=(I.jobs||[]).map(function(q,i){ return {who:q.who==='spouse'?'spouse':'you',name:q.name||'',pay:n0(q.pay),per:n0(q.per),n:i}; }).filter(function(q){ return q.pay>0&&(married||q.who==='you'); }).sort(function(a,b){ return b.pay-a.pay||a.n-b.n; }), many=jobs.length>1;
+L['6']=n0(I.deps); ['7','8','9'].forEach(function(k){ L[k]=I.has&&I.has[k]?1:0; }); ['10','11','12'].forEach(function(k){ L[k]=I.has&&I.has[k]?3:0; }); L['13']=I.city?2:0;
+const tops=K.div[married?'married':st==='hoh'?'hoh':'single'], a=n0(I.agi), by=K.div.rate[a<tops[0]?0:a<=tops[1]?1:a<=tops[2]?2:a<=tops[3]?3:4]; L['14']=Math.round(n0(I.other)/by);
+L['15']=st==='hoh'&&!many?2:0; L['16']=thousand(I.adj);
+L['24']=n0(I.ecep); L['25']=n0(L['24']-K.ecep.over); L['26']=trNyCents(L['25']*.05); L['27']=trNyCents(L['25']*.05*.935); L['28']=Math.floor(L['25']*.05*.935/65+1e-9); L['17']=L['28'];
+L['20']=n0(I.item); L['21']=L['20']?st==='single'&&I.dep?K.std.dep:K.std[st]:0; L['22']=n0(L['20']-L['21']); L['23']=thousand(L['22']); L['18']=L['23'];
+L['19']=0; for(let k=6;k<=18;k++) L['19']+=L[k]; L['29']=L['6']; L['30']=L['15']+L['16']+L['17']+L['18']; L['31']=L['29']+L['30'];
+const W={status:st,married:married,jobs:jobs,L:L,by:by,red:[],plain:false,chart:0,why:'',total:jobs.reduce(function(t,q){ return t+q.pay; },0),forms:[]};
+W.plain=st==='single'&&!many&&!L['6']&&!L['14']&&!L['17']&&!L['18']&&!['7','8','9','10','11','12'].some(function(k){ return L[k]; });
+const mine=jobs.filter(function(q){ return q.who==='you'; }).reduce(function(t,q){ return t+q.pay; },0), both=jobs.some(function(q){ return q.who==='spouse'; })&&mine>0;
+if(I.dep&&mine>K.one.least) W.red.push(['dep',thousand(mine-K.one.over)]);
+if(I.nonwage>K.nonwage) W.red.push(['nonwage',thousand(I.nonwage)]);
+if(many&&W.total<K.low&&!married) W.red.push(['jobs',K.seven]);
+if(many&&W.total>=K.low){ const c=trNy2104Chart(married,jobs[0].pay,W.total); if(c==null) W.why=W.total>K.top?'over':'blank'; else W.chart=c; }
+const box=married?(many&&both&&W.total<K.low?'Married, but withhold at higher single rate':'Married'):'Single or Head of household', less=W.red.reduce(function(t,r){ return t+r[1]; },0);
+(jobs.length?jobs:[{who:'you',name:'',pay:0,per:0}]).forEach(function(q,i){
+const f={who:q.who,name:q.name,pay:q.pay,per:q.per,box:box,'1':0,'2':I.city?0:null,'3':0,'4':0,'5':0,wk:{'3':0,'4':0,'5':0}}; W.forms.push(f); if(i) return;
+const n=(W.plain?0:L['19'])-less, c=(W.plain?0:L['31'])-less; f['1']=n0(n); if(I.city) f['2']=n0(c); f.n=n; f.c=I.city?c:0;
+const under=n<0?-n*K.neg.ny:0; f.wk['3']=trNyCents(under+W.chart); f.wk['4']=I.city&&c<0?trNyCents(-c*K.neg.city):0; f.wk['5']=I.yon?trNyCents(under*K.neg.yon):0;
+['3','4','5'].forEach(function(k){ f[k]=trNyCents(f.wk[k]*(q.per?52/q.per:1)); }); });
+return W;
+}
+function trNyxCan(K,R){ return !!(R&&R.N&&K&&K.forms&&K.forms.N201); }
+function trNyxStand(K){ const w=function(l){ return trAmendWas(K)('N201',l); }; return K.ny?{paid:trPos(K.ny.paid),over:trPos(K.ny.over)}:{paid:trPos(w('62')-w('76')),over:w('77')}; }
+function trNyxWork(K,R,o){
+const was=function(l){ return trAmendWas(K)('N201',l); }, now=function(l){ return trNum(R.v('N201',l)); }, L={'59':was('59'),'60':was('60')};
+L['61']=now('46')+now('58')+L['59']+L['60']; L['62']=L['61']; L['76']=trPos(o.paid); L['77']=now('76')+L['76']; L['78']=trPos(o.over); L['78a']=was('79'); L['79']=L['77']-L['78'];
+L['80']=trPos(L['79']-L['62']); L['81']=trPos(L['62']-L['79']); return L;
+}
+function trNyxDiff(K,X){
+const now=trAmendSnap(X), was=K.forms||{}, D={add:[],chg:[],same:[],gone:[],moved:false}, w=trAmendWas(K);
+X.forms.forEach(function(f){ if(f.ws||!f.st) return; const a=(was[f.form]||{})[f.k||''], how=!a?'add':trAmendSame(a,now.forms[f.form][f.k||''])?'same':'chg'; if(how!=='same') D.moved=true; if(f.form!=='N201') D[how].push(f); });
+Object.keys(was).forEach(function(id){ const f=TR_FORMS[id]; if(f&&f.st) Object.keys(was[id]).forEach(function(k){ if(!(now.forms[id]||{})[k]){ D.gone.push(f.name); D.moved=true; } }); });
+D.held=['59','60'].filter(function(l){ return w('N201',l)!==trNum(X.R.v('N201',l)); }); if(String(K.status||'')!==now.status||!trAmendDepsSame(K.deps,now.deps)) D.moved=true; return D;
+}
+function trNyxNext(o,L){ return {paid:trPos(o.paid)+L['81'],over:trPos(o.over)+L['80']}; }
+const TR_NYFOOT='The Ledger: for you, not for New York State. Do not send this page.', TR_NYFOOT4='The Ledger: for you, not for your employer. Do not hand in this page.', TR_NYGET='Get the form at tax.ny.gov. Its name for a search there is ';
+function trNyRow(k,w,n){ return ['Line '+k+': '+w,typeof n==='number'?trDol(n):n]; }
+function trNyExtSay(X,P){
+const R=X.R, y=R.year, C=TR_C[y], W=trNyExtWork(R), L=W.L, pay=L['8']>0, who=trBothNames(R,trPrintWho(X.F,P)), steps=[];
+const rows=[['The boxes to mark: '+(W.box.length?trAnd(W.box):'none, there being no tax on any of the four'),''],trNyRow('1','Sales and use tax',L['5']),trNyRow('2','Total payment',L['8'])];
+const sheet=[['1','New York State income tax liability (Form IT-201, line 46)'],['2','New York City income tax liability (line 54)'],['3','Yonkers income tax liability (lines 55, 56 and 57)'],['4a','MCTMT liability in Zone 1 (line 54c)'],['4b','MCTMT liability in Zone 2 (line 54d)'],['4c','Total MCTMT liability'],
+['5','Sales and use tax due (line 59)'],['6','Total taxes'],['7','Tax already paid (line 76, without what was paid with Form IT-370)'],['8','Total payment: line 6 less line 7, and not below zero']].map(function(q){ return trNyRow(q[0],q[1],L[q[0]]); });
+steps.push('Read the worksheet against what you know of your year. If a paper is still to come, add it on Prepare as an estimate and make this file again. "If you underestimate the balance due, you may be subject to penalties."');
+steps.push(TR_NYGET+'IT-370. See that it is the '+y+' form and that its lines read as these do, and copy the figures onto it in black ink, with your name'+(R.joint?'s':'')+', address and whole social security number'+(R.joint?'s':'')+': "If you do not provide your entire Social Security number, this extension may be invalidated and your payment may not be properly applied to your account."'+(R.mfs?' "Do not include your spouse\'s Social Security number (SSN) or name on your separate Form IT-370."':''));
+if(pay) steps.push('Pay '+trDol(L['8'])+' with it, all of it: "To obtain an extension of time to file, you must make full payment of the properly estimated tax balances due." By check, make it out to New York State Income Tax, and write the last four digits of your social security number and "'+y+' Income Tax" on it. For other ways to pay, see tax.ny.gov (search: pay).');
+else steps.push('Nothing is due with it by this estimate. The form still has to be filed to have the time.');
+steps.push('Have it in by '+trSayDay(C.due)+': after that day "the application will not be accepted". By mail '+(pay?'with a check':'with no payment')+', to '+(pay?TR_NYEXT.to.pay:TR_NYEXT.to.none)+'.');
+steps.push('If you are out of the country and need four more months than the two you have by right, enter special condition code E3, and file it by '+trSayDay(C.away)+'. If your spouse died within 30 days before the due date and you have the 90 days that gives, the code is D9.');
+steps.push('It gives until '+trSayDay(C.ext)+' to file, and no more time to pay. When you file, type what you paid with it on Prepare, under New York, as paid with a New York extension: it goes on Form IT-201, line 75.');
+steps.push('The federal extension is another form. New York says: "Do not submit a copy of the federal extension form. We will not accept it in place of Form IT-370 and your due date will not be extended."');
+return {year:y,who:who,rows:rows,sheet:sheet,steps:steps,L:L,box:W.box,paid:W.paid};
+}
+function trNyExtBlocks(S){
+const B=[{big:'More time to file your '+S.year+' New York return: Form IT-370'}]; if(S.who) B.push({who:S.who});
+B.push({p:'These pages are the Ledger\'s, for you. Do not send them. They give the figures of the state\'s Form IT-370, the application for six more months to file, worked from this return as it stands today, to copy onto the form.'});
+B.push({p:'New York had not put out its '+S.year+' form or instructions when this was made. The rules, the addresses and the words quoted here are those of '+TR_NYEXT.read+': read the '+S.year+' ones before you send it, and where they differ, they are right.'});
+B.push({h:'What goes on the form'}); S.rows.forEach(function(r){ B.push({row:r}); }); if(S.paid) B.push({p:'Prepare has '+trDol(S.paid)+' as paid already with a New York extension. It is not taken off here: line 2 is the whole payment that goes with the form.'});
+B.push({h:'The worksheet behind it, which you keep'}); S.sheet.forEach(function(r){ B.push({row:r}); });
+B.push({h:'Before you send it'}); S.steps.forEach(function(s,i){ B.push({li:s,n:i+1}); }); return B;
+}
+const TR_NY2104_HAS=[['7','a college tuition credit','68'],['8','the New York State household credit','40'],['9','the real property tax credit','67'],['10','the child and dependent care credit','64'],['11','the earned income credit','65'],['12','the Empire State child credit','63']];
+function trNy2104Status(X,P){ const v=String(((P||{}).ny2104||{}).status||''); return TR_W4_STATUS.some(function(o){ return o[0]===v; })?v:trW4Stay(X)[0]; }
+function trNy2104Typed(X,P){
+const R=X.R, y=R.year+1, st=trNy2104Status(X,P), wed=st==='mfj'||st==='mfs', B=trW4Base(X), v=function(l){ return trNum(R.v('N201',l)); }, out=[], yes=[['yes','Yes']], s=function(n){ return n>0?String(trRound(n)):''; };
+const w=function(k,g,label,kind,dflt,o){ out.push(Object.assign({at:['ny2104'].concat(k),g:g,label:label,kind:kind,dflt:dflt||''},o||{})); }; let g='You in '+y;
+w(['status'],g,'Filing status you expect for '+y,'pick','',{of:TR_W4_STATUS,none:'The same as on your '+R.year+' return, if nothing changes it',redraw:1});
+w(['agi'],g,'New York adjusted gross income you expect for '+y+'. It starts as line 33 of your '+R.year+' Form IT-201','money',s(v('33')));
+w(['city'],g,'Will you live in New York City for any part of '+y+'?','pick',trCityAny(R)?'yes':'',{of:yes,none:'No'}); w(['yon'],g,'Will you live in Yonkers?','pick',R.people.some(function(q){ return R.a('yonMonths_'+q)>0; })?'yes':'',{of:yes,none:'No'});
+if(!wed) w(['dep'],g,'Can someone else claim you as a dependent?','pick',R.yes('depYou')?'yes':'',{of:yes,none:'No'});
+g='Jobs held at the same time in '+y;
+B.jobs.filter(function(q){ return wed||q.who==='you'; }).forEach(function(q){ const n=(q.name||'A job')+(q.who==='spouse'?' (your spouse\'s)':''); w(['jobs',q.id,'pay'],g,n+': pay expected for '+y+'; 0 if it will not be held','money',String(q.pay)); w(['jobs',q.id,'per'],g,n+': pay periods a year (weekly 52, every other week 26, twice a month 24, monthly 12)','count',''); });
+['1','2'].forEach(function(id){ w(['more',id,'pay'],g,'Another job: pay expected for '+y,'money',''); w(['more',id,'per'],g,'That job\'s pay periods a year','count',''); if(wed) w(['more',id,'who'],g,'Whose job that is','pick','',{of:[['spouse','Your spouse\'s']],none:'Yours'}); });
+g='Dependents and credits you expect for '+y;
+w(['deps'],g,'Dependents you will claim on your state return, not yourself or your spouse (line 6)','count',s(trNyDeps(R)));
+TR_NY2104_HAS.forEach(function(q){ w(['has',q[0]],g,'Do you expect '+q[1]+' (line '+q[0]+')?','pick',v(q[2])>0?'yes':'',{of:yes,none:'No'}); });
+w(['other'],g,'Any other New York credits you expect, in dollars (line 14)','money','');
+g='Deductions and other income you expect for '+y;
+w(['adj'],g,'Federal adjustments to income, such as deductible IRA contributions (line 16)','money',s(v('18'))); w(['item'],g,'New York itemized deductions, if you will itemize (line 20: Form IT-196, line 49)','money',s(R.v('N201','34i')?v('34'):0));
+w(['ecep'],g,'Pay from an employer who chose to pay the state\'s employer compensation expense tax (line 24); most have not','money','');
+w(['nonwage'],g,'Income other than wages that you will make no estimated tax payments for'+(B.notJobs>0?'. On your '+R.year+' return, income other than wages came to '+trDol(B.notJobs)+(trNyPaid(R).length?', and you made estimated payments':''):''),'money',trNyPaid(R).length?'':s(B.notJobs));
+return out;
+}
+function trNy2104In(X,P){
+const rows=trNy2104Typed(X,P), B=trW4Base(X), by={}, bad=[]; rows.forEach(function(q){ by[q.at.slice(1).join('|')]=q; }); const raw=function(k){ return by[k]?String(trTypedGet(P,by[k])).trim():''; }, no=function(k){ bad.push(by[k]); return 0; };
+const money=function(k){ const s=raw(k), n=s?trTypedMoney(s):0; return n==null?no(k):n; }, count=function(k){ const s=raw(k); return !s?0:/^\d{1,3}$/.test(s)?Number(s):no(k); }, yes=function(k){ return raw(k)==='yes'; }, jobs=[], has={};
+rows.forEach(function(q){ const k=q.at[1], id=q.at[2]; if(q.at[3]!=='pay') return; const b=k==='jobs'?B.jobs.filter(function(z){ return z.id===id; })[0]:null; jobs.push({who:b?b.who:raw('more|'+id+'|who')==='spouse'?'spouse':'you',name:b?b.name:'',pay:money(k+'|'+id+'|pay'),per:count(k+'|'+id+'|per')}); });
+TR_NY2104_HAS.forEach(function(q){ has[q[0]]=yes('has|'+q[0]); });
+return {bad:bad,I:{status:trNy2104Status(X,P),agi:money('agi'),deps:count('deps'),has:has,city:yes('city'),yon:yes('yon'),other:money('other'),adj:money('adj'),ecep:money('ecep'),item:money('item'),nonwage:money('nonwage'),dep:yes('dep'),jobs:jobs}};
+}
+function trNyPay(n){ return n?'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'leave empty'; }
+function trNy2104Say(X,P){
+const R=X.R, y=TR_NY2104.year, In=trNy2104In(X,P), I=In.I, W=trNy2104Work(I), L=W.L, Q=trPrintWho(X.F,P), top=W.forms[0], many=W.jobs.length>1, notes=[], steps=[], q=function(n){ return n===1?'one allowance':n+' allowances'; };
+const forms=W.forms.map(function(f){ const who=f.who==='spouse'?Q.spouse.name||'your spouse':Q.you.name||'you', per=f.per?' each pay period':' a week';
+return {title:'The form for '+(f.name||'the job')+(f.pay?', '+trDol(f.pay)+' a year':'')+': '+who,rows:[['Mark the box: '+f.box,''],['Resident of New York City: '+(I.city?'Yes':'No')+'. Resident of Yonkers: '+(I.yon?'Yes':'No')+'.',''],trNyRow('1','Allowances for New York State and Yonkers',String(f['1'])),trNyRow('2','Allowances for New York City',f['2']==null?'leave empty':String(f['2'])),
+trNyRow('3','More to hold back for New York State'+per,trNyPay(f['3'])),trNyRow('4','More for New York City'+per,trNyPay(f['4'])),trNyRow('5','More for Yonkers'+per,trNyPay(f['5']))]}; });
+const words={'6':'Dependents','7':'College tuition credit','8':'New York State household credit','9':'Real property tax credit','10':'Child and dependent care credit','11':'Earned income credit','12':'Empire State child credit','13':'New York City school tax credit','14':'Other credits: '+trDol(I.other)+' divided by '+W.by,'15':'Head of household status and only one job',
+'16':'Federal adjustments to income: '+trDol(I.adj)+' divided by $1,000','17':'Employer compensation expense tax (line 28)','18':'Itemized deductions (line 23)','19':'Lines 6 through 18','20':'New York itemized deductions','21':'Standard deduction','22':'Line 20 less line 21','23':'Line 22 divided by $1,000','24':'Pay from that employer','25':'Line 24 less $40,000','26':'Line 25 times 0.05','27':'Line 26 times 0.935','28':'Line 27 divided by 65','29':'Line 6 again','30':'Lines 15 through 18','31':'Lines 29 and 30'};
+const cash={'20':1,'21':1,'22':1,'24':1,'25':1,'26':1,'27':1}, sheet=Object.keys(words).filter(function(k){ return L[k]||k==='19'||k==='31'&&I.city; }).map(function(k){ return trNyRow(k,words[k],cash[k]?(L[k]%1?trNyPay(L[k]):trDol(L[k])):String(L[k])); });
+if(W.plain) notes.push('Lines 1 and 2 are 0 by the form\'s own note: "Single taxpayers with one job and zero dependents, enter 0 on lines 1 and 2 (if applicable)."'+(L['19']?' The worksheet by itself would come to '+q(L['19'])+'.':''));
+W.red.forEach(function(r){ if(r[1]) notes.push(r[0]==='jobs'?'Taken off lines 1 and 2: seven. Your combined wages are under '+trDol(TR_NY2104.low)+', and the instructions have you "reduce the number of allowances by seven on line 1 and line 2 (if applicable) on the certificate you file with your employer for your higher-paying job".'
+:r[0]==='nonwage'?'Taken off lines 1 and 2: '+r[1]+', "one for each $1,000 of nonwage income" of the '+trDol(I.nonwage)+' you expect with no estimated tax payments. Or pay estimated tax, empty that field and make this file again.'
+:'Taken off lines 1 and 2: '+r[1]+'. Someone else can claim you, and the instructions have you "reduce your withholding allowances by one for each $1,000 of income over $2,500".'); });
+if(top.n<0||top.c<0) notes.push('The count came to less than nothing ('+[top.n<0?top.n+' for the state':'',top.c<0?top.c+' for the city':''].filter(Boolean).join(', ').replace(/-/g,'\u2212')+'), so 0 is entered and money is asked for instead: $1.85 a week for the state'+(I.city?' and $0.80 for the city':'')+' for each, and for a Yonkers resident 16.75% of the state\'s amount.');
+if(W.chart) notes.push('On line 3, '+trDol(W.chart)+' a week is from the chart in '+(W.married?'Part 5':'Part 6')+' of the instructions, by the highest wage, '+trDol(W.jobs[0].pay)+', and the wages together, '+trDol(W.total)+'.');
+if(W.chart&&W.married&&W.jobs[0].pay>=236950&&W.jobs[0].pay<280100&&W.total<538750) notes.push('The row of the chart it was read from is labelled "$236,950-$236,949" on the state\'s page. It stands between a row that ends at $236,949 and one that begins at $280,100, and was read as the row between them.');
+if(W.chart===70&&!W.married&&W.total>=2209300) notes.push('That figure is far below the ones beside it in the state\'s chart ($650 and $618), and may be a misprint there. Ask the Tax Department, 518-457-5181, before you rely on it.');
+if(W.why) notes.push(W.why==='over'?'Your combined wages are over '+trDol(TR_NY2104.top)+', which the charts do not cover: nothing is on line 3 for having more than one job. "If one of these instances applies to you and you would like to request additional withholding from your wages, contact the Tax Department for assistance".':'The chart has no figure for those wages, so nothing is on line 3 for having more than one job. Ask the Tax Department, 518-457-5181.');
+if(I.status==='qss') notes.push('The form has no box for a qualifying surviving spouse. The Ledger marks the one for someone who is not married, which holds more back.'); if(I.status==='mfs') notes.push('If you are legally separated, mark the Single or Head of household box: type Single above as the filing status, and make this file again.');
+In.bad.forEach(function(b){ notes.push('What was typed for "'+b.label.split(/[:.(]/)[0].trim()+'" could not be read, and nothing was counted for it.'); });
+steps.push(TR_NYGET+'IT-2104. See that it is the '+y+' form, and copy the figures onto it, one form for each job, with name, address and social security number.');
+if(many) steps.push('All the allowances are on the form of the highest paying job and none on the others. "If you claim all your allowances at your higher-paying job and zero allowances at the lower-paying job, your withholding will better match your total tax liability."');
+if([top['3'],top['4'],top['5']].some(Boolean)) steps.push(top.per?'Lines 3 to 5 are for '+top.per+' pay periods a year. The instructions\' amounts are by the week, and were multiplied by 52 and divided by '+top.per+'.':'Lines 3 to 5 are by the week. You typed no pay periods for that job: "if you are paid biweekly, you must double the amounts". Type them, and make this file again.');
+steps.push('Sign and date it and give it to the employer, not to the state. "Employee: Give this form to your employer and keep a copy for your records."'+(top['1']>TR_NY2104.many?' "If you claim more than 14 allowances, your employer must send a copy of your Form IT-2104 to the New York State Tax Department. You may then be asked to verify your allowances."':''));
+steps.push('Make it again when your life or your pay changes. If you will owe no New York tax at all, exemption is another form: "You cannot use Form IT-2104 to claim exemption from withholding."');
+return {year:y,who:Q.you.name,forms:forms,sheet:sheet,notes:notes,steps:steps,W:W,In:In};
+}
+function trNy2104Blocks(S){
+const B=[{big:'New York\'s Form IT-2104 for '+S.year+': state tax held back from pay'}]; if(S.who) B.push({who:S.who});
+B.push({p:'These pages are the Ledger\'s, for you. Do not hand them in. They give the figures of the state\'s "Employee\'s Withholding Allowance Certificate" ('+S.year+'), by the worksheet and charts of its instructions, from this return and what you typed of next year.'});
+S.forms.forEach(function(f){ B.push({h:f.title}); f.rows.forEach(function(r){ B.push({row:r}); }); }); B.push({h:'The worksheet'}); S.sheet.forEach(function(r){ B.push({row:r}); });
+if(S.notes.length){ B.push({h:'How the lines were come to'}); S.notes.forEach(function(s){ B.push({li:s}); }); } B.push({h:'Before you hand it in'}); S.steps.forEach(function(s,i){ B.push({li:s,n:i+1}); }); return B;
+}
+function trNyxTyped(X,P,K){
+const S=trNyxStand(K), g='Form IT-201-X', s=function(n){ return n>0?String(trRound(n)):''; };
+return [{at:['nyx','paid'],g:g,label:'Tax paid for '+X.R.year+' with the state return as it was filed, and since. No interest or penalties (line 76)',kind:'money',dflt:s(S.paid)},
+{at:['nyx','over'],g:g,label:'Overpayment the return showed when it was filed, or as the Tax Department changed it (line 78)',kind:'money',dflt:s(S.over)},
+{at:['nyx','why'],g:g,label:'What changed and why, for line 83n',kind:'text',dflt:''}];
+}
+function trNyxIn(X,P,K){ const S=trNyxStand(K), o={bad:[],why:''}; trNyxTyped(X,P,K).forEach(function(q){ const k=q.at[1], t=String(trTypedGet(P||{},q)).trim(); if(k==='why'){ o.why=t; return; } const n=t?trTypedMoney(t):0; if(n==null){ o.bad.push(q); o[k]=S[k]; } else o[k]=n; }); return o; }
+function trNyxSay(X,P,K){
+const R=X.R, F=X.F, y=R.year, C=TR_C[y], o=trNyxIn(X,P,K), L=trNyxWork(K,R,o), D=trNyxDiff(K,X), Fd=trAmendDiff(K,X), was=trAmendWas(K), copy=((K.forms.N201||{})['']||{}), form=X.forms.filter(function(f){ return f.form==='N201'; })[0], notes=[], steps=[];
+const names=function(A){ return trAnd(A.map(function(f){ const who=trCopySay(R,f); return f.name+(who?' ('+who+')':''); })); }, fig=function(x,v){ return trFigure([x[0],x[1],v===1&&x[3]==='b'?true:v==='no limit'?Infinity:v==null?(x[3]==='t'?'':0):v,x[3],x[4]]); };
+const past=['76','77','78','78a','78b','79','80','81'], own=['59','60','61','62'], rows=(form?form.lines:[]).filter(function(x){ return past.indexOf(x[0])<0&&trLabel(TR_FORMS.N201,x)!==''; }).map(function(x){ return ['Line '+trLabel(TR_FORMS.N201,x)+': '+x[1],fig(x,copy[x[0]]),fig(x,own.indexOf(x[0])>=0?L[x[0]]:trAmendKeep(x[2]))]; }).filter(function(r){ return r[1]||r[2]; });
+const one=[trNyRow('76','Amount paid with original return, plus additional tax paid after your original return was filed',L['76']),trNyRow('77','Total payments: add lines 63 through 76',L['77']),trNyRow('78','Overpayment, if any, as shown on original return',L['78']),trNyRow('78a','Amount from original Form IT-201, line 79',L['78a']),trNyRow('79','Subtract line 78 from line 77',L['79']),
+L['80']?trNyRow('80','Your refund',L['80']):trNyRow('81','Amount you owe, before interest',L['81'])];
+if(D.held.length) notes.push((D.held.length>1?'Lines 59 and 60 are':'Line '+D.held[0]+' is')+' as it was when the return was filed, though Prepare has another figure now: "You must enter the same amount of sales and use tax and voluntary contributions from your original return; you cannot change these amounts." More use tax is paid with Form ST-141, and use tax is asked back with Form AU-11.');
+if(was('N201','81')) notes.push('The return as filed had '+trDol(was('N201','81'))+' of estimated tax penalty on its line 81. The amended form has no line for it'+(was('N201','77')?': it was taken off the overpayment that line 78 starts from, so line 79 is that much too high, and the state can be expected to keep it back from a refund.':', and line 76 starts without it.'));
+o.bad.forEach(function(q){ notes.push('What was typed for line '+(q.at[1]==='paid'?'76':'78')+' is not an amount: the Ledger\'s own figure was used.'); });
+const moved=(form?trAmendMoved(K,form):[]).map(function(r){ return r[0]; }), any=function(A){ return A.some(function(l){ return moved.indexOf(l)>=0; }); }, why=[]; if(any(['1'])) why.push('83d, Wages'); if(any(['40','41','42','53','63','64','65','66','67','68','69','69a','70','70a','71'])) why.push('83j, Credit claim');
+const fed=Fd.add.length+Fd.chg.length+Fd.gone.length>0||Fd.status||Fd.deps, top=['Item D1, whether you are filing an amended federal return: '+(fed?'Yes, if you file the Form 1040-X that the Forms step of Prepare also makes. Something of your federal return changed.':'No, unless you file one. No figure of your federal return changed.'),
+'Item G: "If you entered any special condition codes on your original return, enter the same codes."','Line 83, the reasons: '+(why.length?'by what moved, '+trAnd(why)+'; and ':'')+'83n, Other, for anything the boxes do not name, with your explanation'+(o.why?':':'. Nothing was typed for it.')];
+if(String(K.status||'')!==String(F.filing||'')) top.unshift('Item A, your filing status, changed: '+((TR_FS[K.status]||{}).name||'none')+' when it was filed, '+((TR_FS[F.filing]||{}).name||'none')+' now.');
+if(!trAmendDepsSame(K.deps,trAmendDeps(R))) top.splice(top.length-1,0,'Item H, the dependents: list everyone you claim now.');
+const mod=D.chg.concat(D.add), owe=L['81'], back=L['80'], by=trAmendBy(K.on0||K.on,C.due), withIt=typeof trNyWith==='function'?trNyWith(R,1):'';
+steps.push(TR_NYGET+'IT-201-X. See that it is the '+y+' form and that each line reads as these do; where it reads differently, the form is right. Copy the figures onto all six pages, and sign it.');
+steps.push('Fill in again whatever form of the state\'s goes behind it'+(mod.length?'. Changed or new, with "Amended" written across the top: '+names(mod):'')+'. '+(D.same.length?'As they were, and sent again: '+names(D.same)+'. ':'')+(D.gone.length?'No longer in it: '+trAnd(D.gone)+'. ':'')+withIt+' "If you do not submit all the necessary forms with your amended return, we will adjust your return and disallow the amounts claimed on the missing forms."');
+steps.push('Leave out the return it takes the place of: "Do not submit a copy of your original Form IT-201, IT-203, or IT-195 with your amended Form IT-201-X."'+(fed?' Put in a copy of your federal Form 1040-X, and of each federal schedule that changed.':''));
+if(owe) steps.push('Pay '+trDol(owe)+' with it, and the interest: "If your amended return shows a balance due, include the interest amount on line 81." The state\'s calculator works it (tax.ny.gov, search: interest), or 518-457-5181.'+(owe>1?' With a check, put in Form IT-201-V; make it out to New York State Income Tax, with the last four digits of your social security number and "'+y+' Income Tax".':''));
+steps.push('Mail it to STATE PROCESSING CENTER, '+(owe?'PO BOX 15555, ALBANY NY 12212-5555 with a check, or PO BOX 61000, ALBANY NY 12261-0001 if you pay another way':'PO BOX 61000, ALBANY NY 12261-0001')+'.');
+steps.push((fed?'Send it soon after the federal one: if that changes your federal income, or some of its credits, "you must file an amended New York State return within 90 days of the date you amend your federal return". ':'')+(back&&by?'The time to ask for the refund is limited: "Generally, you must file Form IT-201-X within three years of the date you filed the original return or within two years of the date you paid the tax, whichever is later." By the first of those, that is '+trSayDay(by)+'.':''));
+steps.push('Keep a copy. When both are in the mail, press "I filed this amended return" on the Forms step: the Ledger then keeps the state return as amended too.');
+return {year:y,who:trBothNames(R,trPrintWho(F,P)),on:K.on,n:Number(K.n)||0,top:top,why:o.why,rows:rows,one:one,notes:notes,steps:steps.filter(Boolean),forms:mod,L:L,D:D};
+}
+function trNyxBlocks(S){
+const B=[{big:'Your amended '+S.year+' New York return: Form IT-201-X'}]; if(S.who) B.push({who:S.who});
+B.push({p:'These pages are the Ledger\'s, for you. Do not send them. They give the figures of the state\'s Form IT-201-X, to copy onto the form. "Complete your Form IT-201-X as if you are filing your return for the first time": it has no columns for what changed. The first column below is the return '+(S.n?'as last amended':'as filed')+' on '+trSayDay(S.on)+', to check against; the second is what goes on the form.'});
+B.push({p:'The rules are those of the state\'s '+S.year+' instructions for it. Its blank '+S.year+' form was not out when this was made: the names of lines 77 to 79 are those of the '+(S.year-1)+' form.'});
+B.push({h:'The top of the form, and line 83'}); S.top.forEach(function(s){ B.push({li:s}); }); if(S.why) B.push({p:S.why,in:1});
+B.push({h:'Lines 1 to 75'}); B.push({row:['','As filed','On the form']}); S.rows.forEach(function(r){ B.push({row:r}); }); B.push({h:'Lines 76 to 81'}); S.one.forEach(function(r){ B.push({row:r}); }); S.notes.forEach(function(s){ B.push({li:s}); });
+B.push({h:'Before you send it'}); S.steps.forEach(function(s,i){ B.push({li:s,n:i+1}); });
+S.forms.forEach(function(f,i){ if(!i) B.push({page:1}); B.push({h:f.name+': '+f.title}); B.push({p:'Changed or new. Its figures:'}); f.lines.forEach(function(x){ const v=trFigure(x); if(v) B.push({row:[(x[4]!==''&&/^\d/.test(x[4]||x[0])?'Line '+(x[4]||x[0])+': ':'')+x[1],v]}); }); });
+return B;
+}
+const TR_NYPAPER={
+nyext:{title:'More time for New York: Form IT-370',file:function(y){ return 'Form-IT-370-'+y; },typed:function(){ return []; },say:trNyExtSay,blocks:trNyExtBlocks,
+about:function(y){ return 'Form IT-370 asks New York for more time to file, until '+esc(trSayDay(TR_C[y].ext))+'. It gives no more time to pay. The file has the form\u2019s figures, worked from your return as it stands today, to copy onto the state\u2019s form, and where to send it. There is nothing to type.'; }},
+ny2104:{title:'Form IT-2104 for '+TR_NY2104.year,file:function(y){ return 'Form-IT-2104-'+(y+1); },typed:trNy2104Typed,say:trNy2104Say,blocks:trNy2104Blocks,
+about:function(y){ return 'Form IT-2104 tells an employer how much New York tax to hold back from your pay in '+(y+1)+'. Each field below starts as your '+y+' return has it: change the ones that will be different, or empty them. The file has the form\u2019s figures for each job, to copy onto the state\u2019s form.'; }},
+nyx:{title:'Amend it: Form IT-201-X',file:function(y){ return 'Form-IT-201-X-'+y; },typed:trNyxTyped,say:trNyxSay,blocks:trNyxBlocks,
+about:function(){ return 'New York\u2019s amended return is filled in whole, as if for the first time. The file has every figure of Form IT-201-X beside the return as you filed it, to copy onto the state\u2019s form, and lists what goes in with it.'; }}};
+const TR_NYKEEP=' What you type here stays in this window: it is not saved, backed up or synced, and it is gone when the page is closed.';
+function trNyWhyNot(y,X,what){
+if(!X||!X.R||!X.R.N) return 'This is for a return with a full year in New York.';
+if(what==='ny2104') return !trNy2104Year(y)?'The Ledger does not have the Form IT-2104 that follows this return.':trW4Gone(X.F)?'A Form IT-2104 is for pay still to come: none is made of this return.':'';
+if(what==='nyx') return !trAmendCan(y)||!trAmendKept(y)?'An amended return is worked from the return as it was filed: tell the Ledger first that this one was.':!trNyxCan(trAmendKept(y),X.R)?'The return as it was filed had no New York return in it, so there is none to amend.':'';
+return '';
+}
+function trNyMake(what,X,P,K){ const D=TR_NYPAPER[what], say=D.say(X,P,K), pages=trLay(D.blocks(say),'',what==='ny2104'?TR_NYFOOT4:TR_NYFOOT); return {say:say,list:[{pages:pages}],mine:pages.length}; }
+function trNyRowsHtml(y,X){
+if(!X||!X.R||!X.R.N) return ''; const K=trAmendCan(y)?trAmendKept(y):null, row=function(act,name,words){ return '<div class="trprintrow trnyrow">'+trBtn(act,name,{cls:'btn ghost sm'})+'<span class="mut">'+words+'</span></div>'; };
+return row('printnyext','\u23f3 More time for New York: Form IT-370','New York does not take the federal extension. A PDF of the figures its own form asks for, what to pay with it by '+esc(trSayDay(TR_C[y].due))+', and where to send it.')
++(trNyWhyNot(y,X,'ny2104')?'':row('printny2104','\ud83d\udcdd Next year\u2019s pay: Form IT-2104','The state\u2019s own certificate for '+(y+1)+', which tells an employer how much New York tax to hold back: a PDF of its figures for each job, by the state\u2019s worksheet and charts.'))
++(K&&trNyxCan(K,X.R)&&trNyxDiff(K,X).moved?row('printnyx','\u270f\ufe0f Amend it: Form IT-201-X','Your state return has changed since it was filed. A PDF of every figure of the amended return beside the one you filed, with what to pay or get back.'):'');
 }
 const TR_FROM_OLD={'W-2':'w2','1099-INT':'1099int','1099-DIV':'1099div','1099-NEC':'1099nec','1099-MISC':'1099misc','1099-R':'1099r','1099-B':'1099b','1098':'1098'};
 function trFromOld(d){
@@ -4779,7 +5153,7 @@ const print=TR_PAPER[y]&&fed.length?'<div class="trprintrow">'+trBtn('print','\u
 +(TR_PAPER[y]['4868']?'<div class="trprintrow">'+trBtn('printext','\u23f3 More time to file: Form 4868',{cls:'btn ghost sm'})+'<span class="mut">Not ready by '+esc(trSayDay((TR_C[y]||{}).due))+'? A PDF of the IRS\u2019s own Form 4868, filled in from this return, asks for six more months to file. It gives no more time to pay.</span></div>':'')
 +(trW4Year(y)&&trW4Gone(X.F)?'<p class="mut trsmall trw4none">No Form W-4 for '+trW4Year(y)+' is made of this return: the form is for pay still to come, and the return has a date under \u201cDied on\u201d for you.'+(X.F.filing==='mfj'?' Your spouse fills in their own, on the form itself or with the IRS\u2019s estimator at www.irs.gov/W4App.':'')+'</p>'
 :trW4Year(y)?'<div class="trprintrow">'+trBtn('printw4','\ud83d\udcdd Next year\u2019s pay: Form W-4',{cls:'btn ghost sm'})+'<span class="mut">A PDF of the IRS\u2019s own Form W-4 for '+trW4Year(y)+', which tells an employer how much tax to hold back from your pay: one for each job, filled in from this return and what you expect of next year, with the worksheets behind it.</span></div>':'')+trAmendRowHtml(y,X):'';
-return '<div class="trcard">'+print+'<p class="mut">Tap a figure to see what it was worked from.'+(real.length?' '+trBtn('allforms',P.allLines?'Hide empty lines':'Show empty lines',{cls:'tgo'}):'')+'</p>'+(ny.length?'<h4>Federal</h4>':'')+fed.map(one).join('')+(ny.length?'<h4>New York</h4>'+ny.map(one).join(''):'')+(ws.length?'<h4>Worksheets, kept and not filed</h4>'+ws.map(one).join(''):'')+'</div>';
+return '<div class="trcard">'+print+'<p class="mut">Tap a figure to see what it was worked from.'+(real.length?' '+trBtn('allforms',P.allLines?'Hide empty lines':'Show empty lines',{cls:'tgo'}):'')+'</p>'+(ny.length?'<h4>Federal</h4>':'')+fed.map(one).join('')+(ny.length?'<h4>New York</h4>'+trNyRowsHtml(y,X)+ny.map(one).join(''):'')+(ws.length?'<h4>Worksheets, kept and not filed</h4>'+ws.map(one).join(''):'')+'</div>';
 }
 function trFormHtml(P,X,f){
 const rows=trWithRows(X,f).filter(function(x){ return P.allLines||(x[3]==='t'?!!x[2]:x[2]!==0&&x[2]!==false); }).map(function(x){ const key=f.form+'|'+x[0]+'|'+f.k, open=P.line===key, fig=trFigure(x);
@@ -4879,7 +5253,7 @@ if(TRD&&act==='rowsame'){ const r=TRD.d.f[d.box]||[], one=r[0]||{}; TRD.d.f[d.bo
 if(act==='form'){ if(P.step!=='forms'){ P.step='forms'; P.form=d.v; P.line=''; render(); const s=document.querySelector('.trform [aria-expanded=true]'); if(s) s.scrollIntoView({block:'start'}); return; } const on=b.getAttribute('aria-expanded')==='true'; P.form=on?'':d.v; P.line=''; return trDraw(); }
 if(act==='line'){ P.line=P.line===d.v?'':d.v; return trDraw(); }
 if(act==='allforms'){ P.allLines=!P.allLines; return trDraw(); }
-if(act==='print') return trPrintOpen(d.y?trYear(d.y):y); if(act==='printext') return trPrintOpen(y,'ext'); if(act==='printw4') return trPrintOpen(y,'w4'); if(act==='printamend') return trPrintOpen(y,'amend'); if(act==='printmake') return trPrintMake();
+if(act==='print') return trPrintOpen(d.y?trYear(d.y):y); if(act==='printext') return trPrintOpen(y,'ext'); if(act==='printw4') return trPrintOpen(y,'w4'); if(act==='printamend') return trPrintOpen(y,'amend'); if(act==='printnyext'||act==='printny2104'||act==='printnyx') return trPrintOpen(y,act.slice(5)); if(act==='printmake') return trPrintMake();
 if(act==='filedask') return trAmendAsk(y,'filed'); if(act==='amendedask') return trAmendAsk(y,'amended'); if(act==='filedkeep') return trAmendSave(); if(act==='unfiled') return trAmendBack(y);
 }
 if(typeof document!=='undefined'&&!window.__trWired){
@@ -4905,14 +5279,14 @@ if(!X.F.docs.length) flags.unshift({what:'No papers are on this return yet',why:
 if(!X.R.N) try{ const key=typeof taxYearKey==='function'?taxYearKey(y):String(y); if(X.F.st==='NYp') flags.push({what:'New York for part of the year is Form IT-203',why:'It is not worked here. New York\u2019s site has the form and free e-file.',text:true}); else if(!taxIsNY(key)) forms.push(taxFileStateBlock(taxReturn(key),key)); }catch(e){}
 return {year:year,forms:forms,flags:flags,notes:notes,prep:true,worked:true};
 }
-function trNyWith(R){
+function trNyWith(R,amended){
 const v=R.v, out=[], add=function(yes,s){ if(yes) out.push(s); }, held=function(kind){ return R.docs(kind).some(function(d){ const st=(d.raw.f||{}).st; return (Array.isArray(st)?st:[]).some(function(r){ return /^(NY|NEW YORK)/i.test(String(r&&r.s||'').trim())&&(trNum(r.t)>0||trNum(r.l)>0); }); }); };
 const fed=[['SC','C'],['SD','D'],['SE1','E'],['SF','F']].filter(function(x){ return R.on(x[0]); }).map(function(x){ return x[1]; }), bonds=[R.docs(['1099int','1099oid']).some(function(d){ return d.n(d.kind==='1099int'?'3':'8')>0; }),R.sum('1099div','usg')>0,R.a('nyUsOther')>0].filter(Boolean).length;
 add(R.docs('w2').length,'an IT-2 for each W-2'); add(held('1099r'),'an IT-1099-R for each pension or IRA that held New York tax back'); add(held('1099g'),'a copy of the 1099-G that shows New York tax'); add(held('w2g'),'a copy of the W-2G that shows New York tax');
 add(fed.length,(fed.length>1?'copies of federal Schedules ':'a copy of federal Schedule ')+trAnd(fed)); add(R.on('4797'),'a copy of federal Form 4797'); add(v('N201','28')>0&&bonds>1,'a sheet that splits line 28 by the line each part came from');
 add(R.on('N196')&&v('WN41','5')+v('WN41','9')+v('WN41','10')>0,'a sheet headed "Itemized deduction schedule: subtraction adjustments", each by its letter'); add(R.on('N196')&&v('N196','44')>0,'a sheet headed "Itemized deduction schedule: addition adjustments", each by its letter');
 add(R.a('nyAlimOut')>0,'a statement with the social security number of whoever you paid alimony to'); add(trYonOne(R),'the sheet that works the Yonkers surcharge, with that spouse\'s name and number'); add(v('N201','59')>=1700,'Form IT-135 for the sales tax'); add(v('N201','60')>0,'Form IT-227 for the gifts');
-add(v('N201','78a')>0,'Form IT-195 for the deposit in a 529 account'); add(R.yes('farmer')&&v('N201','81')>0,'a copy of federal Form 2210-F for the penalty'); add(v('N201','80')>1,'Form IT-201-V if you pay by check');
+add(!amended&&v('N201','78a')>0,'Form IT-195 for the deposit in a 529 account'); add(R.yes('farmer')&&v('N201','81')>0,'a copy of federal Form 2210-F for the penalty'); add(!amended&&v('N201','80')>1,'Form IT-201-V if you pay by check');
 return out.length?'It goes in with '+trAnd(out)+'.':'';
 }
 function trStepsOf(y){
@@ -4929,10 +5303,11 @@ return {err:X.err,ny:R&&R.N?{owe:R.v('N201','80')||-R.v('N201','77'),tax:R.v('N2
 ['review','Review',X.err||stop?'todo':look?'part':'done',X.err||(stop?stop+' to fix':'')+(stop&&look?', ':'')+(look?look+' to check':'')||'nothing left to fix','review']]};
 }
 let TR_PRINT=null;
-function trPrintRows(X){ return TR_PRINT.what==='ext'?trExtTyped(X):TR_PRINT.what==='w4'?trW4Typed(X,TR_PRINT.P):TR_PRINT.what==='amend'?trAmendTyped(X,TR_PRINT.P,trAmendKept(TR_PRINT.y),TR_PRINT.files):trTypedList(X); }
+function trPrintRows(X){ return TR_NYPAPER[TR_PRINT.what]?TR_NYPAPER[TR_PRINT.what].typed(X,TR_PRINT.P,trAmendKept(TR_PRINT.y)):TR_PRINT.what==='ext'?trExtTyped(X):TR_PRINT.what==='w4'?trW4Typed(X,TR_PRINT.P):TR_PRINT.what==='amend'?trAmendTyped(X,TR_PRINT.P,trAmendKept(TR_PRINT.y),TR_PRINT.files):trTypedList(X); }
 function trPrintPapers(y,names){ return Promise.all(names.map(function(n){ return trFrmGet(y,n); })).then(function(got){ const files={}; names.forEach(function(n,i){ files[n]=got[i]; }); return files; }); }
 function trPrintOpen(y,what){
 const X=y?trResult(y):null; if(!X||!X.R||!TR_PAPER[y]){ toast(X&&X.err||'There is no return to print yet.','warn'); return; }
+if(TR_NYPAPER[what]){ const no=trNyWhyNot(y,X,what); if(no){ toast(no,'warn'); return; } }
 if(what==='w4'&&!trW4Year(y)){ toast('The Ledger does not have the Form W-4 that follows this return.','warn'); return; }
 if(what==='w4'&&trW4Gone(X.F)){ toast('A Form W-4 is for pay still to come: none is made of this return.','warn'); return; }
 if(what==='amend'&&!(trAmendCan(y)&&trAmendKept(y))){ toast('An amended return is worked from the return as it was filed: tell the Ledger first that this one was.','warn'); return; }
@@ -4940,10 +5315,10 @@ if(!TR_PRINT||TR_PRINT.y!==y) TR_PRINT={y:y,P:{you:{},spouse:{},deps:{},carers:{
 if(what==='amend'){ const T=TR_PRINT, names=trAmendNeed(X), got=T.files||{}, WAIT='Getting the IRS\u2019s forms\u2026'; if(names.some(function(n){ return !got[n]; })){ toast(WAIT); if(T.busy) return; T.busy=true;
 trPrintPapers(y,names).then(function(files){ T.busy=false; T.files=files; const e=document.getElementById('toast'); if(e&&e.textContent===WAIT) e.className='';
 if(TR_PRINT===T&&T.what==='amend'&&!document.getElementById('modalWrap')&&document.querySelector('.tramend')) trPrintOpen(y,what); },function(){ T.busy=false; toast('The IRS\u2019s forms could not be fetched'+(typeof navigator!=='undefined'&&navigator.onLine===false?': this device is offline':'')+'. They are fetched the first time they are used.','warn'); }); return; } }
-modal(what==='ext'?'More time to file: Form 4868':what==='w4'?'Form W-4 for '+trW4Year(y):what==='amend'?'Amend it: Form 1040-X':'Print on the IRS\u2019s forms',trPrintBody(),'<span id="trPrintSaid" role="status">'+esc(TR_PRINT.said)+'</span>'+trBtn('printmake','Make the PDF',{cls:'btn'}),'trbox trprint'); if(typeof uiDecorate==='function') uiDecorate();
+modal(TR_NYPAPER[what]?TR_NYPAPER[what].title:what==='ext'?'More time to file: Form 4868':what==='w4'?'Form W-4 for '+trW4Year(y):what==='amend'?'Amend it: Form 1040-X':'Print on the IRS\u2019s forms',trPrintBody(),'<span id="trPrintSaid" role="status">'+esc(TR_PRINT.said)+'</span>'+trBtn('printmake','Make the PDF',{cls:'btn'}),'trbox trprint'); if(typeof uiDecorate==='function') uiDecorate();
 }
 function trPrintBody(){
-const X=trResult(TR_PRINT.y), P=trPrintWho(X.F,TR_PRINT.P), C=TR_C[TR_PRINT.y]||{}, w4=TR_PRINT.what==='w4'; let g='', html='<p class="mut trsmall">'+(TR_PRINT.what==='ext'?'Form 4868 asks the IRS for more time to file your return, until '+esc(trSayDay(C.ext))+'. It gives no more time to pay. Its lines are filled in from your return as it stands today, or from your own estimates typed below. ':w4?'Form W-4 tells an employer how much federal income tax to hold back from your pay in '+trW4Year(TR_PRINT.y)+'. It is an estimate of a year that has not happened: each figure below starts as your '+TR_PRINT.y+' return had it, and you change the ones that will be different, or empty them. One form is made for each job, with the worksheets behind it. ':TR_PRINT.what==='amend'?'An amended return, Form 1040-X, sets the return as you filed it beside the return as it is now. '+(TR_AMEND.draft?'The IRS has put out the form for a '+TR_PRINT.y+' return only as a draft, so the Ledger does not write on it: ':'The Ledger does not write on the form itself: ')+'the file gives every figure of the form, line by line, to copy onto it, and behind those pages the corrected Form 1040 and the forms that changed, which go in with it. ':'')+'The Ledger keeps no social security, bank account or employer numbers. What you type here stays in this window: it is not saved, backed up or synced, and it is gone when the page is closed. '+(w4?'A name, a number or an address left empty':'Whatever is left empty')+' is listed on the first page of the file, to write in by hand.</p>';
+const X=trResult(TR_PRINT.y), P=trPrintWho(X.F,TR_PRINT.P), C=TR_C[TR_PRINT.y]||{}, w4=TR_PRINT.what==='w4'; let g='', html=TR_NYPAPER[TR_PRINT.what]?'<p class="mut trsmall">'+TR_NYPAPER[TR_PRINT.what].about(TR_PRINT.y)+(TR_PRINT.what==='nyext'?'':TR_NYKEEP)+'</p>':'<p class="mut trsmall">'+(TR_PRINT.what==='ext'?'Form 4868 asks the IRS for more time to file your return, until '+esc(trSayDay(C.ext))+'. It gives no more time to pay. Its lines are filled in from your return as it stands today, or from your own estimates typed below. ':w4?'Form W-4 tells an employer how much federal income tax to hold back from your pay in '+trW4Year(TR_PRINT.y)+'. It is an estimate of a year that has not happened: each figure below starts as your '+TR_PRINT.y+' return had it, and you change the ones that will be different, or empty them. One form is made for each job, with the worksheets behind it. ':TR_PRINT.what==='amend'?'An amended return, Form 1040-X, sets the return as you filed it beside the return as it is now. '+(TR_AMEND.draft?'The IRS has put out the form for a '+TR_PRINT.y+' return only as a draft, so the Ledger does not write on it: ':'The Ledger does not write on the form itself: ')+'the file gives every figure of the form, line by line, to copy onto it, and behind those pages the corrected Form 1040 and the forms that changed, which go in with it. ':'')+'The Ledger keeps no social security, bank account or employer numbers. What you type here stays in this window: it is not saved, backed up or synced, and it is gone when the page is closed. '+(w4?'A name, a number or an address left empty':'Whatever is left empty')+' is listed on the first page of the file, to write in by hand.</p>';
 trPrintRows(X).forEach(function(q,i){ if(q.g!==g){ html+=(g?'</div>':'')+'<h5>'+esc(q.g)+'</h5><div class="trgrid">'; g=q.g; }
 const v=String(trTypedGet(P,q)), bad=!!v.trim()&&!trTypedOk(q,v), at=' id="trp'+i+'" data-trp="'+i+'"'+(bad?' aria-invalid="true"':'');
 html+='<label class="trf'+(q.wide?' trwide':'')+'"><span class="trw">'+esc(q.label)+'</span>'+(q.kind==='long'?'<textarea'+at+' rows="4" maxlength="1500">'+esc(v)+'</textarea>':q.kind==='pick'?'<select'+at+'><option value="">'+esc(q.none||'\u2014')+'</option>'+q.of.map(function(o){ return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'
@@ -4959,7 +5334,9 @@ const bad=!!v&&!trTypedOk(q,v), h=document.getElementById('trph'+i); if(bad) e.s
 }
 function trPrintSay(s){ if(TR_PRINT) TR_PRINT.said=s; const e=document.getElementById('trPrintSaid'); if(e) e.textContent=s; }
 function trPrintMake(){
-if(!TR_PRINT||TR_PRINT.busy) return; const y=TR_PRINT.y, X=trResult(y), have=TR_PAPER[y]||{}, need={}, ext=TR_PRINT.what==='ext', w4=TR_PRINT.what==='w4', amend=TR_PRINT.what==='amend', K=amend?trAmendKept(y):null, fy=w4?trW4Year(y):y; if(!X.R) return trPrintSay(X.err||'The return cannot be worked.'); if(amend&&!K) return trPrintSay('The Ledger has not been told that this return was filed.'); if(w4&&!fy) return trPrintSay('The Ledger does not have the Form W-4 that follows this return.');
+if(!TR_PRINT||TR_PRINT.busy) return; const y=TR_PRINT.y, X=trResult(y), have=TR_PAPER[y]||{}, need={}, ext=TR_PRINT.what==='ext', w4=TR_PRINT.what==='w4', amend=TR_PRINT.what==='amend', K=amend?trAmendKept(y):null, fy=w4?trW4Year(y):y; if(!X.R) return trPrintSay(X.err||'The return cannot be worked.');
+if(TR_NYPAPER[TR_PRINT.what]){ const what=TR_PRINT.what, no=trNyWhyNot(y,X,what); if(no) return trPrintSay(no); const A=trNyMake(what,X,TR_PRINT.P,trAmendKept(y)), file=TR_NYPAPER[what].file(y)+'.pdf'; downloadText(file,trPdf(A.list),'application/pdf'); trPrintSay('Made '+file+': '+A.mine+(A.mine>1?' pages':' page')+', for you. The figures are to copy onto the state\u2019s form.'); return A; }
+if(amend&&!K) return trPrintSay('The Ledger has not been told that this return was filed.'); if(w4&&!fy) return trPrintSay('The Ledger does not have the Form W-4 that follows this return.');
 if(w4) need[TR_PAPER[fy].W4]=1; else if(ext) need[have['4868']]=1; else if(amend) trAmendNeed(X).forEach(function(n){ need[n]=1; }); else { X.forms.forEach(function(f){ if(!f.ws&&!f.st&&have[f.form]) need[have[f.form]]=1; }); if(X.R.v('1040','37')>0&&have['1040V']) need[have['1040V']]=1; } const names=Object.keys(need); TR_PRINT.busy=true; trPrintSay('Getting the IRS\u2019s forms\u2026');
 return Promise.all(names.map(function(n){ return trFrmGet(fy,n); })).then(function(got){ const files={}; names.forEach(function(n,i){ files[n]=got[i]; });
 if(w4){ const A=trW4All(X,TR_PRINT.P,files), k=A.say.hand.length; downloadText('Form-W-4-'+fy+'.pdf',trPdf(A.list),'application/pdf'); TR_PRINT.busy=false;
@@ -4990,7 +5367,7 @@ const K=A.K, D=A.D, n=Number(K.n)||0, names=function(L){ return trAnd(L.map(func
 if(D.status) what.push('the filing status'); if(D.deps) what.push('the dependents'); if(D.add.length) what.push(names(D.add)+', new'); if(D.chg.length) what.push(names(D.chg)); if(D.gone.length) what.push(trAnd(D.gone.map(function(g){ return g.name; }))+', no longer in it');
 const owe=A.W.one['20'], back=A.W.one['21'], said='Filed on '+esc(trSayDay(K.on0||K.on))+(n?', and amended '+(n>1?n+' times, last ':'')+'on '+esc(trSayDay(K.on)):'')+'. ';
 const undo=trBtn('unfiled',n?'That amended return was not filed after all':'Not filed after all',{cls:'tgo'});
-if(!A.moved) return '<div class="trprintrow tramend"><span class="mut"><b class="trfiled">'+said+'</b>The Ledger keeps it as it went in, and no figure of its federal forms has changed since, nor its filing status or its dependents'+(D.st?'. Your state\u2019s forms have: the Ledger makes no amended state return':'')+'. If something has to be corrected, change it on Prepare, and this row then offers the amended return, Form 1040-X. A correction that is in no figure, such as a name on a form, is made with an amended return too, whose lines 1 to 23 stay empty. <span class="trlinks">'+trBtn('printamend','Amend it all the same',{cls:'tgo'})+' '+trBtn('amendedask','I filed this amended return',{cls:'tgo'})+' '+undo+'</span></span></div>';
+if(!A.moved) return '<div class="trprintrow tramend"><span class="mut"><b class="trfiled">'+said+'</b>The Ledger keeps it as it went in, and no figure of its federal forms has changed since, nor its filing status or its dependents'+(D.st?'. Your state\u2019s forms have'+(trNyxCan(K,X.R)?': Form IT-201-X is under New York, below':': the Ledger does not make an amended return of a state\u2019s that was not filed with this one'):'')+'. If something has to be corrected, change it on Prepare, and this row then offers the amended return, Form 1040-X. A correction that is in no figure, such as a name on a form, is made with an amended return too, whose lines 1 to 23 stay empty. <span class="trlinks">'+trBtn('printamend','Amend it all the same',{cls:'tgo'})+' '+trBtn('amendedask','I filed this amended return',{cls:'tgo'})+' '+undo+'</span></span></div>';
 return '<div class="trprintrow tramend">'+trBtn('printamend','\u270f\ufe0f Amend it: Form 1040-X',{cls:'btn ghost sm'})+'<span class="mut"><b class="trfiled">'+said+'</b>Changed since: '+esc(what.join('; '))+'. '
 +(A.W.info?'No amount of the return has changed, only what it says of you.':owe>0?'By what the Ledger has as paid, the change leaves '+esc(trDol(owe))+' more to pay.':back>0?'By what the Ledger has as paid, the change leaves '+esc(trDol(back))+' overpaid.':'The change leaves nothing more to pay and nothing overpaid.')
 +' The button makes a PDF with every figure of Form 1040-X, line by line, and the corrected forms that go in with it. <span class="trlinks">'+trBtn('amendedask','I filed this amended return',{cls:'tgo'})+' '+undo+'</span></span></div>';
@@ -5003,7 +5380,7 @@ const FD=typeof taxFiledRead==='function'?taxFiledRead(y):{on:''}, v=X.R.v, due=
 const f=function(id,label,val,type){ return '<label class="trf'+(type==='date'?'':' trwide')+'"><span class="trw">'+esc(label)+'</span><input type="'+type+'" id="'+id+'"'+(type==='date'?' max="'+T+'"':' inputmode="decimal" autocomplete="off"')+' value="'+esc(val)+'"></label>'; };
 TR_AMENDASK={y:y,what:what};
 modal(amended?'The amended return was filed':'This return was filed','<p class="mut trsmall">'+(amended
-?'Once the amended return is in the mail it is the return as filed. The Ledger keeps the return as Prepare shows it now in place of the copy it had, and sets any later change beside this one.'
+?'Once the amended return is in the mail it is the return as filed'+(trNyxCan(A.K,X.R)&&trNyxDiff(A.K,X).moved?', New York\u2019s with it: save when both have gone':'')+'. The Ledger keeps the return as Prepare shows it now in place of the copy it had, and sets any later change beside this one.'
 :'The Ledger keeps this return as Prepare shows it now: '+(due>0?esc(trDol(due))+' owed':back>0?'a refund of '+esc(trDol(back)):'nothing owed and nothing refunded')+'. See that it is the return that went in, figure for figure, before you save: an amended return is worked from this copy. Prepare goes on changing with the book; the copy does not.')
 +'</p><div class="trgrid trask">'+f('trAmendOn',amended?'The day it was mailed':'The day it was filed',amended?T:FD.on||T,'date')
 +(amended?f('trAmendPaid','Tax paid for '+y+' in all, with what this amended return owed. No penalty, interest or card fee',String(nx.paid),'text')+f('trAmendOver','Overpaid in all: what the return showed when it was filed, and what this amended return adds',String(nx.over),'text'):'')+'</div>',
@@ -5015,13 +5392,14 @@ if(!X.R||amended!==!!K){ TR_AMENDASK=null; closeModal(); return trDraw(); }
 if(!isRealDay(on)){ toast('That is not a date.','warn'); return; } if(on>todayISO()){ toast('That day has not come yet.','warn'); return; } if(on<y+1+'-01-01'){ toast('That is before the tax year ended.','warn'); return; }
 if(amended&&on<(K.on0||K.on)){ toast('That is before the return itself was filed.','warn'); return; }
 const paid=amended?trTypedMoney(val('trAmendPaid')||'0'):0, over=amended?trTypedMoney(val('trAmendOver')||'0'):0; if(paid==null||over==null){ toast(TR_TYPEDWHY.money,'warn'); return; }
+const ny=amended&&trNyxCan(K,X.R)?function(){ const o=trNyxIn(X,trAmendTypedNow(y),K); return trNyxNext(o,trNyxWork(K,X.R,o)); }():null;
 if(!trSay(y,amended?'an amended return filed':'a return filed',function(){
-if(amended){ trMake(y).filed=trAmendRoll(K,X,on,{paid:paid,over:over}); return {ok:true}; }
+if(amended){ const T=trMake(y); T.filed=trAmendRoll(K,X,on,{paid:paid,over:over}); if(ny) T.filed.ny=ny; return {ok:true}; }
 const r=typeof taxFiledSet==='function'?taxFiledSet(y,'on',on):{ok:true}; if(!r.ok) return r; trMake(y).filed=trAmendFiled(X,on); return {ok:true}; })) return;
-TR_AMENDASK=null; if(TR_PRINT&&TR_PRINT.P) delete TR_PRINT.P.amend; closeModal(); trDraw(); toast(amended?'Kept: the amended return is now the return as filed. Undo takes it back.':'Kept as filed. Undo takes it back.','ok');
+TR_AMENDASK=null; if(TR_PRINT&&TR_PRINT.P){ delete TR_PRINT.P.amend; delete TR_PRINT.P.nyx; } closeModal(); trDraw(); toast(amended?'Kept: the amended return is now the return as filed. Undo takes it back.':'Kept as filed. Undo takes it back.','ok');
 }
 function trAmendBack(y){
 const K=trAmendKept(y); if(!K) return;
 if(!trSay(y,'taking a filing back',function(){ const T=trMake(y), prev=T.filed&&T.filed.prev; if(prev&&prev.forms) T.filed=prev; else { delete T.filed; if(typeof taxFiledSet==='function') taxFiledSet(y,'status',''); } return {ok:true}; })) return;
-if(TR_PRINT&&TR_PRINT.P) delete TR_PRINT.P.amend; trDraw(); toast('Taken back. Undo puts it back.','ok');
+if(TR_PRINT&&TR_PRINT.P){ delete TR_PRINT.P.amend; delete TR_PRINT.P.nyx; } trDraw(); toast('Taken back. Undo puts it back.','ok');
 }
