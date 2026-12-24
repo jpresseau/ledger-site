@@ -1,6 +1,6 @@
 
 "use strict";
-const TR_BUILD="f255a77";
+const TR_BUILD="3607688";
 const TR_C={2026:{
 due:'2027-04-15', ext:'2027-10-15', away:'2027-06-15',
 br:{ s:[[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]],
@@ -3449,6 +3449,7 @@ const TR_DRAFT=[['SA','Schedule A'],['S3A','Schedule 3-A'],['2210','Form 2210'],
 const TR_NOT=[
 ['Sending the return to the IRS','No app may e-file without an IRS licence. Copy the lines into the IRS\'s own Free File Fillable Forms, or print the return on the IRS\'s forms (on Forms here, and on File it) and mail it.'],
 ['Every box of every form','The totals are worked; some boxes behind them are not. File it names those under each form, so you can fill in the ones that apply.'],
+['Drawing Form 1040-X, and an amended state return','The IRS has put out the Form 1040-X for a 2026 return only as a draft. The Ledger lists its figures line by line, to copy onto the final form, and prints the corrected forms that go behind it. It makes no amended state return.'],
 ['Farm income averaging (Schedule J)','Work it on the IRS form and compare its tax with line 16.'],
 ['Annualized income for the late-payment penalty (Form 2210, Schedule AI)','If most of your income came late in the year, the penalty may be lower than shown.'],
 ['Like-kind exchanges (Form 8824)','Work the form, and type the gain it gives under Capital losses carried from last year, and unusual gains.'],
@@ -3491,7 +3492,7 @@ if(f.form==='2441') trCareRows(R).forEach(function(x){ put('3','2 (d)','Paid for
 return at;
 }
 function trWithRows(X,f){ const at=trRows(X,f), out=[]; f.lines.forEach(function(x){ if(at[x[0]]) out.push.apply(out,at[x[0]]); out.push(x); }); return out; }
-const TR_PAPER={"2026":{"1040":"f1040","S1":"f1040s1","S1A":"f1040s1a","S2":"f1040s2","S3":"f1040s3","SB":"f1040sb","SC":"f1040sc","SD":"f1040sd","SE1":"f1040se","SEP":"f1040se","SEIC":"f1040sei","SF":"f1040sf","SH":"f1040sh","SR":"f1040sr","SSE":"f1040sse","S8812":"f1040s8","8911A":"f8911sa","1116S":"f1116","461":"f461","1116":"f1116","2441":"f2441","2555":"f2555","3800":"f3800","3903":"f3903","4137":"f4137","4684":"f4684","4952":"f4952","5329":"f5329","5695":"f5695","6251":"f6251","6252":"f6252","6781":"f6781","8396":"f8396","8582":"f8582","8606":"f8606","8801":"f8801","8815":"f8815","8829":"f8829","8839":"f8839","8853":"f8853","8863":"f8863","8880":"f8880","8889":"f8889","8911":"f8911","8919":"f8919","8959":"f8959","8960":"f8960","8962":"f8962","1040V":"f1040v","4868":"f4868"}};
+const TR_PAPER={"2026":{"1040":"f1040","S1":"f1040s1","S1A":"f1040s1a","S2":"f1040s2","S3":"f1040s3","SB":"f1040sb","SC":"f1040sc","SD":"f1040sd","SE1":"f1040se","SEP":"f1040se","SEIC":"f1040sei","SF":"f1040sf","SH":"f1040sh","SR":"f1040sr","SSE":"f1040sse","S8812":"f1040s8","8911A":"f8911sa","1116S":"f1116","461":"f461","1116":"f1116","2441":"f2441","2555":"f2555","3800":"f3800","3903":"f3903","4137":"f4137","4684":"f4684","4952":"f4952","5329":"f5329","5695":"f5695","6251":"f6251","6252":"f6252","6781":"f6781","8396":"f8396","8582":"f8582","8606":"f8606","8801":"f8801","8815":"f8815","8829":"f8829","8839":"f8839","8853":"f8853","8863":"f8863","8880":"f8880","8889":"f8889","8911":"f8911","8919":"f8919","8959":"f8959","8960":"f8960","8962":"f8962","1040V":"f1040v","4868":"f4868"},"2027":{"W4":"fw4"}};
 const TR_PAPER_WAIT={"2026":["2210","2210F","4562","4562B","4797","8615","8814","8936","8949","8995","8995A","S3A","SA","SAD"]};
 const TR_HELV=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
 function trWide(s,size){ let t=0; for(let i=0;i<s.length;i++) t+=TR_HELV[s.charCodeAt(i)-32]||556; return t*size/1000; }
@@ -3526,7 +3527,8 @@ if(b.big!=null) return text(b.big,17,X0,3); if(b.who!=null) return text(b.who,11
 if(b.h!=null){ room(60); y-=9; text(b.h,12,X0,2); cur().push({rule:true,x:X0,y:y,w:X1-X0}); y-=7; return; }
 if(b.p!=null) return text(b.p,9.5,x,b.tight?2.5:5);
 if(b.li!=null){ trWrap(b.li,9.5,X1-x-20).forEach(function(t,i){ const at=line(t,9.5,x+16,X1-x-16); if(!i) cur().push(b.box?{box:true,x:x+2,y:at+2.4,w:7.5,h:7.5}:{x:x,y:at,w:17,h:12.35,s:b.n?b.n+'.':'-',size:9.5}); }); y-=3; return; }
-if(b.row){ const a=b.row[1], wa=a===''||a==null?0:100, t=trWrap(b.row[0],9.5,X1-x-wa-4); t.forEach(function(q,i){ const at=line(q,9.5,x,X1-x-wa); if(wa&&i===t.length-1) cur().push({x:X1-wa,y:at,w:wa,h:12.35,s:String(a),size:9.5,right:true}); }); y-=2.5; } });
+if(b.row){ const am=b.row.slice(1), k=am.length, each=k>1?72:100, wa=am.every(function(a){ return a===''||a==null; })?0:each*k, t=trWrap(b.row[0],9.5,X1-x-wa-4); if(!t.length) t.push('');
+t.forEach(function(q,i){ const at=q===''?(room(12.35),y-=12.35,y):line(q,9.5,x,X1-x-wa); if(wa&&i===t.length-1) am.forEach(function(a,j){ if(k===1||a!==''&&a!=null) cur().push({x:X1-wa+j*each,y:at,w:each,h:12.35,s:String(a),size:9.5,right:true}); }); }); y-=2.5; } });
 return pages;
 }
 function trPdf(list){
@@ -3809,15 +3811,15 @@ function trAcct(s){ const a=String(s||'').replace(/[^0-9A-Za-z-]/g,''); return a
 function trHohKid(R){ if(!R.hoh) return null; const by=trHohBy(R), kid=by.filter(function(d){ return !d.dep&&(TR_REL[d.d.rel]||['',0])[1]===1; })[0]; return kid&&!by.some(function(d){ return d.dep; })?kid:null; }
 function trCareNum(d,tins){ const tin=String(((tins||{})[d.id]||{}).tin||'').trim(); return d.b('work')?'':TR_CARENUM[d.s('num')]||(trDigits(tin).length===9?tin:''); }
 const TR_TYPEDWHY={ssn:'A social security number has nine digits.',ein:'An employer identification number has nine digits.',tin:'A social security or employer identification number has nine digits.',
-route:'A routing number has nine digits, and begins 01 to 12 or 21 to 32.',acct:'An account number has at most 17 letters and digits.',pin:'An Identity Protection PIN has six digits.',pin5:'A designee\'s PIN is five digits.',money:'An amount is in dollars, like 1,250 or 1250.00.',state:'A state is its two letters or its name, like NY or New York.'};
+route:'A routing number has nine digits, and begins 01 to 12 or 21 to 32.',acct:'An account number has at most 17 letters and digits.',pin:'An Identity Protection PIN has six digits.',pin5:'A designee\'s PIN is five digits.',money:'An amount is in dollars, like 1,250 or 1250.00.',signed:'An amount is in dollars, like 1,250; one below zero goes in parentheses, like (1,250).',state:'A state is its two letters or its name, like NY or New York.',count:'A count is a whole number, like 2.'};
 function trTypedOk(q,v){
 const s=String(v==null?'':v).trim(), n=trDigits(s).length; if(!s) return false;
-return q.kind==='ssn'||q.kind==='ein'||q.kind==='tin'?n===9:q.kind==='route'?trRouteOk(s):q.kind==='acct'?!!trAcct(s):q.kind==='pin'?n===6:q.kind==='pin5'?n===5:q.kind==='money'?trTypedMoney(s)!=null:q.kind==='state'?!!trStateBox(s):q.kind==='pick'?q.of.some(function(o){ return o[0]===s; }):true;
+return q.kind==='ssn'||q.kind==='ein'||q.kind==='tin'?n===9:q.kind==='route'?trRouteOk(s):q.kind==='acct'?!!trAcct(s):q.kind==='pin'?n===6:q.kind==='pin5'?n===5:q.kind==='money'?trTypedMoney(s)!=null:q.kind==='signed'?trAmendMoney(s)!=null:q.kind==='state'?!!trStateBox(s):q.kind==='count'?/^\d{1,3}$/.test(s):q.kind==='pick'?q.of.some(function(o){ return o[0]===s; }):true;
 }
-function trTypedGet(P,q){ let o=P; for(let i=0;i<q.at.length&&o!=null;i++) o=o[q.at[i]]; return o==null?'':o; }
+function trTypedGet(P,q){ let o=P; for(let i=0;i<q.at.length&&o!=null;i++) o=o[q.at[i]]; return o==null?(q.dflt==null?'':q.dflt):o; }
 function trTypedSet(P,q,v){ let o=P; q.at.slice(0,-1).forEach(function(k){ o=o[k]=o[k]&&typeof o[k]==='object'?o[k]:{}; }); o[q.at[q.at.length-1]]=v; }
 function trTypedList(X){
-const R=X.R, F=X.F, out=[], joint=F.filing==='mfj', two=joint||F.filing==='mfs', yn=[['yes','Yes'],['no','No']], top=', at the top of Form 1040 and of each form and statement after it';
+const R=X.R, F=X.F, out=[], has=function(id){ return R.on(id)&&(!X.only||X.only[id]===1); }, joint=F.filing==='mfj', two=joint||F.filing==='mfs', yn=[['yes','Yes'],['no','No']], top=', at the top of Form 1040 and of each form and statement after it';
 const add=function(at,g,label,kind,o){ out.push(Object.assign({at:at,g:g,label:label,kind:kind},o||{})); };
 const works=function(w){ add([w,'works'],w==='you'?'You':'Your spouse','At the time you file your return, '+(w==='you'?'are you':'is your spouse')+' a U.S. citizen, U.S. national, or an alien lawfully authorized to work in the U.S.?','pick',{of:yn,must:1,
 miss:'Form 1040, page 1: Yes or No for '+(w==='you'?'you':'your spouse')+', to the question that begins "At the time you file your return"'}); };
@@ -3828,8 +3830,8 @@ if(two){ const g='Your spouse';
 add(['spouse','first'],g,'First name and middle initial','text',{must:1,miss:'your spouse\'s name, '+(joint?'at the top of Form 1040':'under the filing status on page 1 of Form 1040')}); add(['spouse','last'],g,'Last name','text');
 add(['spouse','ssn'],g,'Social security number','ssn',{must:1,miss:'your spouse\'s social security number, at the top of Form 1040'});
 if(joint){ add(['spouse','job'],g,'Occupation','text',{must:1,miss:'your spouse\'s occupation, beside the signature on page 2 of Form 1040'}); add(['spouse','pin'],g,'Identity Protection PIN, if the IRS sent one','pin',{any:'Your spouse\'s Identity Protection PIN, beside their occupation on page 2, if the IRS sent one'}); works('spouse'); } }
-const care={}, hoh=trHohKid(R); if(R.on('2441')) trCareRows(R).forEach(function(x){ if(x.dep) care[x.dep.d.id]=1; });
-trDeps(R).forEach(function(d){ const id=d.d.id, on=[d.dep?'Form 1040':'',d.eic&&R.on('SEIC')?'Schedule EIC':'',care[id]?'Form 2441':''].filter(Boolean), g=d.d.name||'A dependent'; if(!on.length&&d!==hoh) return;
+const care={}, hoh=trHohKid(R); if(has('2441')) trCareRows(R).forEach(function(x){ if(x.dep) care[x.dep.d.id]=1; });
+trDeps(R).forEach(function(d){ const id=d.d.id, on=[d.dep?'Form 1040':'',d.eic&&has('SEIC')?'Schedule EIC':'',care[id]?'Form 2441':''].filter(Boolean), g=d.d.name||'A dependent'; if(!on.length&&d!==hoh) return;
 add(['deps',id,'first'],g,'First name','text',{must:1,miss:'the name of '+(d.d.name||'a dependent')+' ('+(on.length?trAnd(on):'Form 1040, under the filing status')+')'}); add(['deps',id,'last'],g,'Last name','text');
 if(on.length) add(['deps',id,'ssn'],g,'Social security number','ssn',{must:1,miss:'the social security number of '+(d.d.name||'a dependent')+' ('+trAnd(on)+')'}); });
 const home='your home address, at the top of Form 1040';
@@ -3842,8 +3844,8 @@ const dz='With Yes: the person the IRS may talk to', isYes=function(P){ return P
 add(['designee'],'Questions on Form 1040','Do you want to allow another person to discuss this return with the IRS (a third party designee)?','pick',{of:yn,must:1,miss:'Form 1040, page 2, Third Party Designee: Yes or No; with Yes, the person\'s name, phone number and any five digits they choose as a PIN'});
 add(['third','name'],dz,'Name','text',{need:isYes,miss:'the designee\'s name'+under}); add(['third','phone'],dz,'Phone number','text',{need:isYes,miss:'the designee\'s phone number'+under});
 add(['third','pin'],dz,'Any five digits they choose as a PIN','pin5',{need:isYes,miss:'the designee\'s five-digit PIN'+under});
-if(R.on('SH')) add(['ein'],'Schedule H','Your employer identification number','ein',{must:1,miss:'your employer identification number, at the top of Schedule H'});
-if(R.on('2441')) trCarers(R).forEach(function(d){ if(d.b('work')||TR_CARENUM[d.s('num')]) return; const n=d.s('name')||'a care provider';
+if(has('SH')) add(['ein'],'Schedule H','Your employer identification number','ein',{must:1,miss:'your employer identification number, at the top of Schedule H'});
+if(has('2441')) trCarers(R).forEach(function(d){ if(d.b('work')||TR_CARENUM[d.s('num')]) return; const n=d.s('name')||'a care provider';
 add(['carers',d.id,'tin'],'Form 2441, who gave the care',n+': social security or employer identification number','tin',{must:1,miss:'the identifying number of '+n+' (Form 2441, Part I)'}); });
 return out;
 }
@@ -3851,7 +3853,7 @@ function trTypedMiss(X,P){ P=trPrintWho(X.F,P); const out=[]; trTypedList(X).for
 function trCopySay(R,f){ if(f.k==='spouse') return 'your spouse\'s'; if(f.k==='you') return TR_FORMS[f.form].each?'yours':''; const d=R.doc(String(f.k||'').replace(/^w2:/,'')); return d?trDocName(d.raw):''; }
 function trLongDate(s){ const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s||'')); return m?['January','February','March','April','May','June','July','August','September','October','November','December'][Number(m[2])-1]+' '+Number(m[3])+', '+m[1]:''; }
 function trCutSay(c){ return c.name+', page '+c.page+(c.line&&c.line.charAt(0)!=='@'?', line '+c.line:'')+': "'+c.s+'" is too long for its box, and only "'+c.wrote+'" is printed. Write the rest beside it.'; }
-function trCoverSay(X,P,L,more){
+function trCoverSay(X,P,L,more,how){
 P=trPrintWho(X.F,P); const R=X.R, v=R.v, y=X.F.year, cap=function(s){ return s.charAt(0).toUpperCase()+s.slice(1); }, money=function(a){ return '$'+trRound(a).toLocaleString('en-US'); };
 const count=function(list){ const out=[]; list.forEach(function(q){ const o=out.filter(function(x){ return x[0]===q[0]; })[0]; if(o){ o[1]++; o[2]+=q[1]; } else out.push([q[0],1,q[1]]); }); return out; };
 const printed=trInOrder(X.forms.filter(function(f){ return !f.ws&&L.wait.indexOf(f)<0; })), fed=L.wait.filter(function(f){ return !f.st; }), st=L.wait.filter(function(f){ return f.st; });
@@ -3861,7 +3863,7 @@ L.left.forEach(function(x){ put(x.name+', line '+x.line+' ('+x.words+'): '+(x.ty
 L.cut.forEach(function(c){ put(trCutSay(c)); });
 (L.ask||[]).forEach(put);
 printed.forEach(function(f){ (TR_BYHAND[f.form]||[]).forEach(function(q){ if(q[2]===1||typeof q[2]==='function'&&q[2](R,f,X,P)) put(named(f)+', '+q[1]+'.'); }); });
-if(v('1040','35a')>0&&!(trRouteOk(P.route)&&trAcct(P.account))) put('Form 1040, lines 35b to 35d: the routing number, the account number and its type, for your refund.');
+if(!(how&&how.noAcct)&&v('1040','35a')>0&&!(trRouteOk(P.route)&&trAcct(P.account))) put('Form 1040, lines 35b to 35d: the routing number, the account number and its type, for your refund.');
 const loose=(L.loose||[]).reduce(function(t,q){ return t+q.pages.filter(Boolean).length; },0), vm=loose?trVoucherMiss(X,P):[]; if(vm.length) put('Form 1040-V, the payment voucher: '+trAnd(vm)+'.');
 const blank=[], mine=[]; trTypedList(X).forEach(function(q){ if(q.any&&!trTypedOk(q,trTypedGet(P,q))&&mine.indexOf(q.any+'.')<0) mine.push(q.any+'.'); });
 printed.forEach(function(f){ const any=(TR_BYHAND[f.form]||[]).filter(function(q){ return q[2]==null; }).map(function(q){ return cap(q[1])+'.'; }).concat(f.form==='1040'?mine:[]), gaps=trGapLines(f.form); if(!gaps&&!any.length) return;
@@ -4021,6 +4023,527 @@ function trExtAll(X,P,files){
 const S=trExtSheet(X,P,files); if(!S) throw new Error('not loaded: Form 4868'); const say=trExtSay(X,P,trCutOf(S));
 const mine=trLay(trExtBlocks(say),'','The Ledger: for you, not for the IRS. Do not send this page.'), pages=trPagesOf(S);
 return {S:S,say:say,mine:mine.length,forms:pages.filter(Boolean).length,list:[{pages:mine},{frm:S.frm,form:S.form,name:S.name,pages:pages}]};
+}
+const TR_W4_TABLE={
+"cols":[0,10000,20000,30000,40000,50000,60000,70000,80000,90000,100000,110000],"top":120000,
+"mfj":{"rows":[0,10000,20000,30000,40000,50000,60000,70000,80000,100000,150000,240000,320000,365000,525000],"cells":[
+[0,0,380,850,850,1010,1020,1020,1020,1020,1020,1020],
+[0,380,1380,1850,2010,2210,2220,2220,2220,2220,2220,2220],
+[380,1380,2380,3010,3210,3410,3420,3420,3420,3420,3420,4390],
+[850,1850,3010,3680,3880,4080,4090,4090,4090,4090,5060,6060],
+[850,2010,3210,3880,4080,4280,4290,4290,4290,5260,6260,7260],
+[1010,2210,3410,4080,4280,4480,4490,4490,5460,6460,7460,8460],
+[1020,2220,3420,4090,4290,4490,4500,5470,6470,7470,8470,9470],
+[1020,2220,3420,4090,4290,4490,5470,6470,7470,8470,9470,10470],
+[1020,2220,3420,4090,5110,6310,7320,8320,9320,10320,11320,12320],
+[1870,4070,6270,7940,9140,10340,11350,12350,13350,14350,15350,16540],
+[1870,4070,6340,8210,9610,11010,12220,13420,14620,15820,17020,18220],
+[2040,4440,6840,8710,10110,11510,12720,13920,15120,16320,17520,18720],
+[2040,4440,6840,8710,10110,11510,12720,13920,15120,16870,18870,20870],
+[2720,5920,9120,11830,14330,16830,19130,21430,23730,26030,28330,30630],
+[3140,6840,10540,13710,16410,19110,21620,24120,26620,29120,31620,34120]]},
+"single":{"rows":[0,10000,20000,30000,40000,60000,80000,100000,125000,150000,175000,200000,250000,450000],"cells":[
+[40,850,1000,1020,1020,1020,1860,1870,1870,1870,1870,1900],
+[850,1810,2010,2030,2030,2870,3870,3880,3880,3880,3910,4110],
+[1000,2010,2210,2230,3070,4070,5070,5080,5080,5110,5310,5510],
+[1020,2030,2230,3090,4090,5090,6090,6100,6120,6320,6520,6720],
+[1020,2720,3920,4940,5940,6940,7940,8140,8340,8540,8740,8940],
+[1870,3880,5080,6100,7100,8290,9490,9710,9910,10110,10310,10510],
+[1870,3880,5080,6290,7490,8690,9890,10110,10310,10510,10710,10910],
+[1950,4160,5560,6780,7980,9180,10380,10590,10790,10990,11580,12580],
+[2040,4250,5650,6870,8070,9270,10470,10680,11670,12670,13670,14670],
+[2040,4250,5650,6870,8070,9650,11650,12670,13670,14670,15670,16920],
+[2040,4250,5650,7650,9650,11650,13650,14670,15770,17070,18370,19670],
+[2720,5730,7930,9950,12240,14540,16840,18160,19460,20760,22060,23360],
+[2970,6280,8780,11100,13400,15700,18000,19320,20620,21920,23220,24520],
+[3140,6650,9350,11870,14370,16870,19370,20890,22390,23890,25390,26890]]},
+"hoh":{"rows":[0,10000,20000,30000,40000,60000,80000,100000,125000,150000,175000,200000,250000,450000],"cells":[
+[0,210,850,930,1020,1020,1020,1020,1260,1870,1870,1870],
+[210,1210,1930,2130,2220,2220,2220,2460,3460,4070,4070,4130],
+[850,1930,2770,2970,3060,3060,3300,4300,5300,5910,5970,6170],
+[930,2130,2970,3170,3260,3500,4500,5500,6500,7170,7370,7570],
+[1020,2220,3060,3350,4450,5450,6450,7480,8680,9490,9690,9890],
+[1020,2310,4150,5350,6450,7480,8680,9880,11080,11890,12090,12290],
+[1870,4070,5910,7140,8440,9640,10840,12040,13240,14040,14240,14440],
+[1870,4180,6230,7630,8920,10120,11320,12520,13720,14530,14730,15450],
+[2040,4440,6480,7880,9180,10380,11580,12780,14100,15710,16710,17710],
+[2040,4440,6480,7880,9180,10380,12100,14100,16100,17710,18710,19710],
+[2040,4440,6480,8000,10100,12100,14100,16100,18100,19860,21160,22460],
+[2720,5920,8760,10960,13100,15400,17700,20000,22300,24210,25510,26810],
+[2970,6470,9620,12120,14510,16810,19110,21410,23710,25620,26920,28220],
+[3140,6840,10190,12890,15480,17980,20480,22980,25480,27590,29090,30590]]}
+};
+const TR_W4={year:2027,
+kid:2300,other:500,top:{x:200000,j:400000},
+eic:{most:[8960,13450,18880,18880],up:[.0765,.34,.4,.45],from:{x:[11210,24660],j:[18730,32170]},down:[.0765,.1598,.2106],invest:12600},
+give:1700,edu:{x:80000,j:160000},aoc:{first:2000,most:4000,rate:.25},llc:{most:10000,rate:.2},
+care:{one:3000,two:6000,rate:.2},adopt:{top:273680,most:18250},
+tips:{top:{x:150000,j:300000},most:25000},ot:{x:12500,j:25000},car:{top:{x:100000,j:200000},most:10000},
+senior:{top:{x:75000,j:150000},each:6000},
+med:.075,salt:{top:{x:510050,s:255025},most:{x:40804,s:20402}},debt:{x:750000,s:375000},gift:.005,
+lim:{mfj:793650,qss:793650,single:661375,hoh:661350,mfs:396825},limRate:.94,
+std:{mfj:33200,qss:33200,hoh:24925,single:16600,mfs:16600},cash:{x:1000,j:2000},
+jobsTop:120000,again:'2028-02-15'};
+const TR_W4_STATUS=[['single','Single'],['mfj','Married filing jointly'],['mfs','Married filing separately'],['hoh','Head of household'],['qss','Qualifying surviving spouse']];
+function trW4Box(status){ return status==='mfj'||status==='qss'?'mfj':status==='hoh'?'hoh':'single'; }
+function trW4Cell(status,high,low){
+const T=TR_W4_TABLE, t=T[trW4Box(status)], at=function(a,x){ let i=-1; a.forEach(function(lo,k){ if(x>=lo) i=k; }); return i; };
+return high>=0&&low>=0&&low<=T.top?t.cells[at(t.rows,high)][at(T.cols,low)]:null;
+}
+function trW4Work(I){
+const K=TR_W4, st=I.status, joint=st==='mfj', sep=st==='mfs', j=joint?'j':'x', inc=I.income, has=inc!=null, under=function(top){ return has&&inc<top; }, n0=function(x){ return x>0?x:0; };
+const jobs=(I.jobs||[]).map(function(q,i){ return {who:q.who==='spouse'?'spouse':'you',name:q.name||'',pay:n0(q.pay),id:q.id,n:i}; }).filter(function(q){ return q.pay>0&&(joint||q.who==='you'); }).sort(function(a,b){ return b.pay-a.pay||a.n-b.n; });
+const W={status:st,box:trW4Box(st),joint:joint,jobs:jobs,way:'',why:'',M:null,C:null,D:null,D0:null,s3a:0,s3b:0,s3:0,s4a:0,s4b:0,s4c:0,zero:{},skip:[],exempt:false,noExempt:false,noIncome:!has,careNo:false}, Z=W.zero, skip=W.skip;
+if(I.exempt){ if(I.none26){ W.exempt=true; return W; } W.noExempt=true; }
+const n=jobs.length;
+if(n>1&&I.se){ W.way='x'; W.why='se'; }
+else if(n===2){ W.way=I.step2==='b'||I.step2==='c'?I.step2:jobs[1].pay*2>jobs[0].pay?'c':'b'; if(W.way==='b'&&jobs[1].pay>K.jobsTop){ W.way='x'; W.why='over'; } }
+else if(n===3){ W.way=jobs[1].pay>K.jobsTop?'x':'b'; if(W.way==='x') W.why='over'; }
+else if(n>3){ W.way='x'; W.why='many'; }
+if(W.way==='b'){ const M={}; if(n===2) M['1']=trW4Cell(st,jobs[0].pay,jobs[1].pay); else { M['2a']=trW4Cell(st,jobs[0].pay,jobs[1].pay); M['2b']=trW4Cell(st,jobs[0].pay+jobs[1].pay,jobs[2].pay); M['2c']=M['2a']+M['2b']; }
+M.year=n===2?M['1']:M['2c']; M['3']=I.periods>0?I.periods:null; M.exact=M['3']?M.year/M['3']:null; M['4']=M['3']?Math.round(M.year*100/M['3'])/100:null; W.M=M; }
+W.s4a=n0(I.other); W.s4c=Math.round(((W.M&&W.M['4']||0)+n0(I.extra))*100)/100;
+if(!has) return W;
+const kidsOk=inc<=K.top[j]; W.s3a=kidsOk?n0(I.kids)*K.kid:0; W.s3b=kidsOk?n0(I.others)*K.other:0; if(!kidsOk&&(I.kids>0||I.others>0)) skip.push('s3');
+const C={'1a':W.s3a,'1b':W.s3b}, eduOk=under(K.edu[j]), adOk=under(K.adopt.top), stu=(I.students||[]).filter(function(x){ return x>0; }); C['2']=C['1a']+C['1b'];
+C['4']=0;
+if(I.eic){ const k=Math.min(3,n0(I.eic.kids)), e=n0(I.eic.earned); C['3a']=e; C['3b']=K.eic.most[k]; C['3c']=Math.min(e,C['3b']); C['3d']=K.eic.up[k]; C['3e']=trRound(C['3c']*C['3d']); C['3f']=K.eic.from[j][k?1:0]; C['3g']=inc; C['3h']=Math.max(e,inc);
+if(C['3h']<=C['3f']) C['4']=C['3e']; else { C['3j']=C['3h']-C['3f']; C['3k']=K.eic.down[Math.min(2,k)]; C['3l']=trRound(C['3j']*C['3k']); C['3m']=trPos(C['3e']-C['3l']); C['4']=C['3m']; Z.C3m=1; } Z.C4=1; }
+C['5a']=n0(I.give); C['5b']=Math.min(C['5a'],K.give); C['5c']=joint?n0(I.giveSp):0; C['5d']=Math.min(C['5c'],K.give); C['6']=C['5b']+C['5d']; C['7']=n0(I.ftc);
+C.stu=eduOk?stu.map(function(x){ const b=Math.min(x,K.aoc.first), c=Math.min(x,K.aoc.most), d=trPos(c-K.aoc.first), e=trRound(d*K.aoc.rate); return {a:x,b:b,c:c,d:d,e:e,f:b+e}; }):[];
+C['9']=C.stu.reduce(function(t,s){ return t+s.f; },0); if(!eduOk&&stu.length) skip.push('8a');
+C['10a']=eduOk?n0(I.llc):0; if(!eduOk&&I.llc>0) skip.push('10a'); C['10b']=Math.min(C['10a'],K.llc.most); C['11']=trRound(C['10b']*K.llc.rate);
+C['13']=0; const q=I.care||{};
+if(q.paid>0&&q.people>0){ C['12a']=q.paid; C['12b']=q.people>1?K.care.two:K.care.one; C['12c']=n0(q.emp); C['12d']=trPos(C['12b']-C['12c']); C['12e']=n0(q.you); C['12f']=joint?n0(q.spouse):C['12e'];
+C['12g']=Math.min(C['12a'],C['12d'],C['12e'],C['12f']); C['13']=trRound(C['12g']*K.care.rate); Z.C12d=1; }
+else if(q.paid>0) W.careNo=true;
+const ad=(I.adopt||[]).filter(function(x){ return x>0; }); C['14']=adOk?ad.reduce(function(t,x){ return t+Math.min(x,K.adopt.most); },0):0; if(!adOk&&ad.length) skip.push('14'); C['15']=n0(I.credits);
+C['16']=C['2']+C['4']+C['6']+C['7']+C['9']+C['11']+C['13']+C['14']+C['15'];
+const more=!!I.eic||C['5a']>0||C['5c']>0||C['7']>0||stu.length>0||I.llc>0||C['12a']>0||ad.length>0||C['15']>0; if(more) W.C=C; W.s3=more?C['16']:C['2'];
+const D={}, tipOk=under(K.tips.top[j]), carOk=under(K.car.top[j]), oldOk=under(K.senior.top[j]), s=sep?'s':'x', saltOk=under(K.salt.top[s]);
+D['1a']=!sep&&tipOk?Math.min(n0(I.tips),K.tips.most):0; D['1b']=!sep&&tipOk?Math.min(n0(I.ot),K.ot[j]):0; D['1c']=carOk?Math.min(n0(I.car),K.car.most):0; D['2']=D['1a']+D['1b']+D['1c'];
+if(!sep&&!tipOk&&I.tips>0) skip.push('1a'); if(!sep&&!tipOk&&I.ot>0) skip.push('1b'); if(!carOk&&I.car>0) skip.push('1c');
+D['3a']=!sep&&oldOk&&I.old?K.senior.each:0; D['3b']=!sep&&oldOk&&joint&&I.oldSp?K.senior.each:0; D['4']=D['3a']+D['3b']; if(!sep&&!oldOk&&(I.old||joint&&I.oldSp)) skip.push('3');
+if(sep) Z.D1a=Z.D1b=Z.D3a=Z.D3b=1;
+D['5']=n0(I.adj);
+D['6a']=trPos(n0(I.med)-trRound(inc*K.med)); D['6b']=saltOk?Math.min(n0(I.taxes),K.salt.most[s]):0; if(!saltOk&&I.taxes>0) skip.push('6b');
+D['6c']=I.debtOk?n0(I.mort):0; if(!I.debtOk&&I.mort>0) skip.push('6c'); D['6d']=trPos(n0(I.gifts)-trRound(inc*K.gift)); D['6e']=n0(I.items); D['7']=D['6a']+D['6b']+D['6c']+D['6d']+D['6e'];
+if(!D['7']){ D['10']=0; Z.D10=1; }
+else { D['8a']=inc; if(D['4']>inc){ D['8b']=0; D['10']=0; Z.D8b=Z.D10=1; } else { D['8b']=inc-D['4']; D['9']=K.lim[st]; D['10']=D['9']>D['8b']?D['7']:trRound(D['7']*K.limRate); } }
+D['11']=K.std[st]; D['12']=Math.min(n0(I.cash),K.cash[j]); D['13']=D['11']+D['12']; D['14']=D['10']>D['13']?D['10']-D['11']:D['12']; D['15']=D['2']+D['4']+D['5']+D['14'];
+const used=I.tips>0||I.ot>0||I.car>0||!!I.old||joint&&!!I.oldSp||D['5']>0||I.med>0||I.taxes>0||I.mort>0||I.gifts>0||D['6e']>0||I.cash>0;
+if(used&&D['15']>0){ W.D=D; W.s4b=D['15']; } else if(used) W.D0=D;
+return W;
+}
+function trW4None(R){ const v=R.v, t=v('1040','24a'); return t===0||t<v('1040','27a')+v('1040','28')+v('1040','29')+v('1040','30'); }
+function trW4Year(y){ return TR_W4.year===y+1&&(TR_PAPER[y+1]||{}).W4?y+1:0; }
+const TR_W4_BOX={single:[1,'Single or Married filing separately','Single or Married Filing Separately'],mfj:[2,'Married filing jointly or Qualifying surviving spouse','Married Filing Jointly or Qualifying Surviving Spouse'],hoh:[3,'Head of household','Head of Household']};
+function trW4Gone(F){ return !!String(((F||{}).you||{}).died||'').trim(); }
+function trW4Stay(X){
+const F=X.F, y=X.R.year, f=TR_W4_STATUS.some(function(o){ return o[0]===F.filing; })?F.filing:'single', dy=Number(String((F.spouse||{}).died||'').slice(0,4))||0;
+const alone=function(){ return trHohBy(X.R).some(function(d){ return !d.d.died; })?'hoh':'single'; };
+if((f==='mfj'||f==='mfs')&&dy===y) return [trDeps(X.R).some(function(d){ return !d.d.died&&d.dep&&d.half&&(d.d.rel==='child'||d.d.rel==='step'); })?'qss':alone(),f==='mfj'?'widow':'apart',dy];
+if(f==='qss'&&dy&&dy<y-1) return [alone(),'third',dy];
+return [f,'',dy];
+}
+function trW4Status(X,P){ const v=String(((P||{}).w4||{}).status||''); return TR_W4_STATUS.some(function(o){ return o[0]===v; })?v:trW4Stay(X)[0]; }
+function trW4Base(X){
+const R=X.R, v=R.v, y=R.year+1, str=function(n){ n=trRound(n); return n>0?String(n):''; }, deps=trDeps(R).filter(function(d){ return !d.d.died; }), kid=function(d){ const a=trAge(d.d.dob,y); return d.ctc&&a!=null&&a<17; };
+const gone=function(w){ return !!String(R.person(w).died||'').trim(); }, eicKid=function(d){ const a=trAge(d.d.dob,y); return d.eic&&(!!d.d.disabled||a!=null&&(a<19||a<24&&!!d.d.student)); };
+const cared=deps.filter(function(d){ const a=trAge(d.d.dob,y); return d.care&&(!!d.d.disabled||a!=null&&(a<13||a===13&&!/-01-01$/.test(d.d.dob))); }), spCare=R.joint&&!gone('spouse')?R.a('careSpouse'):0;
+const paid=cared.reduce(function(t,d){ return t+trNum(d.d.care); },0)+spCare, people=cared.length+(spCare>0?1:0);
+const old=function(w){ const p=R.person(w), a=trAgeEve(p.dob,y), d=String(p.died||'').trim(), m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(p.dob||''));
+if(d) return d.slice(0,4)===String(y)&&!!m&&trDate(d)>=Date.UTC(+m[1]+65,+m[2]-1,+m[3])-TR_DAY?'yes':''; return a!=null&&a>=65?'yes':''; }, edu=R.on('8863'), care=R.on('2441')&&paid>0&&people>0, emp=care?trPos(v('2441','15')):0, you=care?trCareYou(R):0;
+return {income:String(trPos(v('1040','9'))),notJobs:trPos(v('1040','9')-v('1040','1z')),held:trPos(v('1040','25b')),
+jobs:R.docs('w2').map(function(d){ return {id:d.id,who:d.who==='spouse'?'spouse':'you',name:String(d.s('emp')||'').trim(),pay:trRound(d.n('1'))}; }).filter(function(q){ return q.pay>0&&!gone(q.who); }),
+kids:str(deps.filter(kid).length),others:str(deps.filter(function(d){ return d.odc||d.ctc&&!kid(d); }).length),
+eic:v('WEIC','6')>0?'yes':'',eicKids:str(deps.filter(eicKid).length),earned:str(v('WEIC','1')),ftc:str(v('S3','1')),
+stu:edu?trStudents(R).filter(function(s){ return s.aoc&&s.paid>0; }).map(function(s){ return str(s.paid); }):[],llc:edu?str(v('8863','10')):'',
+care:{paid:care?str(paid-emp):'',people:care?str(people):'',emp:str(emp),you:str(you),spouse:care&&R.joint?str(trCareSpouse(R,you)):''},
+tips:str(v('S1A','8')),ot:str(v('S1A','20')),car:str(v('S1A','29')),old:old('you'),oldSp:R.joint&&trCanWork(R.person('spouse'))?old('spouse'):'',
+adj:str(v('S1','26')-v('S1','15')-v('S1','16')-v('S1','17')),med:str(v('SA','1')),taxes:str(v('SA','5d')),mort:str(v('SA','8e')),debt:trRound(v('WMORT','12')),gifts:str(v('SA','11')+v('SA','12')),
+items:str(v('SA','6')+v('SA','9')+v('SA','17z')-v('SA','17b')),cash:str(v('SA','11')),se:R.on('SSE')?'yes':''};
+}
+function trW4Typed(X,P){
+const R=X.R, K=TR_W4, y=K.year, B=trW4Base(X), st=trW4Status(X,P), joint=st==='mfj', out=[], yes=[['yes','Yes']], stay=trW4Stay(X), sn=TR_W4_STATUS.filter(function(o){ return o[0]===stay[0]; })[0][1], pct=function(x){ return String(Math.round(x*100000)/1000)+'%'; };
+const lateSp=stay[0]==='mfj'&&stay[2]===y;
+const add=function(at,g,label,kind,o){ out.push(Object.assign({at:at,g:g,label:label,kind:kind},o||{})); }, w=function(k,g,label,kind,dflt,o){ add(['w4'].concat(k),g,label,kind,Object.assign({dflt:dflt||''},o||{})); };
+add(['you','first'],'You','First name and middle initial','text'); add(['you','last'],'You','Last name','text'); add(['you','ssn'],'You','Social security number','ssn');
+add(['street'],'Your home','Number and street','text'); add(['apt'],'Your home','Apartment number','text'); add(['city'],'Your home','City or town','text'); add(['state'],'Your home','State','text'); add(['zip'],'Your home','ZIP code','text');
+let g='Form W-4 for '+y;
+w(['status'],g,'Filing status you expect for '+y+' (Step 1(c))','pick','',{of:TR_W4_STATUS,none:stay[1]==='widow'?sn+': your spouse died in '+stay[2]+', and that year\'s return is the last joint one':stay[1]==='apart'?sn+': your spouse died in '+stay[2]+', and after that year you do not file as married':stay[1]==='third'?sn+': your spouse died in '+stay[2]+', and a surviving spouse\'s status is for the two years after that one':'The same as on your '+R.year+' return',redraw:1});
+w(['income'],g,'Total income you expect for '+y+(joint?', yours and your spouse\'s':'')+': all of it, before any deduction. It starts as line 9 of your '+R.year+' Form 1040'+(stay[1]==='widow'||lateSp?', which has your late spouse\'s income in it':'')+'. The form asks of line after line whether it is under a limit','money',B.income);
+w(['exempt'],g,'Claim exemption from withholding for '+y+'? The form allows it only if you had no federal income tax liability in '+R.year+' and expect none in '+y,'pick','',{of:yes,none:'No'});
+if(joint){ g='Your spouse, for the form of a job of theirs'; add(['spouse','first'],g,'First name and middle initial','text'); add(['spouse','last'],g,'Last name','text'); add(['spouse','ssn'],g,'Social security number','ssn'); }
+g='Step 2: jobs held at the same time in '+y;
+B.jobs.filter(function(q){ return joint||q.who==='you'; }).forEach(function(q){ w(['jobs',q.id,'pay'],g,(q.name||'A job')+(q.who==='spouse'?' (your spouse\'s)':'')+': pay expected for '+y+'. It starts as box 1 of its '+R.year+' Form W-2; type 0 for a job that will not be held','money',String(q.pay)); });
+['1','2'].forEach(function(id){ w(['more',id,'pay'],g,'Another job: pay expected for '+y,'money',''); if(joint) w(['more',id,'who'],g,'Whose job that is','pick','',{of:[['spouse','Your spouse\'s']],none:'Yours'}); });
+w(['se'],g,'Self-employment income expected in '+y+(joint?', yours or your spouse\'s':'')+'? With more than one job the form then has Step 2 worked with the IRS\'s estimator, which the Ledger cannot do','pick',B.se,{of:yes,none:'No'});
+w(['periods'],g,'Pay periods a year of the highest paying job: weekly 52, every other week 26, monthly 12 (Multiple Jobs Worksheet, line 3)','count','');
+w(['step2'],g,'With two jobs in all, which way of Step 2','pick','',{of:[['b','The Multiple Jobs Worksheet: Step 2(b)'],['c','The box on both forms: Step 2(c)']],none:'The one the form calls more accurate for your pay'});
+g='Step 3: credits';
+w(['kids'],g,'Children under 17 at the end of '+y+' whom you will claim, '+trDol(K.kid)+' each (Step 3(a))','count',B.kids); w(['others'],g,'Other dependents, '+trDol(K.other)+' each (Step 3(b))','count',B.others);
+w(['eic'],g,'Do you expect the earned income credit for '+y+'? The form: "You cannot claim the earned income credit if you have more than '+trDol(K.eic.invest)+' of investment income"','pick',B.eic,{of:yes,none:'No'});
+w(['eicKids'],g,'Qualifying children for the earned income credit in '+y+'. It starts as those of your '+R.year+' return who are still young enough then: under 19 at the end of '+y+', under 24 and a student, or disabled (Credits Worksheet, lines 3b to 3k)','count',B.eicKids); w(['earned'],g,'Earned income for '+y+(joint?', yours and your spouse\'s':'')+' (line 3a)','money',B.earned);
+w(['give'],g,'What you expect to give a scholarship-granting organization in '+y+', if you are a U.S. citizen or resident; nothing that is used for a state tax credit (line 5a)','money','');
+if(joint) w(['giveSp'],g,'What your spouse expects to give one, if a U.S. citizen or resident; nothing that is used for a state tax credit (line 5c)','money','');
+w(['ftc'],g,'Foreign tax credit you plan to claim (line 7)','money',B.ftc);
+for(let i=0;i<Math.max(4,B.stu.length);i++) w(['stu',String(i)],g,'American opportunity credit, student '+(i+1)+': adjusted qualified education expenses (line 8a)','money',B.stu[i]||'');
+w(['llc'],g,'Lifetime learning credit: adjusted qualified education expenses, of no student counted above (line 10a)','money',B.llc);
+w(['care','paid'],g,'Care of a qualifying child or dependent so that you can work: what you will pay in '+y+', less what an employer\'s plan pays. It starts from your '+R.year+' return, for those who still count in '+y+': a child under 13, or someone unable to care for themself (line 12a)','money',B.care.paid);
+w(['care','people'],g,'How many qualifying children or dependents you will have, whether or not care is paid for each: the form allows '+trDol(K.care.one)+' for one and '+trDol(K.care.two)+' for two or more (line 12b)','count',B.care.people);
+w(['care','emp'],g,'Care paid through an employer\'s dependent care plan, salary reduction too (line 12c)','money',B.care.emp); w(['care','you'],g,'Your own earned income for '+y+' (line 12e)','money',B.care.you);
+if(joint) w(['care','spouse'],g,'Your spouse\'s earned income for '+y+' (line 12f)','money',B.care.spouse);
+for(let i=0;i<4;i++) w(['adopt',String(i)],g,'Adoption credit, child '+(i+1)+': qualified adoption expenses, of which the form counts up to '+trDol(K.adopt.most)+' (line 14)','money','');
+w(['credits'],g,'Any other tax credits you plan to claim (line 15)','money','');
+g='Step 4: other income and deductions';
+w(['other'],g,'Other income you expect in '+y+' that will have no tax withheld, if you want tax withheld for it: interest, dividends, retirement income, self-employment (Step 4(a))'+(B.notJobs>0?'. On your '+R.year+' return, income other than wages came to '+trDol(B.notJobs)+(B.held>0?', and '+trDol(B.held)+' of tax was withheld on Forms 1099 (line 25b): leave out the income that has tax withheld':''):''),'money','');
+w(['tips'],g,'Qualified tips (Deductions Worksheet, line 1a)','money',B.tips); w(['ot'],g,'Qualified overtime pay: the "and-a-half" part of time-and-a-half pay (line 1b)','money',B.ot); w(['car'],g,'Interest on a qualified passenger vehicle loan (line 1c)','money',B.car);
+w(['old'],g,'Will you be 65 or older before the end of '+y+' (line 3a)?','pick',B.old,{of:yes,none:'No'});
+if(joint) w(['oldSp'],g,(lateSp?'Had your late spouse reached 65 by the day they died in '+y:'Will your spouse be 65 or older before the end of '+y)+', with a social security number valid for employment (line 3b)?','pick',B.oldSp,{of:yes,none:'No'});
+w(['adj'],g,'Student loan interest, deductible IRA contributions, educator expenses, alimony paid and other adjustments from Schedule 1 (Form 1040), Part II (line 5)','money',B.adj);
+w(['med'],g,'Medical and dental expenses, all of them: the Ledger takes off '+pct(K.med)+' of your total income (line 6a)','money',B.med); w(['taxes'],g,'State and local taxes paid (line 6b)','money',B.taxes);
+w(['mort'],g,'Home mortgage interest, with mortgage insurance premiums (line 6c). It starts as what your '+R.year+' Schedule A took (line 8e)','money',B.mort);
+w(['debtOk'],g,'Will your home acquisition debt be less than '+trDol(K.debt.x)+' ('+trDol(K.debt.s)+' if married filing separately)?'+(B.debt>0?' Your '+R.year+' return has '+trDol(B.debt)+' of home loans.':B.mort?' Your '+R.year+' return has no balance for your home loans, so this starts as No.':'')+' The form counts the interest only then (line 6c)','pick',B.debt>0&&B.debt<K.debt[st==='mfs'?'s':'x']?'yes':'',{of:yes,none:'No'});
+w(['gifts'],g,'Gifts to charities, all of them: the Ledger takes off '+pct(K.gift)+' of your total income (line 6d)','money',B.gifts); w(['items'],g,'Other itemized deductions (line 6e)','money',B.items);
+w(['cash'],g,'Of those gifts, the part given in cash, which counts up to '+trDol(K.cash.x)+' ('+trDol(K.cash.j)+' if married filing jointly) for one who takes the standard deduction (line 12)','money',B.cash);
+w(['extra'],g,'Any other additional tax you want withheld each pay period, in dollars and cents (Step 4(c))','money','');
+return out;
+}
+function trW4In(X,P){
+const rows=trW4Typed(X,P), B=trW4Base(X), by={}, bad=[], st=trW4Status(X,P), joint=st==='mfj'; rows.forEach(function(q){ if(q.at[0]==='w4') by[q.at.slice(1).join('|')]=q; });
+const raw=function(k){ const q=by[k]; return q?String(trTypedGet(P,q)).trim():''; }, no=function(k){ if(bad.indexOf(by[k])<0) bad.push(by[k]); return 0; };
+const money=function(k){ const s=raw(k), n=s?trTypedMoney(s):0; return n==null?no(k):n; }, count=function(k){ const s=raw(k); return !s?0:/^\d{1,3}$/.test(s)?Number(s):no(k); }, yes=function(k){ return raw(k)==='yes'; };
+const cents=function(k){ const s=raw(k); if(!s) return 0; return trTypedMoney(s)==null?no(k):Math.round(Number(s.replace(/^\$\s*/,'').replace(/,/g,''))*100)/100; };
+const jobs=[]; rows.forEach(function(q){ const k=q.at[1], id=q.at[2]; if(k!=='jobs'&&k!=='more'||q.at[3]!=='pay') return; const b=k==='jobs'?B.jobs.filter(function(z){ return z.id===id; })[0]:null;
+jobs.push({id:k+':'+id,who:b?b.who:joint&&raw('more|'+id+'|who')==='spouse'?'spouse':'you',name:b?b.name:'',pay:money(k+'|'+id+'|pay')}); });
+const inc=raw('income')?trTypedMoney(raw('income')):null, eicKids=count('eicKids'), earned=money('earned'); if(raw('income')&&inc==null) no('income');
+return {bad:bad,rows:rows,I:{status:st,income:inc,jobs:jobs,periods:count('periods'),step2:raw('step2'),se:yes('se'),kids:count('kids'),others:count('others'),eic:yes('eic')?{kids:eicKids,earned:earned}:null,
+give:money('give'),giveSp:joint?money('giveSp'):0,ftc:money('ftc'),students:rows.filter(function(q){ return q.at[1]==='stu'; }).map(function(q){ return money('stu|'+q.at[2]); }),llc:money('llc'),
+care:{paid:money('care|paid'),people:count('care|people'),emp:money('care|emp'),you:money('care|you'),spouse:joint?money('care|spouse'):0},adopt:rows.filter(function(q){ return q.at[1]==='adopt'; }).map(function(q){ return money('adopt|'+q.at[2]); }),credits:money('credits'),
+tips:money('tips'),ot:money('ot'),car:money('car'),old:yes('old'),oldSp:joint&&yes('oldSp'),adj:money('adj'),med:money('med'),taxes:money('taxes'),mort:money('mort'),debtOk:yes('debtOk'),gifts:money('gifts'),items:money('items'),cash:money('cash'),
+other:money('other'),extra:cents('extra'),exempt:yes('exempt'),none26:trW4None(X.R)}};
+}
+function trW4Certs(W){ return W.jobs.length?W.jobs.map(function(q){ return {who:q.who,name:q.name,pay:q.pay}; }):[{who:'you',name:'',pay:0}]; }
+function trW4Line(S,page,line){ return (S.at[line+'|t']||[]).filter(function(o){ return o.p===page; }).sort(function(a,b){ return a.x-b.x; }); }
+function trW4Page(S,line){ const o=(S.at[line+'|t']||[])[0]; if(!o) throw new Error('Form W-4: no line '+line); return o.p; }
+function trW4Ink(v){ const c=Math.round(v*100), d=Math.floor(c/100), r=c-d*100; return r?(d?trInkMoney(d):'0')+'.'+(r<10?'0':'')+r:trInkMoney(d); }
+function trW4Dol(v){ return '$'+(trW4Ink(v)||'0'); }
+function trW4Fig(S,o,v,zero){ S.put(o,v>0?trW4Ink(v):zero?'0':'',{right:true}); }
+function trW4Cert(P,A,W,c,top){
+const S=trSheet('W4',A.ix), p=P[c.who]||{}, apt=String(P.apt||'').trim(), city=String(P.city||'').trim(), rest=(trStateInk(P.state)+' '+String(P.zip||'').trim()).trim(); S.frm=A.frm; S.name='Form W-4';
+S.put('f1_01',p.first); S.put('f1_02',p.last); S.ssn('f1_05',p.ssn);
+S.put('f1_03',(String(P.street||'').trim()+(apt?(/^(apt|apartment|unit|suite|ste|#)/i.test(apt)?' ':' Apt. ')+apt:'')).trim()); S.put('f1_04',city&&rest?city+', '+rest:city||rest);
+if(W.exempt){ S.tick('c1_3=1'); return S; }
+S.tick('c1_1='+TR_W4_BOX[W.box][0]); if(W.way==='c') S.tick('c1_2=1');
+if(top) [['f1_06',W.s3a],['f1_07',W.s3b],['f1_08',W.s3],['f1_09',W.s4a],['f1_10',W.s4b],['f1_11',W.s4c]].forEach(function(q){ trW4Fig(S,q[0],q[1]); });
+return S;
+}
+function trW4Rate(x){ return x.toFixed(4).replace(/0{1,2}$/,''); }
+const TR_W4_RATE={C3d:1,C3k:1};
+function trW4Sheet(A,W){
+if(!W.M&&!W.C&&!W.D) return null; const S=trSheet('W4',A.ix), Z=W.zero; S.frm=A.frm; S.name='Form W-4'; S.use={};
+const ink=function(page,L,pre){ S.use[page]=1; Object.keys(S.by).forEach(function(nm){ const o=S.by[nm], v=o.line?L[o.line]:null; if(o.p!==page||o.kind!=='t'||typeof v!=='number') return; if(TR_W4_RATE[pre+o.line]) S.put(o,trW4Rate(v),{right:true}); else trW4Fig(S,o,v,Z[pre+o.line]); }); };
+if(W.M) ink(trW4Page(S,'2c'),W.M,'M');
+if(W.C){ const two=trW4Page(S,'12g'); ink(trW4Page(S,'3m'),W.C,'C'); ink(two,W.C,'C');
+W.C.stu.slice(0,2).forEach(function(s,i){ 'abcdef'.split('').forEach(function(k){ const o=trW4Line(S,two,'8'+k)[i]; if(!o) throw new Error('Form W-4: no box for line 8'+k); trW4Fig(S,o,s[k],k==='d'); }); }); }
+if(W.D) ink(trW4Page(S,'6e'),W.D,'D');
+return S;
+}
+function trW4Say(X,P,W,In,cut){
+const R=X.R, K=TR_W4, y=K.year, I=In.I, certs=trW4Certs(W), n=certs.length, forms=[], sheet=[], left=[], hand=[], steps=[], q=function(s){ return '"'+s+'"'; };
+const stay=trW4Stay(X), took=stay[1]&&!TR_W4_STATUS.some(function(o){ return o[0]===String((P.w4||{}).status||''); })?' The Ledger took you for '+(stay[0]==='qss'?'a qualifying surviving spouse':stay[0]==='hoh'?'a head of household':'single')+': your spouse died in '+stay[2]+'.'+(stay[0]==='hoh'?' Of that box the form says: '+q('Check only if you\'re unmarried and pay more than half the costs of keeping up a home for yourself and a qualifying individual.'):'')+' If that is not so, choose your status and make this file again.':'';
+const whose=function(c){ return (c.name||'A job')+(c.who==='spouse'?', your spouse\'s job':', your job'); }, lim=function(o,sep){ return trDol(o.x)+' ('+trDol(sep?o.s:o.j)+' if married filing '+(sep?'separately':'jointly')+')'; };
+certs.forEach(function(c,i){ const rows=[], p=P[c.who]||{}, f=n>1?'Form '+(i+1)+' ('+whose(c)+'): ':'The form: ', mine=c.who==='spouse'?'your spouse\'s':'your';
+if(W.exempt) rows.push(['Exempt from withholding: the box is ticked, and Steps 1(c) to 4 are left blank, as the form says','']);
+else { rows.push(['Step 1(c): '+TR_W4_BOX[W.box][1]+(i||!took?'':'.'+took),'']); if(W.way==='c') rows.push(['Step 2(c): the box is ticked, as it is on the form for the other job','']);
+if(i) rows.push(['Steps 3, 4(a) and 4(b) are left blank: the form has them filled in "for only ONE of these jobs". So is Step 4(c), which is filled in on the form "for the highest paying job"','']);
+else { if(W.s3a) rows.push(['Step 3(a): '+I.kids+(I.kids===1?' child':' children')+' under 17, '+trDol(K.kid)+' each',trDol(W.s3a)]); if(W.s3b) rows.push(['Step 3(b): '+I.others+' other dependent'+(I.others===1?'':'s')+', '+trDol(K.other)+' each',trDol(W.s3b)]);
+if(W.s3) rows.push(['Step 3: '+(W.C?'the Credits Worksheet, line 16':'Steps 3(a) and 3(b) added'),trDol(W.s3)]); if(W.s4a) rows.push(['Step 4(a): other income, not from jobs',trDol(W.s4a)]);
+if(W.s4b) rows.push(['Step 4(b): the Deductions Worksheet, line 15',trDol(W.s4b)]);
+if(W.D0) rows.push(['Step 4(b) is left blank: the Deductions Worksheet comes to nothing on its line 15. Its line 10 (itemized deductions) would be '+trDol(W.D0['10'])+', which is not more than the standard deduction on its line 11, '+trDol(W.D0['11']),'']);
+if(W.s4c) rows.push(['Step 4(c): extra withholding each pay period'+(W.M&&W.M['4']?': the Multiple Jobs Worksheet, line 4'+(I.extra?', and the '+trW4Dol(I.extra)+' more you asked for':''):''),trW4Dol(W.s4c)]);
+if(!(W.s3||W.s4a||W.s4b||W.s4c||W.D0)) rows.push(['Steps 3 and 4 are left blank: nothing was typed that goes in them','']); } }
+forms.push({title:n>1?'Form '+(i+1)+' of '+n+': '+whose(c)+(i?'':', the highest paying'):'The form'+(c.name?': '+whose(c):''),rows:rows});
+if(!String(p.name||'').trim()) hand.push(f+mine+' name (Step 1(a)).'); if(!trSsn(p.ssn)) hand.push(f+mine+' social security number (Step 1(b)).'); });
+if(['street','city','state','zip'].some(function(k){ return !String(P[k]||'').trim(); })) hand.push((n>1?'Every form':'The form')+': your address (Step 1(a)).');
+if(W.M){ const M=W.M, J=W.jobs, cell=function(line,hi,lo,v){ sheet.push(['Multiple Jobs Worksheet, line '+line+': the table "'+TR_W4_BOX[W.box][2]+'" on page 8 of the form, the row for a higher paying job of '+trDol(hi)+' and the column for a lower paying job of '+trDol(lo),trDol(v)]); };
+if(J.length===2) cell('1',J[0].pay,J[1].pay,M['1']); else { cell('2a',J[0].pay,J[1].pay,M['2a']); cell('2b',J[0].pay+J[1].pay,J[2].pay,M['2b']); sheet.push(['Line 2c: lines 2a and 2b added',trDol(M['2c'])]); }
+if(M['3']) sheet.push(['Line 4: '+trDol(M.year)+' divided by the '+M['3']+' pay periods of line 3'+(M.exact===M['4']?'':', to the nearest cent'),trW4Dol(M['4'])]);
+else hand.push('The Multiple Jobs Worksheet, lines 3 and 4, and Step 4(c) of '+(n>1?'Form 1':'the form')+': the Ledger does not have the number of pay periods of the highest paying job. Line '+(J.length===2?'1':'2c')+' is '+trDol(M.year)+': divide it by the pay periods in a year, write the result on line 4 and add it to Step 4(c). Or type the number and make this file again.'); }
+if(W.C) W.C.stu.slice(2).forEach(function(s,i){ sheet.push(['Credits Worksheet, student '+(i+3)+', for whom the form has no column and says to "repeat lines 8a through 8f separately for each additional student": lines 8a to 8e are '+['a','b','c','d','e'].map(function(k){ return trDol(s[k]); }).join(', ')+', and line 8f, which is in line 9',trDol(s.f)]); });
+const inc=I.income==null?'':trDol(I.income), has=function(k){ return W.skip.indexOf(k)>=0; }, no=function(k,what,cond){ if(has(k)) left.push(what+' not counted. The form\'s condition: '+q(cond)+'. The total income typed is '+inc+'.'); };
+no('s3','The child tax credit and the credit for other dependents (Steps 3(a) and 3(b)) are','If your total income will be '+trDol(K.top.x)+' or less ('+trDol(K.top.j)+' or less if married filing jointly)');
+no('8a','The American opportunity credit (Credits Worksheet, line 8a) is','If your total income for the year will be less than '+lim(K.edu));
+no('10a','The lifetime learning credit (Credits Worksheet, line 10a) is','If your total income for the year will be less than '+lim(K.edu));
+no('14','The adoption credit (Credits Worksheet, line 14) is','If your total income is less than '+trDol(K.adopt.top));
+no('1a','Qualified tips (Deductions Worksheet, line 1a) are','If your total income is less than '+lim(K.tips.top));
+no('1b','Qualified overtime compensation (Deductions Worksheet, line 1b) is','If your total income is less than '+lim(K.tips.top));
+no('1c','Qualified passenger vehicle loan interest (Deductions Worksheet, line 1c) is','If your total income is less than '+lim(K.car.top));
+no('3','The deduction for seniors age 65 or older (Deductions Worksheet, line 3) is','If your total income is less than '+lim(K.senior.top));
+no('6b','State and local taxes (Deductions Worksheet, line 6b) are','If your total income is less than '+lim(K.salt.top,1));
+if(has('6c')) left.push('Home mortgage interest (Deductions Worksheet, line 6c) is not counted. The form\'s condition: '+q('If your home acquisition debt is less than '+lim(K.debt,1))+'. That was answered No: if the debt will be less, answer Yes and make this file again.');
+if(left.length) left.push('A credit or deduction past its limit may still be worth something on the return itself; the form\'s worksheets do not count it. The IRS\'s estimator at www.irs.gov/W4App does.');
+const sepSay=q('If you are married filing separately, enter -0- on lines 1a, 1b, 3a, and 3b.');
+if(W.status==='mfs'&&W.D) left.push('The Deductions Worksheet, lines 1a, 1b, 3a and 3b hold a zero: '+sepSay);
+else if(W.status==='mfs'&&W.D0&&(I.tips>0||I.ot>0||I.old)) left.push('Qualified tips, qualified overtime and the deduction for seniors (Deductions Worksheet, lines 1a, 1b, 3a and 3b) are not counted: '+sepSay);
+if(W.noExempt) left.push('The Exempt box is not ticked. The form: '+q('You had no federal income tax liability in '+R.year+' if (1) your total tax on line 24a on your '+R.year+' Form 1040 or 1040-SR is zero (or less than the sum of lines 27a, 28, 29, and 30)')+'. On your '+R.year+' return line 24a is '+trDol(R.v('1040','24a'))+' and those four lines come to '+trDol(R.v('1040','27a')+R.v('1040','28')+R.v('1040','29')+R.v('1040','30'))+'. So the form is filled in as anyone\'s is.');
+if(W.noIncome&&!W.exempt) hand.push('Steps 3 and 4(b), and their worksheets, are left empty: every line of them hangs on your total income for '+y+', which the Ledger does not have. Type it and make this file again.');
+if(W.careNo) hand.push('The Credits Worksheet, lines 12a to 13 (care of a child or dependent) are not worked: the Ledger does not have how many qualifying children or dependents you will have (line 12b). Type it and make this file again.');
+if(W.way==='x'&&W.why==='se') hand.push('Step 2 is not worked: you answered that '+(W.joint?'you or your spouse expect':'you expect')+' self-employment income in '+y+'. Of Step 2 the form says: '+q('If you or your spouse have self-employment income, use this option')+', which is the IRS\'s estimator at www.irs.gov/W4App. Work Step 2 there, and write the extra withholding it gives in Step 4(c) of Form 1.');
+else if(W.way==='x'){ const note=q('Note: If more than one job has annual wages of more than '+trDol(K.jobsTop)+' or there are more than three jobs, see Pub. 505 for additional tables; or, you can use the online withholding estimator at www.irs.gov/W4App.');
+hand.push('Step 2 is not worked: '+(W.why==='many'?W.jobs.length+' jobs were typed':'more than one of the jobs typed pays over '+trDol(K.jobsTop))+', and the form\'s own tables stop there. '+note+' Work the extra withholding out there and write it in Step 4(c) of Form 1.'+(W.jobs.length===2?' Or, with two jobs, have the box in Step 2(c) ticked on both forms: choose it and make this file again.':'')); }
+In.bad.forEach(function(b){ hand.push('What was typed for this could not be read, so it was left out: '+b.label.split(/[:(?]/)[0].trim()+'. '+(TR_TYPEDWHY[b.kind]||'')+' Type it again and make this file again.'); });
+(cut||[]).forEach(function(c){ hand.push(trCutSay(c)); });
+steps.push('Read every figure against what you expect of '+y+'. Each is an estimate: typed by you, or left as it started, from your '+R.year+' return.'+(stay[1]==='widow'?' That return was a joint one, and what started from it has your late spouse\'s income, deductions and credits in it.':stay[0]==='mfj'&&stay[2]===y?' Your spouse died in '+y+', which is a joint year still: what started from that return has your late spouse\'s income, deductions and credits in it, and no job of theirs is counted.':'')+' To change one, type it and make this file again.');
+steps.push('Print '+(n>1?'each form':'the form')+' on standard Letter paper, and sign and date it at Step 5. The form: '+q('This form is not valid unless you sign it.')+(certs.some(function(c){ return c.who==='spouse'; })?' Your spouse signs the one for their own job.':''));
+steps.push('Give '+(n>1?'each form to the employer it is for':'it to your employer')+'. The form: '+q('Give Form W-4 to your employer.')+' It is not sent to the IRS, and the boxes under "Employers Only" are the employer\'s.'+(n>1?' And: '+q('Submit a separate Form W-4 for each job.'):''));
+if(!W.exempt&&(W.M||W.C||W.D)) steps.push('Keep the worksheet pages, which are behind the form'+(n>1?'s':'')+', with this page. Each says: '+q('Keep for your records.'));
+if(W.exempt) steps.push('The form: '+q('If you claim exemption, you will have no income tax withheld from your paycheck and may owe taxes and penalties when you file your '+y+' tax return.')+' And: '+q('You will need to submit a new Form W-4 by '+trSayDay(K.again)+'.'));
+const had=[[R.v('1040','3b')>0,'dividends'],[R.v('1040','7a')>0,'capital gains'],[R.v('1040','6a')>0,'social security'],[R.v('S1','3')!==0,'business income'],[R.on('8959'),'the Additional Medicare Tax'],[R.on('8960'),'the Net Investment Income Tax']].filter(function(h){ return h[0]; }).map(function(h){ return h[1]; });
+steps.push('The IRS has an estimator at www.irs.gov/W4App, which the form calls the most accurate way. The form: '+q('Consider using the estimator at www.irs.gov/W4App if you: 1. Are submitting this form after the beginning of the year; 2. Expect to work only part of the year; 3. Have changes during the year in your marital status, number of jobs for you (and/or your spouse if married filing jointly), or number of dependents, or changes in your deductions or credits; 4. Receive dividends, capital gains, social security, bonuses, or business income, or are subject to the Additional Medicare Tax or Net Investment Income Tax; or 5. Prefer the most accurate withholding for multiple job situations.')+(had.length?' Your '+R.year+' return had '+trAnd(had)+'.':''));
+if(I.se||R.on('SSE')) steps.push((R.on('SSE')?'Your '+R.year+' return had self-employment tax.':'You answered that you expect self-employment income.')+' The form: '+q('Generally, you will owe both income and self-employment taxes on any self-employment income you receive separate from the wages you receive as an employee. If you want to pay these taxes through withholding from your wages, using the estimator at www.irs.gov/W4App is the most accurate way to figure the amount to have withheld.')+' These forms hold nothing for it unless you typed the income as other income (Step 4(a)); how to add the self-employment tax itself is on page 3 of the form, under Self-employment.'+(R.on('SSE')?' The adjustments on line 5 of the Deductions Worksheet started without your '+R.year+' deductions for self-employment (Schedule 1, lines 15 to 17).':''));
+if(W.status==='mfs'&&W.C) steps.push('You expect to file apart from your spouse. Of its Credits Worksheet the form says: '+q('If you are married filing separately, you may not be eligible for certain credits.')+' The Ledger worked each line from what was typed and did not test that: look each credit up where its line of the worksheet sends you.');
+steps.push('When your year changes (a job, a marriage, a child), make a new one. The form: '+q('Complete a new Form W-4 when changes to your personal or financial situation would change the entries on the form.'));
+steps.push('The form: '+q('If you\'re a nonresident alien, see Notice 1392, Supplemental Form W-4 Instructions for Nonresident Aliens, before completing this form.'));
+if(R.N) steps.push('New York has a certificate of its own for the state tax held back from pay: Form IT-2104, "Employee\'s Withholding Allowance Certificate". It says: '+q('Employee: Give this form to your employer and keep a copy for your records.')+' It is at tax.ny.gov, with a worksheet in its instructions. The Ledger does not make it.');
+return {year:y,who:trBothNames({joint:W.joint},P),forms:forms,sheet:sheet,left:left,hand:hand,steps:steps,exempt:W.exempt,ws:!W.exempt&&!!(W.M||W.C||W.D)};
+}
+function trW4Blocks(S){
+const B=[]; B.push({big:'Form W-4 for '+S.year+': what your employer holds back'}); if(S.who) B.push({who:S.who});
+B.push({p:'This first page is the Ledger\'s, for you: it says so at its foot. Do not hand it in. Behind it is the IRS\'s Form W-4 ('+S.year+'), "Employee\'s Withholding Certificate", filled in: '+(S.forms.length>1?'one for each job':'one form')+(S.ws?', and then the worksheet pages that were used':'')+'. The form: "Complete Form W-4 so that your employer can withhold the correct federal income tax from your pay." Every yearly amount is in whole dollars, and a line that multiplies is rounded to the nearest dollar there; what is held back each pay period is to the cent.'});
+S.forms.forEach(function(f){ B.push({h:f.title}); f.rows.forEach(function(r){ B.push({row:r}); }); });
+if(S.sheet.length){ B.push({h:'In the worksheets'}); S.sheet.forEach(function(r){ B.push({row:r}); }); }
+if(S.left.length){ B.push({h:'Not counted, and why'}); S.left.forEach(function(s){ B.push({li:s}); }); }
+if(S.hand.length){ B.push({h:'Write these in by hand'}); B.push({p:'The Ledger does not have them. A square to tick as each is done:'}); S.hand.forEach(function(s){ B.push({li:s,box:1}); }); }
+B.push({h:'Before you hand it in'}); S.steps.forEach(function(s,i){ B.push({li:s,n:i+1}); });
+return B;
+}
+function trW4All(X,P,files){
+if(trW4Gone(X.F)) throw new Error('Form W-4: none is made of a return whose own taxpayer has died');
+const y=trW4Year(X.F.year), file=y&&TR_PAPER[y].W4, A=file&&files[file]; if(!A) throw new Error('not loaded: Form W-4'); const Q=trPrintWho(X.F,P), In=trW4In(X,Q), W=trW4Work(In.I);
+const certs=trW4Certs(W).map(function(c,i){ return trW4Cert(Q,A,W,c,i===0); }), ws=W.exempt?null:trW4Sheet(A,W), all=certs.concat(ws?[ws]:[]), say=trW4Say(X,Q,W,In,[].concat.apply([],all.map(trCutOf)));
+const mine=trLay(trW4Blocks(say),'','The Ledger: for you, not for your employer. Do not hand in this page.'), list=[{pages:mine}];
+certs.forEach(function(S){ list.push({frm:A.frm,form:'W4',name:S.name,pages:S.pages.map(function(p,i){ return i?null:p; })}); });
+if(ws) list.push({frm:A.frm,form:'W4',name:ws.name,pages:ws.pages.map(function(p,i){ return ws.use[i]?p:null; })});
+return {W:W,In:In,say:say,mine:mine.length,forms:certs.length,sheets:ws?Object.keys(ws.use).length:0,list:list,certs:certs,ws:ws};
+}
+const TR_AMEND={year:2026,rev:'December 2026',made:'10/9/26',draft:true,inst:'December 2025'};
+const TR_AMEND_LINES=[
+['1','Adjusted gross income','in'],['2a','Itemized deductions or standard deduction','in'],['2b','Charitable contribution deduction for non-itemizers (see inst.)','in'],['2c','Add lines 2a and 2b','sum'],
+['3','Subtract line 2c from line 1','sum'],['4a','Deductions for tips, overtime, car loan interest, and seniors from Schedule 1-A (Form 1040). Attach your Schedule 1-A','in'],['4b','Qualified business income deduction','in'],
+['5','Taxable income. Subtract the total of lines 4a and 4b from line 3. If the result for column C is zero or less, enter -0- in column C','sum'],
+['6','Tax. Enter method(s) used to figure tax. See instructions:','in'],['7','Nonrefundable credits','in'],['8','Subtract line 7 from line 6. If the result is zero or less, enter -0-','sum'],['9','Reserved for future use','no'],
+['10','Other taxes','in'],['11a','Add lines 8 and 10. This is your total tax','sum'],['11b','Enter amount from Form 1062, line 15','in'],['11c','Add lines 11a and 11b','sum'],
+['12','Federal income tax withheld and excess social security and tier 1 RRTA tax withheld. (If changing, see instructions.)','in'],['13','Estimated tax payments, including amount applied from prior year\'s return','in'],
+['14','Earned income credit (EIC)','in'],['15','Refundable credits from:','in'],
+['16','Total amount paid with request for extension of time to file, tax paid with original return, and additional tax paid after return was filed','one'],
+['17a','Add lines 12 through 15, column C, and line 16','one'],['17b','Amount from Schedule 3-A','one'],['17c','Subtract line 17b from line 17a. These are your total payments','one'],
+['18','Overpayment, if any, as shown on original return or as previously adjusted by the IRS','one'],['19','Subtract line 18 from line 17c. (If less than zero, see instructions.)','one'],
+['20','If line 11c, column C, is more than line 19, subtract line 19 from line 11c, column C. This is the amount you owe','one'],
+['21','If line 11c, column C, is less than line 19, enter the difference. This is the amount overpaid on this return','one'],
+['22','Amount of line 21 you want refunded to you','one'],['23','Amount of line 21 you want applied to your (enter year): estimated tax','one']];
+function trAmendCan(y){ return TR_AMEND.year===y&&!!TR_C[y]; }
+function trAmendIn(v){
+return {'1':v('1040','11a'),'2a':v('1040','12e'),'2b':v('1040','12f'),'4a':v('1040','13a'),'4b':v('1040','13b'),'6':v('1040','18'),'7':v('1040','21'),'10':v('1040','23'),'11b':v('1040','24b'),
+'12':v('1040','25d')+v('S3','11'),'13':v('1040','26'),'14':v('1040','27a'),'15':v('1040','28')+v('1040','29')+v('1040','30')+v('S3','9')+v('S3','12')+v('S3','14')};
+}
+function trAmendSums(L){
+const o=Object.assign({},L); o['2c']=o['2a']+o['2b']; o['3']=o['1']-o['2c']; o['5']=o['3']-o['4a']-o['4b']; o['8']=trPos(o['6']-o['7']); o['11a']=o['8']+o['10']; o['11c']=o['11a']+o['11b']; return o;
+}
+function trAmendCols(was,now,o){
+o=o||{}; const typed=o.was||{}, inA=trAmendIn(was), inC=trAmendIn(now); Object.keys(inA).forEach(function(k){ if(typed[k]!=null) inA[k]=typed[k]; });
+const A=trAmendSums(inA), C=trAmendSums(inC), B={}; Object.keys(C).forEach(function(k){ B[k]=C[k]-A[k]; });
+const moved=['1','2a','2b','4a','4b'].some(function(k){ return B[k]!==0; }); if(A['5']<0&&!moved) A['5']=0; C['5']=trPos(C['5']);
+const l16=trPos(now('S3','10'))+trPos(o.paid), l17a=C['12']+C['13']+C['14']+C['15']+l16, l17b=trPos(now('1040','32b')), l17c=l17a-l17b, l18=trPos(o.over), l19=l17c-l18, tax=C['11c'];
+const l20=tax>l19?tax-l19:0, l21=tax<l19?l19-tax:0, l23=Math.min(l21,trPos(o.apply)), l22=l21-l23;
+return {A:A,B:B,C:C,one:{'16':l16,'17a':l17a,'17b':l17b,'17c':l17c,'18':l18,'19':l19,'20':l20,'21':l21,'22':l22,'23':l23},info:!Object.keys(inC).some(function(k){ return B[k]!==0; })};
+}
+const TR_AMEND_WAY={'Tax Table':'Table','Tax Computation Worksheet':'TCW','Schedule D Tax Worksheet':'Sch D','Qualified Dividends and Capital Gain Tax Worksheet':'QDCGTW','Foreign Earned Income Tax Worksheet':'FEITW','Form 8615':'F8615'};
+function trAmendWay(R){ return TR_AMEND_WAY[R.v('W16','W')]||''; }
+function trAmendBoxes(was,now){
+const has=function(f,l){ return was(f,l)>0||now(f,l)>0; }, pick=function(L){ return L.filter(function(x){ return x[1]; }).map(function(x){ return x[0]; }); };
+return {tick:pick([['Schedule 8812',has('1040','28')],['2439',has('S3','13a')],['4136',has('S3','12')],['8863',has('1040','29')],['8962',has('S3','9')]]),
+other:pick([['Form 8839',has('1040','30')],['the section 1341 credit',has('S3','13b')],['Form 1062',has('S3','13e')],['the credit your Schedule 3 names on its line 13z',has('S3','13z')]])};
+}
+function trAmendDeps(R){
+return trDeps(R).filter(function(d){ return d.dep; }).map(function(d){ const lived=trMonthsHome(d.d,R.year)>6; return {id:String(d.d.id||''),name:String(d.d.name||''),rel:String(d.d.rel||''),lived:lived,us:lived&&!d.d.abroad,student:!!d.d.student,disabled:!!d.d.disabled,credit:d.ctc?'ctc':d.odc?'odc':''}; });
+}
+function trAmendApart(R){ return !!((R.mfs||R.hoh)&&(R.yes('apart')||R.yes('apart6'))); }
+function trAmendDepsSame(a,b){ a=a||[]; b=b||[]; return a.length===b.length&&a.every(function(d,i){ return ['id','name','rel','lived','us','student','disabled','credit'].every(function(k){ return d[k]===b[i][k]; }); }); }
+const TR_AMEND_CHILD=['child','step','foster'];
+function trAmendCount(deps){ const kids=(deps||[]).filter(function(d){ return TR_AMEND_CHILD.indexOf(d.rel)>=0&&d.lived; }).length; return [kids,(deps||[]).length-kids]; }
+function trAmendKeep(v){ return v===Infinity?'no limit':v===true?1:v; }
+function trAmendSnap(X){
+const forms={}; X.forms.forEach(function(f){ if(f.ws) return; const L={}; f.lines.forEach(function(x){ const v=trAmendKeep(x[2]); if(v!==0&&v!==''&&v!=null&&v!==false&&v===v) L[x[0]]=v; }); (forms[f.form]=forms[f.form]||{})[f.k||'']=L; });
+return {status:String(X.F.filing||''),forms:forms,deps:trAmendDeps(X.R),apart:trAmendApart(X.R)};
+}
+function trAmendFacts(X){ return JSON.parse(JSON.stringify(X.F)); }
+const TR_AMEND_THEN={f:null,v:null};
+function trAmendThen(K){
+const f=K&&K.facts, M=TR_AMEND_THEN; if(!f||typeof f!=='object') return null; if(M.f===f) return M.v;
+let v=null; try{ const R=trWork(f); v={F:f,R:R,forms:trWorkAll(R),review:[],err:''}; }catch(e){ v=null; } M.f=f; M.v=v; return v;
+}
+function trAmendFiled(X,on){ const v=X.R.v; return Object.assign({on:on,on0:on,n:0,paid:trPos(v('1040','24c')-v('1040','33')),over:trPos(v('1040','34')),facts:trAmendFacts(X)},trAmendSnap(X)); }
+function trAmendRoll(K,X,on,o){ o=o||{}; const prev=Object.assign({},K); delete prev.prev; return Object.assign({on:on,on0:K.on0||K.on,n:(Number(K.n)||0)+1,paid:trPos(o.paid),over:trPos(o.over),facts:trAmendFacts(X),prev:prev},trAmendSnap(X)); }
+function trAmendNext(I,W){ return {paid:trPos(I.paid)+W.one['20'],over:trPos(I.over)+W.one['21']}; }
+function trAmendWas(K){ const F=(K&&K.forms)||{}; return function(form,line){ return trNum(((F[form]||{})['']||{})[line]); }; }
+function trAmendNow(R){ return function(form,line){ return R.on(form)?trNum(R.v(form,line)):0; }; }
+function trAmendSame(a,b){ const ka=Object.keys(a), kb=Object.keys(b); return ka.length===kb.length&&ka.every(function(k){ return a[k]===b[k]; }); }
+function trAmendDiff(K,X){
+K=K||{}; const now=trAmendSnap(X), was=K.forms||{}, out={add:[],chg:[],same:[],gone:[],st:false,status:String(K.status||'')!==now.status,joint:(K.status==='mfj')!==(now.status==='mfj'),deps:!trAmendDepsSame(K.deps,now.deps)||!!K.apart!==now.apart};
+X.forms.forEach(function(f){ if(f.ws) return; const a=(was[f.form]||{})[f.k||''], how=!a?'add':trAmendSame(a,now.forms[f.form][f.k||''])?'same':'chg'; if(f.st){ out.st=out.st||how!=='same'; return; } out[how].push(f); });
+Object.keys(was).forEach(function(id){ Object.keys(was[id]).forEach(function(k){ if((now.forms[id]||{})[k]) return; const f=TR_FORMS[id]; if(f&&f.st){ out.st=true; return; } out.gone.push({form:id,k:k,name:f?f.name:id,seq:f?f.seq:''}); }); });
+['add','chg','same','gone'].forEach(function(k){ out[k]=trInOrder(out[k]); }); return out;
+}
+function trAmendMoved(K,f){
+const was=(((K||{}).forms||{})[f.form]||{})[f.k||'']||{}, say=function(x,v){ return trFigure([x[0],x[1],v===1&&x[3]==='b'?true:v==='no limit'?Infinity:v==null?(x[3]==='t'?'':0):v,x[3],x[4]]); };
+return f.lines.filter(function(x){ const v=trAmendKeep(x[2]), w=was[x[0]]; return (v===0||v===''||v==null||v===false?undefined:v)!==w; }).map(function(x){ return [x[4]||x[0],x[1],say(x,was[x[0]]),say(x,x[2])]; });
+}
+function trAmendBy(on0,due){
+const d=on0&&on0>due?on0:due, m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(d||'')); if(!m) return ''; const y=Number(m[1])+3, last=new Date(Date.UTC(y,Number(m[2]),0)).getUTCDate();
+return y+'-'+m[2]+'-'+String(Math.min(Number(m[3]),last)).padStart(2,'0');
+}
+const TR_AMEND_MAIL={head:'Department of the Treasury, Internal Revenue Service, ',
+rows:[['Austin, TX 73301-0052','AL AR FL GA LA MS OK TX'],['Ogden, UT 84201-0052','AK AZ CA CO HI ID IA KS MI MT NE NV NM ND OH OR SD UT WA WY'],
+['Kansas City, MO 64999-0052','CT DE DC IL IN KY ME MD MA MN MO NH NJ NY NC PA RI SC TN VT VA WV WI'],['Austin, TX 73301-0215','']]};
+function trAmendMail(state,abroad){
+const T=TR_AMEND_MAIL, c=trStateCode(state), far=abroad||(/^A[AEP]$/.test(trStateBox(state))?'an APO or FPO address':''), row=far?T.rows[T.rows.length-1]:c?T.rows.filter(function(r){ return (' '+r[1]+' ').indexOf(' '+c+' ')>=0; })[0]:null;
+return row?{to:T.head+row[0],of:far||trStateName(c),far:!!far}:null;
+}
+function trAmendMoney(s){ const t=String(s==null?'':s).trim(), m=/^\((.*)\)$/.exec(t)||/^[-\u2212]\s*(.*)$/.exec(t), n=trTypedMoney(m?m[1]:t); return n==null?null:m&&n?-n:n; }
+function trAmendFig(n){ n=trRound(n)||0; return n<0?'('+(-n).toLocaleString('en-US')+')':n.toLocaleString('en-US'); }
+function trAmendName(x){ return x[1].split(/\. |:/)[0]; }
+const TR_AMEND_FS={single:'Single',mfj:'Married filing jointly',mfs:'Married filing separately (MFS)',hoh:'Head of household (HOH)',qss:'Qualifying surviving spouse (QSS)'};
+function trAmendNeed(X){ const have=TR_PAPER[X.F.year]||{}, need={}; X.forms.forEach(function(f){ if(!f.ws&&!f.st&&have[f.form]) need[have[f.form]]=1; }); return Object.keys(need); }
+const TR_AMEND_INKED={at:null,v:null};
+function trAmendInk(K,X,D,files){
+const M=TR_AMEND_INKED, at=[K&&K.facts,X,files]; if(M.at&&M.at.every(function(a,i){ return a===at[i]; })) return M.v;
+const X0=trAmendThen(K), have=TR_PAPER[X.F.year]||{}, none={you:{},spouse:{},deps:{},carers:{}}, unit=function(f){ const h=TR_HAND[f.form]; return h&&h.group?have[f.form]:f.form+'|'+(f.k||''); }, seen={};
+D.add.concat(D.chg,D.gone).forEach(function(f){ const h=TR_HAND[f.form]; if(h&&h.group&&have[f.form]) seen[have[f.form]]=false; });
+const page=function(Z,u){ const fs=Z.forms.filter(function(f){ return !f.ws&&!f.st&&have[f.form]&&unit(f)===u; }); return fs.length?JSON.stringify(trPrintList({F:Z.F,R:Z.R,forms:fs},none,files).pages.map(function(s){ return s.pages; })):''; };
+const v=!X0?null:D.same.filter(function(f){ if(f.st||!have[f.form]||f.form==='1040') return false; const u=unit(f); if(!(u in seen)) seen[u]=page(X,u)!==page(X0,u); return seen[u]; });
+M.at=at; M.v=v; return v;
+}
+function trAmendSent(X,D,ink){
+ink=ink||[]; const have=TR_PAPER[X.F.year]||{}, sheet=function(id){ const h=TR_HAND[id]; return h&&h.group&&have[id]||''; }, moved=function(f){ return D.joint||D.add.indexOf(f)>=0||D.chg.indexOf(f)>=0||ink.indexOf(f)>=0; }, whole={};
+D.add.concat(D.chg,D.gone,ink).forEach(function(f){ if(sheet(f.form)) whole[sheet(f.form)]=1; });
+const forms=X.forms.filter(function(f){ return !f.ws&&!f.st&&(f.form==='1040'||moved(f)||whole[sheet(f.form)]===1); }), only={}; forms.forEach(function(f){ only[f.form]=1; });
+return {F:X.F,R:X.R,forms:forms,review:X.review,err:X.err,only:only};
+}
+function trAmendTyped(X,P,K,files){
+K=K||{}; const D=trAmendDiff(K,X), A=trAmendIn(trAmendWas(K)), out=trTypedList(trAmendSent(X,D,files?trAmendInk(K,X,D,files):null)).filter(function(q){ return ['route','account','kind'].indexOf(q.at[0])<0; }), str=function(n){ n=trRound(n); return n<0?'('+(-n)+')':String(n); };
+const w=function(k,g,label,kind,dflt,o){ out.push(Object.assign({at:['amend'].concat(k),g:g,label:label,kind:kind,dflt:dflt||''},o||{})); }; let g='Form 1040-X';
+w(['why'],g,'Part II, Explanation of Changes: why you are filing it. What changed, and why','long','',{wide:1});
+w(['paid'],g,'Tax you paid with the return as filed, and any paid for it since: no penalty, interest or card fee. It starts as what the return owed when it was filed (part of line 16)','money',str(K.paid),{wide:1});
+w(['over'],g,'The overpayment the return showed when it was filed, or as the IRS has changed it since. It starts as the return\'s own (line 18)','money',str(K.over),{wide:1});
+w(['apply'],g,'If the change leaves you overpaid: how much of that to put toward estimated tax, which is then not refunded (line 23)','money','',{wide:1});
+w(['applyYear'],g,'The year of that estimated tax','text','');
+g='Column A, only where it is not the return as the Ledger kept it: the IRS changed the return after you filed it, or you amended it before';
+TR_AMEND_LINES.forEach(function(x){ if(x[2]==='in') w(['was',x[0]],g,'Line '+x[0]+': '+trAmendName(x),x[0]==='1'?'signed':'money',str(A[x[0]])); });
+return out;
+}
+function trAmendRead(X,P,K,files){
+const rows=trAmendTyped(X,P,K,files), by={}, bad=[]; rows.forEach(function(q){ if(q.at[0]==='amend') by[q.at.slice(1).join('|')]=q; });
+const raw=function(k){ return String(trTypedGet(P,by[k])).trim(); }, no=function(k){ if(bad.indexOf(by[k])<0) bad.push(by[k]); return null; };
+const money=function(k){ const s=raw(k); if(!s) return null; const n=by[k].kind==='signed'?trAmendMoney(s):trTypedMoney(s); return n==null?no(k):n; }, was={};
+TR_AMEND_LINES.forEach(function(x){ if(x[2]!=='in') return; const n=money('was|'+x[0]); if(n!=null) was[x[0]]=n; });
+const yr=raw('applyYear'), year=/^\d{4}$/.test(yr)&&Number(yr)>X.R.year?Number(yr):0; if(yr&&!year) no('applyYear');
+return {rows:rows,bad:bad,why:raw('why'),year:year,o:{paid:money('paid')||0,over:money('over')||0,apply:money('apply')||0,was:was}};
+}
+function trAmendSay(X,P,K,D,W,In,C,ink){
+const R=X.R, F=X.F, y=R.year, T=TR_AMEND, was=trAmendWas(K), now=trAmendNow(R), fig=trAmendFig, money=function(a){ return '$'+trRound(a).toLocaleString('en-US'); }, joint=R.joint, named=function(f){ const who=trCopySay(R,f); return f.name+(who?' ('+who+')':''); };
+const n=Number(K.n)||0, list=function(L){ return trAnd(L.map(named)); };
+const changed=[]; if(D.status) changed.push('Your filing status: '+(TR_AMEND_FS[K.status]||'none')+' when it was filed, '+(TR_AMEND_FS[F.filing]||'none')+' now.'+(D.joint?' A joint return and one that is not do not name the same people, and every form carries the names shown on the return: so every form of the return is in this file, whether or not a figure on it changed.':''));
+if(D.add.length) changed.push('New in the return: '+list(D.add)+'.'); if(D.chg.length) changed.push('Changed: '+list(D.chg)+'.'); if(D.gone.length) changed.push('No longer in the return: '+trAnd(D.gone.map(function(g){ return g.name; }))+'.');
+if(ink&&ink.length&&!D.joint) changed.push('The same in every figure, and not in what else is written on it (a name, a person listed, a box ticked): '+list(ink)+'.');
+if(D.deps) changed.push('Something in the Dependents section of Form 1040.');
+const f1040=X.forms.filter(function(f){ return f.form==='1040'; })[0], moved=f1040?trAmendMoved(K,f1040):[];
+const top=[], q=function(k){ return String((k.length>1?(P[k[0]]||{})[k[1]]:P[k[0]])||''); }, yn=function(v){ return v==='yes'?'Yes':v==='no'?'No':''; }, dig=trDigital(R)?'Yes':yn(q(['digital'])), hoh=trHohKid(R), day=function(s){ const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s||'')); return m?m[2]+'/'+m[3]+'/'+m[1]:''; };
+top.push('"This return is for calendar year (enter year)": '+y+'.');
+top.push('Your name'+(joint?'s, social security numbers':', social security number')+' and address: as on the Form 1040 behind these pages.'+(joint?' "If you and your spouse are amending a joint return, list your names and SSNs in the same order as shown on the original return."':'')+' "If you have moved since you filed your original return, enter your current address on Form 1040-X."');
+['you','spouse'].forEach(function(w){ const d=day((F[w]||{}).died); if(d&&(w==='you'||joint)) top.push('Tick "Deceased"'+(w==='spouse'?', and beside "Spouse"':'')+' write '+d+'.'); });
+top.push(R.yes('homeAbroad')?'Leave empty the box that begins "Check here if your main home": the return says it was not in the U.S. for more than half of '+y+'.':'Tick the box that begins "Check here if your main home": it "was in the U.S. for more than half of the return year entered above".');
+top.push('"Amended return filing status": tick "'+(TR_AMEND_FS[F.filing]||'')+'". "You must check one box even if you are not changing your filing status."'+(R.mfs?' Under the boxes, your spouse\'s full name: "If you checked the MFS box, enter spouse\'s SSN above and full name here".':hoh?' Under the boxes, the name of '+(((P.deps||{})[hoh.d.id]||{}).name||hoh.d.name||'the child')+': "If you checked the HOH or QSS box, enter the child\'s name if the qualifying person is a child but not your dependent".':''));
+top.push('To the question that begins "At any time during 2026, did you: (a) receive": '+(dig||'Yes or No, which nobody typed')+'.');
+top.push('To the question that begins "At the time you file your return": for you, '+(yn(q(['you','works']))||'Yes or No, which nobody typed')+(joint?'; for your spouse, '+(yn(q(['spouse','works']))||'Yes or No, which nobody typed'):'')+'.');
+top.push('Yours to look at, which the Ledger does not know: "Filed pursuant to section 301.9100-2", "Combat zone", "Other", the two boxes under "Presidential Election Campaign", the box for a spouse who is "a nonresident alien or dual-status alien", and on lines 1 and 7 the boxes for a "net operating loss (NOL) carryback" and a "general business credit carryback".');
+const rows=[], one=[], notes=[], way=trAmendWay(R), box=trAmendBoxes(was,now);
+TR_AMEND_LINES.forEach(function(x){ const k=x[0]; if(x[2]==='no'){ rows.push([k,x[1],'','','']); return; } if(x[2]==='one'){ const v=W.one[k]; one.push([k,x[1],k==='19'||v?fig(v):'']); return; }
+const a=W.A[k], b=W.B[k], c=W.C[k], none=!a&&!b&&!c; rows.push([k,x[1],none?'':fig(a),b?fig(b):'',none?'':fig(c)]); });
+if(W.A['5']<0) notes.push('Line 5, column A, is below zero, and is written that way: "If the taxable income on the return you are amending is $0 and you have made changes on Form 1040-X, line 1, 2, or 4b, enter on line 5, column A, the actual taxable income instead of $0. Enclose a negative amount in parentheses." The lines those instructions call 1, 2 and 4b are this form\'s 1, 2a, 2b and 4a.');
+if(way) notes.push('Line 6, on its dotted line: '+way+'. "Indicate the method(s) you used to figure the tax entered on line 6".');
+if(W.B['12']) notes.push('Line 12 changed: "If you are changing your withholding or excess SS/RRTA, attach to the front of Form 1040-X a copy of all additional or corrected Forms W-2 you received after you filed your original return. Also attach additional or corrected Forms 1099-R that show any federal income tax withheld."');
+if(W.A['15']||W.C['15']) notes.push('Line 15'+(box.tick.length?': tick '+trAnd(box.tick.map(function(s){ return /^\d/.test(s)?'Form '+s:s; })):'')+(box.other.length?(box.tick.length?', and':':')+' after "other (specify)" write '+trAnd(box.other)+' ("list all of your refundable credits for which there is not a checkbox. Include the form number for the credit if there is one")':'')+'.');
+const ext=trPos(now('S3','10')); if(W.one['16']) notes.push('Line 16 is '+(ext?money(ext)+' paid for an extension of time to file, and ':'')+money(In.o.paid)+' of tax paid with the return and since: "don\'t include payments of interest or penalties, or the convenience fee you were charged."');
+if(W.one['19']<0) notes.push('Line 19 is below zero: "If line 18 is larger than line 17, line 19 will be negative. You will owe additional tax. To figure the amount owed, treat the amount on line 19 as positive and add it to the amount on line 11. Enter the result on line 20."');
+if(W.one['23']) notes.push('Line 23: '+(In.year?'the year to write is '+In.year+'.':'write the year of the estimated tax, which nobody typed.')+' "No interest will be paid on this amount."');
+In.bad.forEach(function(b){ const k=b.at[1]; notes.push(k==='applyYear'?'The year typed for line 23 is not a year after '+y+', and was not used.':k==='was'?'What was typed for column A of line '+b.at[2]+' is not an amount: the Ledger\'s own figure was used.':'What was typed for '+(k==='paid'?'the tax paid':k==='over'?'the overpayment':'the estimated tax')+' is not an amount, and nothing was counted for it.'); });
+const dn=trAmendDeps(R), ca=trAmendCount(K.deps), cc=trAmendCount(dn), part1=D.deps?{rows:[['24','Your dependent children who lived with you more than half of the year',String(ca[0]),cc[0]-ca[0]?fig(cc[0]-ca[0]):'',String(cc[0])],['25','Other dependents',String(ca[1]),cc[1]-ca[1]?fig(cc[1]-ca[1]):'',String(cc[1])]],
+deps:dn.map(function(d){ return (((P.deps||{})[d.id]||{}).name||d.name||'A dependent')+': '+[(TR_REL[d.rel]||[''])[0],d.lived?'(5)(a) Yes'+(d.us?', and (5)(b) And in the U.S.':''):'',d.student?'Full-time student':'',d.disabled?'Permanently and totally disabled':'',d.credit==='ctc'?'Child tax credit':d.credit==='odc'?'Credit for other dependents':''].filter(Boolean).join('; ')+'.'; }),
+more:dn.length>4,apart:trAmendApart(R),apart0:!!K.apart}:null;
+const part2=[]; if(D.status) part2.push('Your filing status changed: in Part II the instructions have you state "Changing the filing status" as a reason for amending.'+(K.status==='mfj'&&F.filing==='mfs'?' And: "In general, you can\'t change your filing status from a joint return to separate returns after the due date of the original return."':''));
+const ira=now('S1','20')-was('S1','20'); if(ira) part2.push('Your IRA deduction changed by '+fig(ira)+': in Part II the instructions have you enter "IRA deduction" and the amount of the increase or decrease.');
+if(D.add.concat(D.chg).some(function(f){ return f.form==='SH'; })||D.gone.some(function(g){ return g.form==='SH'; })) part2.push('Schedule H changed: "attach a corrected Schedule H and include in Part II of Form 1040-X the date the error was discovered". "If you owe tax, pay in full with this return."');
+const steps=[], owe=W.info?0:W.one['20'], back=W.info?0:W.one['21'], mail=trAmendMail(P.state,R.on('2555')?'a return with Form 2555':''), by=trAmendBy(K.on0||K.on,(TR_C[y]||{}).due);
+steps.push('Read every figure against your papers. The Ledger is not a tax preparer, and it cannot promise that a return is right: where it and the IRS\'s form or instructions differ, they are right.');
+steps.push('Get Form 1040-X at IRS.gov/Form1040X, see that it is the revision these pages are for, and copy the figures onto it in ink.');
+steps.push('Sign and date it on page 2, with your occupation'+(joint?', and have your spouse sign too: "If you are filing an amended joint return, your spouse must also sign."':'.')+' "You must handwrite your signature on your return if you file it on paper. Digital, electronic, or typed-font signatures are not valid signatures for Forms 1040-X filed on paper."'+((F.spouse||{}).died&&joint?' For a spouse who has died, the instructions have you sign and enter "Filing as surviving spouse" in the area where you sign the return.':''));
+steps.push('Put it together in this order. In front of Form 1040-X, only what supports a change: "A copy of any Form W-2; Form W-2c; or Form 2439 ... that supports changes made on this return", and a Form W-2G or 1099-R "that supports changes made on this return, but only if tax was withheld". Then Form 1040-X. Behind it the pages of this file that are not the Ledger\'s: "You must place behind your completed paper-filed Form 1040-X a completed and updated Form 1040, 1040-SR, or 1040-NR with the changes you are submitting", then each schedule and form that is new or changed, in the order of the "Attachment Sequence No." in its upper right corner, and the statements last. "Don\'t attach a copy of your original return, correspondence, or other items unless required to do so."');
+steps.push('Print the pages to send on standard Letter paper, at actual size. The Form 1040 behind these pages is your return as corrected, worked as if it were the first: its own lines 34 to 38 are what the whole return comes to, and Form 1040-X, lines 18 to 23, what the change does. No bank account is on it: "A refund on a paper-filed amended return can\'t be deposited directly to your bank account."');
+if(owe>0) steps.push('You owe '+money(owe)+' (line 20). "The IRS recommends paying the amount due on line 20 electronically whenever possible", at IRS.gov/Payments. With a check: "If you owe tax and you don\'t want to pay electronically, enclose (don\'t attach) your check or money order in the envelope with your amended return." Interest and any penalty are not on the form: "don\'t include any interest or penalties on Form 1040-X; they will be adjusted accordingly".');
+if(back>0) steps.push('The change leaves '+money(back)+' overpaid (line 21)'+(W.one['23']?', of which '+money(W.one['22'])+' is to be refunded and '+money(W.one['23'])+' put toward estimated tax':'')+'. "The refund amount on line 22 will be sent separately from any refund you claimed on your original return". "You will receive a check for any refund due to you."'
++(by?' The time to ask is limited: "Generally, for a credit or refund, you must file Form 1040-X within 3 years (including extensions) after the date you filed your original return or within 2 years after the date you paid the tax, whichever is later." By the first of those, counted from '+trLongDate(K.on0&&K.on0>TR_C[y].due?K.on0:TR_C[y].due)+', that is '+trLongDate(by)+'.':''));
+steps.push('Mail it '+(mail?'to '+mail.to+' (the instructions\' address for '+mail.of+(mail.far?'':', where you live now')+')':'to the address for where you live now under "Where To File" in the Instructions for Form 1040-X')+'. That is the address of the instructions of '+T.inst+': look at "Where To File" in the ones that come with the form you copy onto. If you are answering a notice from the IRS, it goes to "the address shown in the notice" instead.');
+if(D.st) steps.push('Your state return moved too: "If you are changing your federal return, you may also need to change your state return." The state\'s figures are on the Forms step of Prepare; the Ledger makes no amended state return.');
+steps.push('"Remember to keep a copy of this form for your records." "You should generally allow 8 to 12 weeks for Form 1040-X to be processed. However, in some cases, processing could take up to 16 weeks." Once it is mailed, tell the Ledger on the Forms step that the amended return was filed: it is then the return on file, which any later change is set beside.');
+return {year:y,who:C.who,rev:T.rev,inst:T.inst,draft:T.draft,made:T.made,on:K.on,on0:K.on0||K.on,n:n,changed:changed,moved:moved,top:top,info:W.info,rows:rows,one:one,notes:notes,way:way,box:box,part1:part1,part2:part2,why:In.why,blind:!ink,
+inFile:C.inFile,forms:C.forms,more:C.more,wait:C.wait,hand:C.hand,blank:C.blank,figures:C.figures,steps:steps,owe:owe,back:back,mail:mail?mail.to:'',by:by};
+}
+function trAmendBlocks(S){
+const B=[], n=function(k,w){ return k+' '+w+(k===1?'':'s'); }, send=S.forms+S.more;
+B.push({big:'Your amended '+S.year+' federal return: Form 1040-X'}); if(S.who) B.push({who:S.who});
+B.push({p:'These first pages are the Ledger\'s, for you: each says so at its foot. Do not send them. They give every figure of Form 1040-X, to copy onto the IRS\'s form, and behind them are '+n(send,'page')+' to send with it: your Form 1040 as corrected, and the forms and schedules that are new or changed'+(S.more?', with '+n(S.more,'page')+' of statements':'')+'.'});
+B.push({h:'The form itself is not in this file'});
+B.push({p:'A '+S.year+' return is amended on the Form 1040-X that says "(Rev. '+S.rev+')" under its name.'+(S.draft?' When the Ledger\'s part of this was made, that form was out only as a draft, marked "DRAFT — DO NOT FILE" and "Created '+S.made+'", and its instructions were not out at all; the Ledger writes on no form the IRS has not put out.':'')
++' Get the form at IRS.gov/Form1040X, see that it says "(Rev. '+S.rev+')" and that each line below reads as the form\'s own line does, and copy the figures onto it. Where a line reads differently, the form is right: work that line from the form\'s own instructions. The rules quoted on these pages are from the Instructions for Form 1040-X of '+S.inst+', the latest there were.'});
+B.push({h:'What changed since it was filed'});
+B.push({p:'The Ledger was told this return was filed on '+trLongDate(S.on0)+(S.n?', and amended '+(S.n>1?S.n+' times':'once')+' since, last on '+trLongDate(S.on):'')+'. It kept every figure of '+(S.n?'the amended return':'the return')+' as Prepare showed it when it was told, and column A below is read from that copy.'});
+if(S.changed.length) S.changed.forEach(function(s){ B.push({li:s}); }); else B.push({li:'No form, status or dependent of the return differs from what was filed.'});
+if(S.moved.length){ B.push({sub:'Form 1040, the lines that moved'}); B.push({row:['','As filed','Now']}); S.moved.forEach(function(r){ B.push({row:[(/^\d/.test(r[0])?'Line ':'')+r[0]+': '+r[1],r[2],r[3]]}); }); }
+B.push({h:'Form 1040-X, the top of page 1'}); S.top.forEach(function(s){ B.push({li:s}); });
+B.push({h:'Form 1040-X, lines 1 to 23'});
+if(S.info){ B.push({p:'No amount of the return changed, so lines 1 to 23 stay empty. "If you aren\'t changing any dollar amounts you originally reported, but are changing information", the instructions have only this done:'});
+['Enter the calendar year or fiscal year you are amending.','Complete name, current address, and SSN (or ITIN, if applicable).','Check a box in Presidential Election Campaign, if applicable.','Complete Part I—Dependents, on page 2, if you are changing your dependent.','Complete Part II—Explanation of Changes.'].forEach(function(s){ B.push({li:'"'+s+'"'}); }); }
+else { B.push({p:'Column A is "Original amount reported or as previously adjusted", column B "Net change—amount of increase or (decrease)—explain in Part II" and column C "Correct amount". An amount in parentheses is below zero, or a decrease. A line with nothing beside it stays empty.'});
+B.push({row:['','A','B','C']}); S.rows.forEach(function(r){ B.push({row:['Line '+r[0]+': '+r[1],r[2],r[3],r[4]]}); });
+S.one.forEach(function(r){ B.push({row:['Line '+r[0]+': '+r[1],r[2]]}); }); S.notes.forEach(function(s){ B.push({li:s}); }); }
+B.push({h:'Part I, Dependents'});
+if(!S.part1) B.push({p:'Leave it empty. The form has it completed "to change any information relating to your dependents", and nothing in the Dependents section of your return changed.'});
+else { B.push({p:'"Complete this part to change any information relating to your dependents. This would include a change in the number of dependents." Column A is the "Original number of dependents reported or as previously adjusted", column C the "Correct number".'});
+B.push({row:['','A','B','C']}); S.part1.rows.forEach(function(r){ B.push({row:['Line '+r[0]+': '+r[1],r[2],r[3],r[4]]}); });
+B.push({p:'How the Ledger counted them: there were no instructions for these two lines when this was made, so it went by their words. A child is your son or daughter, your stepchild or your foster child, who lived with you more than half of the year; everyone else you claim is on line 25. Read the form\'s instructions for lines 24 and 25 before you copy the numbers.'});
+B.push({sub:'Line 26: "List ALL dependents (children and others) claimed on this amended return."'}); if(S.part1.deps.length) S.part1.deps.forEach(function(s){ B.push({li:s,in:1}); }); else B.push({li:'Nobody is claimed now.',in:1});
+B.push({p:'Each one\'s name and social security number are as on the Form 1040 behind these pages.'+(S.part1.more?' There are more than four: tick the box beside "If more than four dependents, see instructions and check here".':'')+(S.part1.apart?' Tick the box under the dependents that begins "Check if your filing status is MFS or HOH and you lived apart from your spouse".':S.part1.apart0?' Leave empty the box under the dependents that begins "Check if your filing status is MFS or HOH and you lived apart from your spouse": it was ticked on the return as filed, and is not now.':'')}); }
+B.push({h:'Part II, Explanation of Changes'});
+B.push({p:'"In the space provided below, tell us why you are filing Form 1040-X. You must complete Part II."'+(S.why?' What you typed for it:':' Nothing was typed for it: write why you are filing, and what changed.')}); if(S.why) B.push({p:S.why,in:1});
+S.part2.forEach(function(s){ B.push({li:s}); });
+B.push({h:'What is in this file, behind these pages'}); S.inFile.forEach(function(q){ B.push({li:q[0]+(q[1]>1?', '+q[1]+' copies':'')+': '+n(q[2],'page')}); }); if(S.more) B.push({li:'Statements: '+n(S.more,'page')+', after the last form'});
+if(S.blind) B.push({p:'The Ledger could not work the return as filed again from what it kept of it, so it cannot see a form that has every figure as filed and is written differently now: a name on it, a person it lists, a box ticked. No such form is in this file. If one changed, print the whole return from the Forms step and take that form from it.'});
+if(S.wait.length){ B.push({sub:'New or changed, and not in this file'}); B.push({p:'The IRS has not put out the '+S.year+' page of '+(S.wait.length>1?'these forms':'this form')+', and the Ledger does not draw a return on last year\'s. The figures are on the last of these pages: copy them onto the form when it is out (IRS.gov/Forms), and put it in its place by its sequence number.'}); S.wait.forEach(function(w){ B.push({li:w}); }); }
+if(S.hand.length){ B.push({h:'Write these in by hand, on the pages behind'}); B.push({p:'The Ledger does not have them. A square to tick as each is done:'}); S.hand.forEach(function(s){ B.push({li:s,box:1}); }); }
+if(S.blank.length){ B.push({h:'Left blank on the pages behind: fill in any that apply to you'}); S.blank.forEach(function(b){ B.push({sub:b.name}); b.gaps.forEach(function(g){ B.push({p:g,in:1,tight:1}); }); b.any.forEach(function(s){ B.push({li:s,in:1}); }); }); }
+B.push({h:'Before you mail it'}); S.steps.forEach(function(s,i){ B.push({li:s,n:i+1}); });
+S.figures.forEach(function(g,i){ if(!i) B.push({page:1}); B.push({h:g.name+': '+g.title}); B.push({p:'Not in this file. Its figures, to copy onto the form:'}); g.rows.forEach(function(r){ B.push({row:[(/^\d/.test(r[0])?'Line ':'')+r[0]+': '+r[1],r[2]]}); }); });
+return B;
+}
+function trAmendAll(X,P,files,K){
+if(!trAmendCan(X.F.year)) throw new Error('Form 1040-X: the Ledger amends no return of '+X.F.year); if(!K||!K.forms) throw new Error('Form 1040-X: the Ledger has not been told that this return was filed');
+const Q=trPrintWho(X.F,P), D=trAmendDiff(K,X), ink=trAmendInk(K,X,D,files), X2=trAmendSent(X,D,ink), P2=Object.assign({},Q,{route:'',account:'',kind:''}), L=trPrintList(X2,P2,files), ssn=trSsn(Q.you.ssn);
+const top=X.F.year+' Form 1040, with Form 1040-X. Statements. Name'+(X.R.joint?'s':'')+' shown on return: '+(trBothNames(X.R,Q)||'________________')+'. Social security number: '+(ssn||'___-__-____');
+const more=L.more.length?trLay(trStatementBlocks(L),top,''):[], C=trCoverSay(X2,P2,L,more.length,{noAcct:1}), In=trAmendRead(X,Q,K,files), W=trAmendCols(trAmendWas(K),trAmendNow(X.R),In.o), say=trAmendSay(X,Q,K,D,W,In,C,ink);
+const mine=trLay(trAmendBlocks(say),'','The Ledger: for you, not for the IRS. Do not send this page.');
+return {say:say,W:W,D:D,ink:ink,In:In,L:L,mine:mine.length,forms:C.forms,more:more.length,list:[{pages:mine}].concat(L.pages,more.length?[{pages:more}]:[])};
 }
 const TR_FROM_OLD={'W-2':'w2','1099-INT':'1099int','1099-DIV':'1099div','1099-NEC':'1099nec','1099-MISC':'1099misc','1099-R':'1099r','1099-B':'1099b','1098':'1098'};
 function trFromOld(d){
@@ -4253,7 +4776,9 @@ const key=keyOf(f), open=P.form===key||P.form===f.form&&!X.forms.slice(0,X.forms
 return '<section class="trform" data-form="'+esc(key)+'"><button type="button" class="pgsec" data-tract="form" data-v="'+esc(key)+'" aria-expanded="'+open+'"><span class="cv">'+(open?'\u25be':'\u25b8')+'</span><span class="pgn">'+esc(f.name)+(who?' \u00b7 '+esc(who):'')+' <span class="mut">'+esc(f.title)+'</span></span></button>'+(open?trFormHtml(P,X,f):'')+'</section>'; };
 const real=trInOrder(X.forms.filter(function(f){ return !f.ws; })), ws=X.forms.filter(function(f){ return f.ws; }), fed=real.filter(function(f){ return !f.st; }), ny=real.filter(function(f){ return f.st; });
 const print=TR_PAPER[y]&&fed.length?'<div class="trprintrow">'+trBtn('print','\ud83d\udda8\ufe0f Print on the IRS\u2019s forms',{cls:'btn sm'})+'<span class="mut">One PDF: each form on the IRS\u2019s own '+y+' page with your figures on it, and a first page that lists what is left to write in by hand.'+(X.R&&X.R.v('1040','37')>0&&TR_PAPER[y]['1040V']?' Its last page is the payment voucher, Form 1040-V, filled in for what you owe.':'')+'</span></div>'
-+(TR_PAPER[y]['4868']?'<div class="trprintrow">'+trBtn('printext','\u23f3 More time to file: Form 4868',{cls:'btn ghost sm'})+'<span class="mut">Not ready by '+esc(trSayDay((TR_C[y]||{}).due))+'? A PDF of the IRS\u2019s own Form 4868, filled in from this return, asks for six more months to file. It gives no more time to pay.</span></div>':''):'';
++(TR_PAPER[y]['4868']?'<div class="trprintrow">'+trBtn('printext','\u23f3 More time to file: Form 4868',{cls:'btn ghost sm'})+'<span class="mut">Not ready by '+esc(trSayDay((TR_C[y]||{}).due))+'? A PDF of the IRS\u2019s own Form 4868, filled in from this return, asks for six more months to file. It gives no more time to pay.</span></div>':'')
++(trW4Year(y)&&trW4Gone(X.F)?'<p class="mut trsmall trw4none">No Form W-4 for '+trW4Year(y)+' is made of this return: the form is for pay still to come, and the return has a date under \u201cDied on\u201d for you.'+(X.F.filing==='mfj'?' Your spouse fills in their own, on the form itself or with the IRS\u2019s estimator at www.irs.gov/W4App.':'')+'</p>'
+:trW4Year(y)?'<div class="trprintrow">'+trBtn('printw4','\ud83d\udcdd Next year\u2019s pay: Form W-4',{cls:'btn ghost sm'})+'<span class="mut">A PDF of the IRS\u2019s own Form W-4 for '+trW4Year(y)+', which tells an employer how much tax to hold back from your pay: one for each job, filled in from this return and what you expect of next year, with the worksheets behind it.</span></div>':'')+trAmendRowHtml(y,X):'';
 return '<div class="trcard">'+print+'<p class="mut">Tap a figure to see what it was worked from.'+(real.length?' '+trBtn('allforms',P.allLines?'Hide empty lines':'Show empty lines',{cls:'tgo'}):'')+'</p>'+(ny.length?'<h4>Federal</h4>':'')+fed.map(one).join('')+(ny.length?'<h4>New York</h4>'+ny.map(one).join(''):'')+(ws.length?'<h4>Worksheets, kept and not filed</h4>'+ws.map(one).join(''):'')+'</div>';
 }
 function trFormHtml(P,X,f){
@@ -4354,7 +4879,8 @@ if(TRD&&act==='rowsame'){ const r=TRD.d.f[d.box]||[], one=r[0]||{}; TRD.d.f[d.bo
 if(act==='form'){ if(P.step!=='forms'){ P.step='forms'; P.form=d.v; P.line=''; render(); const s=document.querySelector('.trform [aria-expanded=true]'); if(s) s.scrollIntoView({block:'start'}); return; } const on=b.getAttribute('aria-expanded')==='true'; P.form=on?'':d.v; P.line=''; return trDraw(); }
 if(act==='line'){ P.line=P.line===d.v?'':d.v; return trDraw(); }
 if(act==='allforms'){ P.allLines=!P.allLines; return trDraw(); }
-if(act==='print') return trPrintOpen(d.y?trYear(d.y):y); if(act==='printext') return trPrintOpen(y,'ext'); if(act==='printmake') return trPrintMake();
+if(act==='print') return trPrintOpen(d.y?trYear(d.y):y); if(act==='printext') return trPrintOpen(y,'ext'); if(act==='printw4') return trPrintOpen(y,'w4'); if(act==='printamend') return trPrintOpen(y,'amend'); if(act==='printmake') return trPrintMake();
+if(act==='filedask') return trAmendAsk(y,'filed'); if(act==='amendedask') return trAmendAsk(y,'amended'); if(act==='filedkeep') return trAmendSave(); if(act==='unfiled') return trAmendBack(y);
 }
 if(typeof document!=='undefined'&&!window.__trWired){
 window.__trWired=1;
@@ -4403,35 +4929,99 @@ return {err:X.err,ny:R&&R.N?{owe:R.v('N201','80')||-R.v('N201','77'),tax:R.v('N2
 ['review','Review',X.err||stop?'todo':look?'part':'done',X.err||(stop?stop+' to fix':'')+(stop&&look?', ':'')+(look?look+' to check':'')||'nothing left to fix','review']]};
 }
 let TR_PRINT=null;
-function trPrintRows(X){ return TR_PRINT.what==='ext'?trExtTyped(X):trTypedList(X); }
+function trPrintRows(X){ return TR_PRINT.what==='ext'?trExtTyped(X):TR_PRINT.what==='w4'?trW4Typed(X,TR_PRINT.P):TR_PRINT.what==='amend'?trAmendTyped(X,TR_PRINT.P,trAmendKept(TR_PRINT.y),TR_PRINT.files):trTypedList(X); }
+function trPrintPapers(y,names){ return Promise.all(names.map(function(n){ return trFrmGet(y,n); })).then(function(got){ const files={}; names.forEach(function(n,i){ files[n]=got[i]; }); return files; }); }
 function trPrintOpen(y,what){
 const X=y?trResult(y):null; if(!X||!X.R||!TR_PAPER[y]){ toast(X&&X.err||'There is no return to print yet.','warn'); return; }
+if(what==='w4'&&!trW4Year(y)){ toast('The Ledger does not have the Form W-4 that follows this return.','warn'); return; }
+if(what==='w4'&&trW4Gone(X.F)){ toast('A Form W-4 is for pay still to come: none is made of this return.','warn'); return; }
+if(what==='amend'&&!(trAmendCan(y)&&trAmendKept(y))){ toast('An amended return is worked from the return as it was filed: tell the Ledger first that this one was.','warn'); return; }
 if(!TR_PRINT||TR_PRINT.y!==y) TR_PRINT={y:y,P:{you:{},spouse:{},deps:{},carers:{}},said:'',busy:false}; if(TR_PRINT.what!==(what||'')) TR_PRINT.said=''; TR_PRINT.what=what||'';
-modal(what==='ext'?'More time to file: Form 4868':'Print on the IRS\u2019s forms',trPrintBody(),'<span id="trPrintSaid" role="status">'+esc(TR_PRINT.said)+'</span>'+trBtn('printmake','Make the PDF',{cls:'btn'}),'trbox trprint'); if(typeof uiDecorate==='function') uiDecorate();
+if(what==='amend'){ const T=TR_PRINT, names=trAmendNeed(X), got=T.files||{}, WAIT='Getting the IRS\u2019s forms\u2026'; if(names.some(function(n){ return !got[n]; })){ toast(WAIT); if(T.busy) return; T.busy=true;
+trPrintPapers(y,names).then(function(files){ T.busy=false; T.files=files; const e=document.getElementById('toast'); if(e&&e.textContent===WAIT) e.className='';
+if(TR_PRINT===T&&T.what==='amend'&&!document.getElementById('modalWrap')&&document.querySelector('.tramend')) trPrintOpen(y,what); },function(){ T.busy=false; toast('The IRS\u2019s forms could not be fetched'+(typeof navigator!=='undefined'&&navigator.onLine===false?': this device is offline':'')+'. They are fetched the first time they are used.','warn'); }); return; } }
+modal(what==='ext'?'More time to file: Form 4868':what==='w4'?'Form W-4 for '+trW4Year(y):what==='amend'?'Amend it: Form 1040-X':'Print on the IRS\u2019s forms',trPrintBody(),'<span id="trPrintSaid" role="status">'+esc(TR_PRINT.said)+'</span>'+trBtn('printmake','Make the PDF',{cls:'btn'}),'trbox trprint'); if(typeof uiDecorate==='function') uiDecorate();
 }
 function trPrintBody(){
-const X=trResult(TR_PRINT.y), P=trPrintWho(X.F,TR_PRINT.P), C=TR_C[TR_PRINT.y]||{}; let g='', html='<p class="mut trsmall">'+(TR_PRINT.what==='ext'?'Form 4868 asks the IRS for more time to file your return, until '+esc(trSayDay(C.ext))+'. It gives no more time to pay. Its lines are filled in from your return as it stands today, or from your own estimates typed below. ':'')+'The Ledger keeps no social security, bank account or employer numbers. What you type here stays in this window: it is not saved, backed up or synced, and it is gone when the page is closed. Whatever is left empty is listed on the first page of the file, to write in by hand.</p>';
+const X=trResult(TR_PRINT.y), P=trPrintWho(X.F,TR_PRINT.P), C=TR_C[TR_PRINT.y]||{}, w4=TR_PRINT.what==='w4'; let g='', html='<p class="mut trsmall">'+(TR_PRINT.what==='ext'?'Form 4868 asks the IRS for more time to file your return, until '+esc(trSayDay(C.ext))+'. It gives no more time to pay. Its lines are filled in from your return as it stands today, or from your own estimates typed below. ':w4?'Form W-4 tells an employer how much federal income tax to hold back from your pay in '+trW4Year(TR_PRINT.y)+'. It is an estimate of a year that has not happened: each figure below starts as your '+TR_PRINT.y+' return had it, and you change the ones that will be different, or empty them. One form is made for each job, with the worksheets behind it. ':TR_PRINT.what==='amend'?'An amended return, Form 1040-X, sets the return as you filed it beside the return as it is now. '+(TR_AMEND.draft?'The IRS has put out the form for a '+TR_PRINT.y+' return only as a draft, so the Ledger does not write on it: ':'The Ledger does not write on the form itself: ')+'the file gives every figure of the form, line by line, to copy onto it, and behind those pages the corrected Form 1040 and the forms that changed, which go in with it. ':'')+'The Ledger keeps no social security, bank account or employer numbers. What you type here stays in this window: it is not saved, backed up or synced, and it is gone when the page is closed. '+(w4?'A name, a number or an address left empty':'Whatever is left empty')+' is listed on the first page of the file, to write in by hand.</p>';
 trPrintRows(X).forEach(function(q,i){ if(q.g!==g){ html+=(g?'</div>':'')+'<h5>'+esc(q.g)+'</h5><div class="trgrid">'; g=q.g; }
 const v=String(trTypedGet(P,q)), bad=!!v.trim()&&!trTypedOk(q,v), at=' id="trp'+i+'" data-trp="'+i+'"'+(bad?' aria-invalid="true"':'');
-html+='<label class="trf"><span class="trw">'+esc(q.label)+'</span>'+(q.kind==='pick'?'<select'+at+'><option value="">'+esc(q.none||'\u2014')+'</option>'+q.of.map(function(o){ return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'
-:'<input type="text"'+at+' autocomplete="off" spellcheck="false"'+(q.kind==='money'?' inputmode="decimal"':TR_TYPEDWHY[q.kind]&&q.kind!=='acct'&&q.kind!=='state'?' inputmode="numeric"':'')+' value="'+esc(v)+'">')+'<span class="trh" id="trph'+i+'">'+(bad?esc(TR_TYPEDWHY[q.kind]||''):'')+'</span></label>'; });
+html+='<label class="trf'+(q.wide?' trwide':'')+'"><span class="trw">'+esc(q.label)+'</span>'+(q.kind==='long'?'<textarea'+at+' rows="4" maxlength="1500">'+esc(v)+'</textarea>':q.kind==='pick'?'<select'+at+'><option value="">'+esc(q.none||'\u2014')+'</option>'+q.of.map(function(o){ return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'
+:'<input type="text"'+at+' autocomplete="off" spellcheck="false"'+(q.kind==='money'?' inputmode="decimal"':TR_TYPEDWHY[q.kind]&&['acct','state','signed'].indexOf(q.kind)<0?' inputmode="numeric"':'')+' value="'+esc(v)+'">')+'<span class="trh" id="trph'+i+'">'+(bad?esc(TR_TYPEDWHY[q.kind]||''):'')+'</span></label>'; });
 return html+(g?'</div>':'');
 }
 function trPrintTyped(e){
 if(!TR_PRINT) return; const X=trResult(TR_PRINT.y), list=trPrintRows(X), i=Number(e.dataset.trp), q=list[i]; if(!q) return; const v=String(e.value||'').trim(), last=q.at[q.at.length-1];
 if(last==='first'||last==='last'){ const P=trPrintWho(X.F,TR_PRINT.P), mine=q.at.slice(0,-1).join('|'); list.forEach(function(z){ const k=z.at[z.at.length-1]; if((k==='first'||k==='last')&&z.at.slice(0,-1).join('|')===mine) trTypedSet(TR_PRINT.P,z,z===q?v:String(trTypedGet(P,z))); }); }
 else trTypedSet(TR_PRINT.P,q,v);
+if(q.redraw){ const b=document.querySelector('#modalWrap .mb'), at=q.at.join('|'); if(b){ b.innerHTML=trPrintBody(); const j=trPrintRows(X).findIndex(function(z){ return z.at.join('|')===at; }), f=document.getElementById('trp'+j); if(f) f.focus(); } return; }
 const bad=!!v&&!trTypedOk(q,v), h=document.getElementById('trph'+i); if(bad) e.setAttribute('aria-invalid','true'); else e.removeAttribute('aria-invalid'); if(h) h.textContent=bad?TR_TYPEDWHY[q.kind]||'':'';
 }
 function trPrintSay(s){ if(TR_PRINT) TR_PRINT.said=s; const e=document.getElementById('trPrintSaid'); if(e) e.textContent=s; }
 function trPrintMake(){
-if(!TR_PRINT||TR_PRINT.busy) return; const y=TR_PRINT.y, X=trResult(y), have=TR_PAPER[y]||{}, need={}, ext=TR_PRINT.what==='ext'; if(!X.R) return trPrintSay(X.err||'The return cannot be worked.');
-if(ext) need[have['4868']]=1; else { X.forms.forEach(function(f){ if(!f.ws&&!f.st&&have[f.form]) need[have[f.form]]=1; }); if(X.R.v('1040','37')>0&&have['1040V']) need[have['1040V']]=1; } const names=Object.keys(need); TR_PRINT.busy=true; trPrintSay('Getting the IRS\u2019s forms\u2026');
-return Promise.all(names.map(function(n){ return trFrmGet(y,n); })).then(function(got){ const files={}; names.forEach(function(n,i){ files[n]=got[i]; });
+if(!TR_PRINT||TR_PRINT.busy) return; const y=TR_PRINT.y, X=trResult(y), have=TR_PAPER[y]||{}, need={}, ext=TR_PRINT.what==='ext', w4=TR_PRINT.what==='w4', amend=TR_PRINT.what==='amend', K=amend?trAmendKept(y):null, fy=w4?trW4Year(y):y; if(!X.R) return trPrintSay(X.err||'The return cannot be worked.'); if(amend&&!K) return trPrintSay('The Ledger has not been told that this return was filed.'); if(w4&&!fy) return trPrintSay('The Ledger does not have the Form W-4 that follows this return.');
+if(w4) need[TR_PAPER[fy].W4]=1; else if(ext) need[have['4868']]=1; else if(amend) trAmendNeed(X).forEach(function(n){ need[n]=1; }); else { X.forms.forEach(function(f){ if(!f.ws&&!f.st&&have[f.form]) need[have[f.form]]=1; }); if(X.R.v('1040','37')>0&&have['1040V']) need[have['1040V']]=1; } const names=Object.keys(need); TR_PRINT.busy=true; trPrintSay('Getting the IRS\u2019s forms\u2026');
+return Promise.all(names.map(function(n){ return trFrmGet(fy,n); })).then(function(got){ const files={}; names.forEach(function(n,i){ files[n]=got[i]; });
+if(w4){ const A=trW4All(X,TR_PRINT.P,files), k=A.say.hand.length; downloadText('Form-W-4-'+fy+'.pdf',trPdf(A.list),'application/pdf'); TR_PRINT.busy=false;
+trPrintSay('Made Form-W-4-'+fy+'.pdf: '+(A.mine+A.forms+A.sheets)+' pages. The first '+(A.mine>1?A.mine+' are':'is')+' the Ledger\u2019s, for you'+(k?', and list'+(A.mine>1?' ':'s ')+k+(k>1?' things':' thing')+' to write in by hand':'')+'.'); return A; }
 if(ext){ const E=trExtAll(X,TR_PRINT.P,files), k=E.say.hand.length; downloadText('Form-4868-'+y+'.pdf',trPdf(E.list),'application/pdf'); TR_PRINT.busy=false;
 trPrintSay('Made Form-4868-'+y+'.pdf: '+(E.mine+E.forms)+' pages. The first '+(E.mine>1?E.mine+' are':'is')+' the Ledger\u2019s, for you'+(k?', and list'+(E.mine>1?' ':'s ')+k+(k>1?' things':' thing')+' to write in by hand':'')+'.'); return E; }
+if(amend){ const A=trAmendAll(X,TR_PRINT.P,files,K), k=A.say.hand.length; downloadText('Form-1040-X-'+y+'.pdf',trPdf(A.list),'application/pdf'); TR_PRINT.busy=false;
+trPrintSay('Made Form-1040-X-'+y+'.pdf: '+(A.mine+A.forms+A.more)+' pages. The first '+(A.mine>1?A.mine+' are':'is')+' the Ledger\u2019s, for you: every figure of Form 1040-X, to copy onto the form'+(k?', and '+k+(k>1?' things':' thing')+' to write in by hand on the pages behind':'')+'.'); return A; }
 const A=trPrintAll(X,TR_PRINT.P,files), pdf=trPdf(A.list), n=A.say.hand.length;
 downloadText('Form-1040-'+y+'.pdf',pdf,'application/pdf'); TR_PRINT.busy=false;
 trPrintSay('Made Form-1040-'+y+'.pdf: '+(A.mine+A.say.forms+A.more+A.loose)+' pages. The first '+A.mine+(A.mine>1?' are':' is')+' the Ledger\u2019s, for you'+(n?', and list'+(A.mine>1?' ':'s ')+n+(n>1?' things':' thing')+' to write in by hand':'')+(A.loose?'. The last is the payment voucher, Form 1040-V':'')+'.'); return A; })
 .catch(function(e){ TR_PRINT.busy=false; trPrintSay('The file could not be made: '+String(e&&e.message||e)+'.'+(typeof navigator!=='undefined'&&navigator.onLine===false?' The forms are fetched the first time they are printed, and this device is offline.':'')); });
+}
+function trAmendKept(y){
+const T=trTyped(y), K=T&&T.filed; if(!K||typeof K!=='object'||!K.forms||typeof K.forms!=='object') return null;
+const on=typeof taxFiledRead==='function'?taxFiledRead(y).on:''; return on&&on!==K.on0?Object.assign({},K,{on0:on,on:Number(K.n)?K.on:on}):K;
+}
+function trAmendTypedNow(y){ return TR_PRINT&&TR_PRINT.y===y?TR_PRINT.P:{you:{},spouse:{},deps:{},carers:{}}; }
+function trAmendAt(y,X){
+const K=X&&X.R&&trAmendCan(y)?trAmendKept(y):null; if(!K) return null; const D=trAmendDiff(K,X), In=trAmendRead(X,trAmendTypedNow(y),K), W=trAmendCols(trAmendWas(K),trAmendNow(X.R),In.o);
+return {K:K,D:D,In:In,W:W,moved:D.add.length+D.chg.length+D.gone.length>0||D.status||D.deps};
+}
+function trAmendRowHtml(y,X){
+if(!trAmendCan(y)||!X||!X.R) return ''; const A=trAmendAt(y,X), FD=typeof taxFiledRead==='function'?taxFiledRead(y):{status:'',on:''};
+if(!A) return '<div class="trprintrow tramend">'+trBtn('filedask','\u2709\ufe0f I filed this return',{cls:'btn ghost sm'})+'<span class="mut">'+(FD.status==='filed'&&FD.on?'File it has it as filed on '+esc(trSayDay(FD.on))+'. ':'')
++'Once it is filed, say so here while Prepare still shows the return as it went in: the Ledger keeps every figure of it. If something has to be corrected later, it sets the corrected return beside that copy and works the amended return, Form 1040-X.</span></div>';
+const K=A.K, D=A.D, n=Number(K.n)||0, names=function(L){ return trAnd(L.map(function(f){ const who=trCopyName(f); return f.name+(who?' ('+who+')':''); })); }, what=[];
+if(D.status) what.push('the filing status'); if(D.deps) what.push('the dependents'); if(D.add.length) what.push(names(D.add)+', new'); if(D.chg.length) what.push(names(D.chg)); if(D.gone.length) what.push(trAnd(D.gone.map(function(g){ return g.name; }))+', no longer in it');
+const owe=A.W.one['20'], back=A.W.one['21'], said='Filed on '+esc(trSayDay(K.on0||K.on))+(n?', and amended '+(n>1?n+' times, last ':'')+'on '+esc(trSayDay(K.on)):'')+'. ';
+const undo=trBtn('unfiled',n?'That amended return was not filed after all':'Not filed after all',{cls:'tgo'});
+if(!A.moved) return '<div class="trprintrow tramend"><span class="mut"><b class="trfiled">'+said+'</b>The Ledger keeps it as it went in, and no figure of its federal forms has changed since, nor its filing status or its dependents'+(D.st?'. Your state\u2019s forms have: the Ledger makes no amended state return':'')+'. If something has to be corrected, change it on Prepare, and this row then offers the amended return, Form 1040-X. A correction that is in no figure, such as a name on a form, is made with an amended return too, whose lines 1 to 23 stay empty. <span class="trlinks">'+trBtn('printamend','Amend it all the same',{cls:'tgo'})+' '+trBtn('amendedask','I filed this amended return',{cls:'tgo'})+' '+undo+'</span></span></div>';
+return '<div class="trprintrow tramend">'+trBtn('printamend','\u270f\ufe0f Amend it: Form 1040-X',{cls:'btn ghost sm'})+'<span class="mut"><b class="trfiled">'+said+'</b>Changed since: '+esc(what.join('; '))+'. '
++(A.W.info?'No amount of the return has changed, only what it says of you.':owe>0?'By what the Ledger has as paid, the change leaves '+esc(trDol(owe))+' more to pay.':back>0?'By what the Ledger has as paid, the change leaves '+esc(trDol(back))+' overpaid.':'The change leaves nothing more to pay and nothing overpaid.')
++' The button makes a PDF with every figure of Form 1040-X, line by line, and the corrected forms that go in with it. <span class="trlinks">'+trBtn('amendedask','I filed this amended return',{cls:'tgo'})+' '+undo+'</span></span></div>';
+}
+let TR_AMENDASK=null;
+function trAmendAsk(y,what){
+const X=y?trResult(y):null, A=X&&X.R?trAmendAt(y,X):null, amended=what==='amended'; if(!X||!X.R||!trAmendCan(y)){ toast(X&&X.err||'There is no return here to keep.','warn'); return; }
+if(amended!==!!A){ toast(amended?'There is no amended return to keep: the Ledger has not been told that the return itself was filed.':'The Ledger already has this return as filed.','warn'); return; }
+const FD=typeof taxFiledRead==='function'?taxFiledRead(y):{on:''}, v=X.R.v, due=v('1040','37'), back=v('1040','34'), nx=amended?trAmendNext(A.In.o,A.W):null, T=todayISO();
+const f=function(id,label,val,type){ return '<label class="trf'+(type==='date'?'':' trwide')+'"><span class="trw">'+esc(label)+'</span><input type="'+type+'" id="'+id+'"'+(type==='date'?' max="'+T+'"':' inputmode="decimal" autocomplete="off"')+' value="'+esc(val)+'"></label>'; };
+TR_AMENDASK={y:y,what:what};
+modal(amended?'The amended return was filed':'This return was filed','<p class="mut trsmall">'+(amended
+?'Once the amended return is in the mail it is the return as filed. The Ledger keeps the return as Prepare shows it now in place of the copy it had, and sets any later change beside this one.'
+:'The Ledger keeps this return as Prepare shows it now: '+(due>0?esc(trDol(due))+' owed':back>0?'a refund of '+esc(trDol(back)):'nothing owed and nothing refunded')+'. See that it is the return that went in, figure for figure, before you save: an amended return is worked from this copy. Prepare goes on changing with the book; the copy does not.')
++'</p><div class="trgrid trask">'+f('trAmendOn',amended?'The day it was mailed':'The day it was filed',amended?T:FD.on||T,'date')
++(amended?f('trAmendPaid','Tax paid for '+y+' in all, with what this amended return owed. No penalty, interest or card fee',String(nx.paid),'text')+f('trAmendOver','Overpaid in all: what the return showed when it was filed, and what this amended return adds',String(nx.over),'text'):'')+'</div>',
+trBtn('filedkeep','Save',{cls:'btn'}),'trbox'); if(typeof uiDecorate==='function') uiDecorate();
+}
+function trAmendSave(){
+const Q=TR_AMENDASK; if(!Q||modalStale('that')) return; const y=Q.y, X=trResult(y), amended=Q.what==='amended', K=trAmendKept(y), val=function(id){ const e=document.getElementById(id); return String(e&&e.value||'').trim(); }, on=val('trAmendOn');
+if(!X.R||amended!==!!K){ TR_AMENDASK=null; closeModal(); return trDraw(); }
+if(!isRealDay(on)){ toast('That is not a date.','warn'); return; } if(on>todayISO()){ toast('That day has not come yet.','warn'); return; } if(on<y+1+'-01-01'){ toast('That is before the tax year ended.','warn'); return; }
+if(amended&&on<(K.on0||K.on)){ toast('That is before the return itself was filed.','warn'); return; }
+const paid=amended?trTypedMoney(val('trAmendPaid')||'0'):0, over=amended?trTypedMoney(val('trAmendOver')||'0'):0; if(paid==null||over==null){ toast(TR_TYPEDWHY.money,'warn'); return; }
+if(!trSay(y,amended?'an amended return filed':'a return filed',function(){
+if(amended){ trMake(y).filed=trAmendRoll(K,X,on,{paid:paid,over:over}); return {ok:true}; }
+const r=typeof taxFiledSet==='function'?taxFiledSet(y,'on',on):{ok:true}; if(!r.ok) return r; trMake(y).filed=trAmendFiled(X,on); return {ok:true}; })) return;
+TR_AMENDASK=null; if(TR_PRINT&&TR_PRINT.P) delete TR_PRINT.P.amend; closeModal(); trDraw(); toast(amended?'Kept: the amended return is now the return as filed. Undo takes it back.':'Kept as filed. Undo takes it back.','ok');
+}
+function trAmendBack(y){
+const K=trAmendKept(y); if(!K) return;
+if(!trSay(y,'taking a filing back',function(){ const T=trMake(y), prev=T.filed&&T.filed.prev; if(prev&&prev.forms) T.filed=prev; else { delete T.filed; if(typeof taxFiledSet==='function') taxFiledSet(y,'status',''); } return {ok:true}; })) return;
+if(TR_PRINT&&TR_PRINT.P) delete TR_PRINT.P.amend; trDraw(); toast('Taken back. Undo puts it back.','ok');
 }
